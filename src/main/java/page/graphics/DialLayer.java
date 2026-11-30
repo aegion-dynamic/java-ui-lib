@@ -6,13 +6,12 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.util.List;
 
-import page.graphics.geo.Cartesian;
-import page.graphics.geo.PolarMath;
 import page.graphics.geo.ViewTransform;
+import page.graphics.geom.Geom;
+import page.graphics.geom.ScreenPoint;
 
 /**
- * Grey bearing dial as an annulus from inner to outer range
- * (default 36–45 Nm) with white cardinal markers at 0 / 90 / 180 / 270.
+ * Dial layer. Drawing is a pure static function of transform and inner/outer Nm radii.
  */
 public class DialLayer implements Layer {
 
@@ -27,13 +26,23 @@ public class DialLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
-        double innerNm = scene.getDialInnerNm();
-        double outerNm = scene.getDialOuterNm();
-        if (innerNm <= 0) {
-            innerNm = GraphicsSceneState.DIAL_INNER_NM;
+        double inner = scene.getDialInnerNm();
+        double outer = scene.getDialOuterNm();
+        if (inner <= 0) {
+            inner = GraphicsSceneState.DIAL_INNER_NM;
         }
-        if (outerNm <= innerNm) {
-            outerNm = GraphicsSceneState.DIAL_OUTER_NM;
+        if (outer <= inner) {
+            outer = GraphicsSceneState.DIAL_OUTER_NM;
+        }
+        Graphics2D local = (Graphics2D) g.create();
+        paintDial(local, tx, inner, outer);
+        local.dispose();
+    }
+
+    /** Pure: draws the grey annulus and white cardinal markers via bearing↔Cartesian. */
+    public static void paintDial(Graphics2D g, ViewTransform tx, double innerNm, double outerNm) {
+        if (tx == null || outerNm <= 0 || outerNm <= innerNm) {
+            return;
         }
         int cx = tx.centreX();
         int cy = tx.centreY();
@@ -56,20 +65,16 @@ public class DialLayer implements Layer {
         double labelNm = outerNm + 16.0 / ppm;
         for (int i = 0; i < CARDINALS.length; i++) {
             int bearing = CARDINALS[i];
-            Cartesian outer = PolarMath.toCartesian(outerNm, bearing);
-            Cartesian inner = PolarMath.toCartesian(innerNm, bearing);
-            g.drawLine(tx.toScreenX(inner), tx.toScreenY(inner),
-                    tx.toScreenX(outer), tx.toScreenY(outer));
+            ScreenPoint outer = Geom.toScreen(tx, outerNm, bearing);
+            ScreenPoint inner = Geom.toScreen(tx, innerNm, bearing);
+            g.drawLine(inner.getX(), inner.getY(), outer.getX(), outer.getY());
 
-            Cartesian labelPos = PolarMath.toCartesian(labelNm, bearing);
-            String text = Integer.toString(bearing);
-            int lx = tx.toScreenX(labelPos);
-            int ly = tx.toScreenY(labelPos);
-            g.drawString(text, lx - 6, ly + 4);
+            ScreenPoint labelPos = Geom.toScreen(tx, labelNm, bearing);
+            g.drawString(Integer.toString(bearing), labelPos.getX() - 6, labelPos.getY() + 4);
         }
     }
 
-    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene) {
-        /* Dial is not selectable. */
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+            int width, int height) {
     }
 }

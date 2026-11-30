@@ -201,7 +201,7 @@ public class GraphicsView extends JPanel {
                 continue;
             }
             layer.paint(g, width, height, scene);
-            layer.collectSelectables(picks, scene);
+            layer.collectSelectables(picks, scene, width, height);
         }
         selectionRegistry.rebuild(picks);
         g.dispose();

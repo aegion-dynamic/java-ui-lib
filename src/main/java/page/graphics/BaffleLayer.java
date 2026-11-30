@@ -2,18 +2,14 @@ package page.graphics;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Polygon;
 import java.util.List;
 
-import page.graphics.geo.Cartesian;
-import page.graphics.geo.PolarMath;
 import page.graphics.geo.ViewTransform;
+import page.graphics.geom.Geom;
+import page.graphics.geom.ScreenPoint;
 
 /**
- * Two baffle wedges directly behind ship course:
- * green from relative {@code 180 - delta} to {@code 180},
- * red from {@code 180} to {@code 180 + delta}
- * ({@link GraphicsSceneState#BAFFLE_DELTA_DEG}).
+ * Baffle layer. Drawing is a pure static function of course, delta, and radius (Nm).
  */
 public class BaffleLayer implements Layer {
 
@@ -29,37 +25,39 @@ public class BaffleLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
-        double course = scene.getCourseDeg();
-        double delta = GraphicsSceneState.BAFFLE_DELTA_DEG;
-        double stern = course + 180.0;
         double radiusNm = scene.getRangeNm() * 0.85;
+        Graphics2D local = (Graphics2D) g.create();
+        paintBaffle(local, tx, scene.getCourseDeg(), GraphicsSceneState.BAFFLE_DELTA_DEG, radiusNm);
+        local.dispose();
+    }
 
-        /* 180 - delta → 180 (relative): green. */
-        fillWedge(g, tx, stern - delta, stern, radiusNm, GREEN_FILL, GREEN_EDGE);
-        /* 180 → 180 + delta (relative): red. */
-        fillWedge(g, tx, stern, stern + delta, radiusNm, RED_FILL, RED_EDGE);
+    /**
+     * Pure: green wedge {@code 180−delta}…{@code 180}, red wedge {@code 180}…{@code 180+delta}
+     * relative to course, via bearing↔Cartesian.
+     */
+    public static void paintBaffle(Graphics2D g, ViewTransform tx, double courseDeg,
+            double deltaDeg, double radiusNm) {
+        if (tx == null || radiusNm <= 0) {
+            return;
+        }
+        double stern = courseDeg + 180.0;
+        fillWedge(g, tx, stern - deltaDeg, stern, radiusNm, GREEN_FILL, GREEN_EDGE);
+        fillWedge(g, tx, stern, stern + deltaDeg, radiusNm, RED_FILL, RED_EDGE);
     }
 
     private static void fillWedge(Graphics2D g, ViewTransform tx,
             double bearingStartDeg, double bearingEndDeg, double radiusNm,
             Color fill, Color edge) {
-        int cx = tx.centreX();
-        int cy = tx.centreY();
-        Polygon poly = new Polygon();
-        poly.addPoint(cx, cy);
-        for (int i = 0; i <= ARC_STEPS; i++) {
-            double t = (double) i / (double) ARC_STEPS;
-            double bearing = bearingStartDeg + (bearingEndDeg - bearingStartDeg) * t;
-            Cartesian p = PolarMath.toCartesian(radiusNm, bearing);
-            poly.addPoint(tx.toScreenX(p), tx.toScreenY(p));
-        }
+        ScreenPoint[] pts = Geom.baffleWedge(tx, bearingStartDeg, bearingEndDeg, radiusNm, ARC_STEPS);
+        int[] xs = Geom.xs(pts);
+        int[] ys = Geom.ys(pts);
         g.setColor(fill);
-        g.fillPolygon(poly);
+        g.fillPolygon(xs, ys, xs.length);
         g.setColor(edge);
-        g.drawPolygon(poly);
+        g.drawPolygon(xs, ys, xs.length);
     }
 
-    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene) {
-        /* Stub: no selectables yet. */
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+            int width, int height) {
     }
 }

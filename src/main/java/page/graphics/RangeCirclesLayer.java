@@ -9,11 +9,11 @@ import java.util.List;
 import page.graphics.geo.Cartesian;
 import page.graphics.geo.DistanceUnit;
 import page.graphics.geo.ViewTransform;
+import page.graphics.geom.Geom;
+import page.graphics.geom.ScreenPoint;
 
 /**
- * Fixed range rings about view centre (default 9, 18, 27 Nm).
- * Each ring is labelled on the horizontal through the ship.
- * Labels use the scene display unit (values stored in Nm).
+ * Range-rings layer. Drawing is a pure static function of transform and ring radii (Nm).
  */
 public class RangeCirclesLayer implements Layer {
 
@@ -28,21 +28,33 @@ public class RangeCirclesLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
-        DistanceUnit unit = scene.getDisplayUnit();
         double[] rings = scene.getRangeRingsNm();
         if (rings == null || rings.length == 0) {
             rings = GraphicsSceneState.RANGE_RING_NM;
         }
+        Graphics2D local = (Graphics2D) g.create();
+        paintRangeRings(local, tx, rings, scene.getDisplayUnit());
+        local.dispose();
+    }
+
+    /** Pure: draws range rings and horizontal labels from real Nm values. */
+    public static void paintRangeRings(Graphics2D g, ViewTransform tx, double[] ringsNm,
+            DistanceUnit unit) {
+        if (tx == null || ringsNm == null) {
+            return;
+        }
+        DistanceUnit labelUnit = unit == null ? DistanceUnit.NM : unit;
         int cx = tx.centreX();
         int cy = tx.centreY();
+        int width = tx.getWidth();
 
         g.setColor(RANGE_LINE);
         g.setStroke(new BasicStroke(1.5f));
         g.drawLine(0, cy, width, cy);
 
         g.setFont(FONT);
-        for (int i = 0; i < rings.length; i++) {
-            double rNm = rings[i];
+        for (int i = 0; i < ringsNm.length; i++) {
+            double rNm = ringsNm[i];
             if (rNm <= 0) {
                 continue;
             }
@@ -51,16 +63,13 @@ public class RangeCirclesLayer implements Layer {
             g.setStroke(new BasicStroke(1f));
             g.drawOval(cx - rPx, cy - rPx, rPx * 2, rPx * 2);
 
-            /* Label on the horizontal line at the ring (east of ship). */
-            Cartesian labelAt = new Cartesian(rNm, 0);
-            int lx = tx.toScreenX(labelAt);
-            int ly = cy - 4;
+            ScreenPoint labelAt = Geom.toScreen(tx, new Cartesian(rNm, 0));
             g.setColor(LABEL);
-            g.drawString(unit.format(rNm), lx + 4, ly);
+            g.drawString(labelUnit.format(rNm), labelAt.getX() + 4, cy - 4);
         }
     }
 
-    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene) {
-        /* Stub: no selectables yet. */
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+            int width, int height) {
     }
 }

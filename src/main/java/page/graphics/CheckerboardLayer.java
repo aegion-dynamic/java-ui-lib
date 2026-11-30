@@ -5,7 +5,7 @@ import java.awt.Graphics2D;
 import java.util.List;
 
 /**
- * Bottom-most PPI layer: dark checkerboard fill.
+ * Checkerboard layer. Drawing is a pure static function of the graphics context and size.
  */
 public class CheckerboardLayer implements Layer {
 
@@ -18,6 +18,13 @@ public class CheckerboardLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        Graphics2D local = (Graphics2D) g.create();
+        paintCheckerboard(local, width, height);
+        local.dispose();
+    }
+
+    /** Pure: fills the checkerboard for the given pixel size. */
+    public static void paintCheckerboard(Graphics2D g, int width, int height) {
         for (int y = 0; y < height; y += TILE) {
             for (int x = 0; x < width; x += TILE) {
                 boolean light = ((x / TILE) + (y / TILE)) % 2 == 0;
@@ -27,7 +34,7 @@ public class CheckerboardLayer implements Layer {
         }
     }
 
-    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene) {
-        /* Checkerboard is not selectable. */
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+            int width, int height) {
     }
 }

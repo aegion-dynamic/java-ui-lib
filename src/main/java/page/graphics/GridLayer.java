@@ -11,8 +11,7 @@ import page.graphics.geo.LatLon;
 import page.graphics.geo.ViewTransform;
 
 /**
- * Lat/lon grid over the current geographic span.
- * Lines are spaced by {@link GraphicsSceneState#getGridStepDeg()} and labelled in decimal degrees.
+ * Lat/lon grid layer. Drawing is a pure static function of transform and geographic inputs.
  */
 public class GridLayer implements Layer {
 
@@ -26,45 +25,41 @@ public class GridLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
-        ViewTransform.LatLonBounds bounds = tx.bounds();
-        double step = scene.getGridStepDeg();
-        if (step <= 0) {
-            step = 0.25;
+        Graphics2D local = (Graphics2D) g.create();
+        paintGrid(local, tx, scene.getCentre(), scene.getGridStepDeg(), width, height);
+        local.dispose();
+    }
+
+    /** Pure: draws lat/lon lines and decimal-degree labels. */
+    public static void paintGrid(Graphics2D g, ViewTransform tx, LatLon centre,
+            double gridStepDeg, int width, int height) {
+        if (tx == null || centre == null) {
+            return;
         }
-
-        g.setFont(FONT);
-        g.setColor(LINE);
-
+        double step = gridStepDeg <= 0 ? 0.25 : gridStepDeg;
+        ViewTransform.LatLonBounds bounds = tx.bounds();
         double minLat = floorToStep(bounds.getMinLat(), step);
         double maxLat = bounds.getMaxLat();
         double minLon = floorToStep(bounds.getMinLon(), step);
         double maxLon = bounds.getMaxLon();
 
+        g.setFont(FONT);
         for (double lat = minLat; lat <= maxLat + step * 0.5; lat += step) {
-            /* Constant lat is constant northing → full-width horizontal span. */
-            Cartesian mid = GeoMath.toCartesian(new LatLon(lat, scene.getCentre().getLonDeg()),
-                    scene.getCentre());
+            Cartesian mid = GeoMath.toCartesian(new LatLon(lat, centre.getLonDeg()), centre);
             int y = tx.toScreenY(mid);
             g.setColor(LINE);
             g.drawLine(0, y, width, y);
             g.setColor(LABEL);
             g.drawString(formatDeg(lat), 6, y - 2);
         }
-
         for (double lon = minLon; lon <= maxLon + step * 0.5; lon += step) {
-            /* Constant lon is constant easting → full-height vertical span. */
-            Cartesian mid = GeoMath.toCartesian(new LatLon(scene.getCentre().getLatDeg(), lon),
-                    scene.getCentre());
+            Cartesian mid = GeoMath.toCartesian(new LatLon(centre.getLatDeg(), lon), centre);
             int x = tx.toScreenX(mid);
             g.setColor(LINE);
             g.drawLine(x, 0, x, height);
             g.setColor(LABEL);
             g.drawString(formatDeg(lon), x + 2, height - 6);
         }
-    }
-
-    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene) {
-        /* Grid is not selectable. */
     }
 
     private static double floorToStep(double value, double step) {
@@ -74,5 +69,9 @@ public class GridLayer implements Layer {
     private static String formatDeg(double deg) {
         double scaled = Math.round(deg * 1000.0) / 1000.0;
         return Double.toString(scaled);
+    }
+
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+            int width, int height) {
     }
 }

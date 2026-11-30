@@ -6,13 +6,13 @@ import java.awt.Graphics2D;
 import java.util.List;
 
 import page.graphics.geo.Cartesian;
-import page.graphics.geo.CatmullRom;
-import page.graphics.geo.GeoMath;
 import page.graphics.geo.LatLon;
 import page.graphics.geo.ViewTransform;
+import page.graphics.geom.Geom;
+import page.graphics.geom.ScreenPoint;
 
 /**
- * Torpedo trail drawn as a Catmull-Rom spline through scene lat/lon control points.
+ * Torpedo trail layer. Drawing is a pure static function of lat/lon controls + transform.
  */
 public class TorpedoTrailLayer implements Layer {
 
@@ -24,29 +24,31 @@ public class TorpedoTrailLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        LatLon[] points = scene.getTrailPoints();
-        if (points == null || points.length < 2) {
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        Graphics2D local = (Graphics2D) g.create();
+        paintTrail(local, tx, scene.getTrailPoints(), scene.getCentre());
+        local.dispose();
+    }
+
+    /** Pure: Catmull-Rom trail from lat/lon control points. */
+    public static void paintTrail(Graphics2D g, ViewTransform tx, LatLon[] trail, LatLon centre) {
+        if (tx == null || trail == null || trail.length < 2 || centre == null) {
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
-        Cartesian[] controls = new Cartesian[points.length];
-        for (int i = 0; i < points.length; i++) {
-            controls[i] = GeoMath.toCartesian(points[i], scene.getCentre());
-        }
-        List<Cartesian> samples = CatmullRom.sample(controls, SAMPLES);
-        if (samples.size() < 2) {
+        Cartesian[] samples = Geom.trailSamples(trail, centre, SAMPLES);
+        if (samples.length < 2) {
             return;
         }
         g.setColor(TRAIL);
         g.setStroke(new BasicStroke(2f));
-        for (int i = 1; i < samples.size(); i++) {
-            Cartesian a = samples.get(i - 1);
-            Cartesian b = samples.get(i);
-            g.drawLine(tx.toScreenX(a), tx.toScreenY(a), tx.toScreenX(b), tx.toScreenY(b));
+        for (int i = 1; i < samples.length; i++) {
+            ScreenPoint a = Geom.toScreen(tx, samples[i - 1]);
+            ScreenPoint b = Geom.toScreen(tx, samples[i]);
+            g.drawLine(a.getX(), a.getY(), b.getX(), b.getY());
         }
     }
 
-    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene) {
-        /* Stub: trail pick targets come later. */
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+            int width, int height) {
     }
 }
