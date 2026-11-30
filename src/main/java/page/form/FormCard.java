@@ -24,6 +24,7 @@ public class FormCard extends Block {
         body = this;
     }
 
+    /** Adds one row to this card. */
     public void addRow(JComponent row) {
         row.setAlignmentX(LEFT_ALIGNMENT);
         body.add(row);

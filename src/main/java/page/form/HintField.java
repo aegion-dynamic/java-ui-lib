@@ -22,6 +22,7 @@ public class HintField extends JTextField {
         Mono.styleField(this);
         showHint();
         addFocusListener(new FocusAdapter() {
+            /** Clears the hint while this field is being edited. */
             public void focusGained(FocusEvent event) {
                 if (showingHint) {
                     setText("");
@@ -30,6 +31,7 @@ public class HintField extends JTextField {
                 }
             }
 
+            /** Restores the hint when the field is left empty. */
             public void focusLost(FocusEvent event) {
                 if (getText().trim().length() == 0) {
                     showHint();
@@ -38,6 +40,7 @@ public class HintField extends JTextField {
         });
     }
 
+    /** The typed text. The hint is not a value. */
     public String getValue() {
         if (showingHint) {
             return "";
@@ -45,6 +48,18 @@ public class HintField extends JTextField {
         return getText();
     }
 
+    /** Show a saved value. An empty value puts the hint back. */
+    public void setValue(String value) {
+        if (value == null || value.trim().length() == 0) {
+            showHint();
+            return;
+        }
+        showingHint = false;
+        setText(value);
+        setForeground(Mono.FIELD_TEXT);
+    }
+
+    /** Shows the grey hint when the field is empty. */
     private void showHint() {
         showingHint = true;
         setText(hint);

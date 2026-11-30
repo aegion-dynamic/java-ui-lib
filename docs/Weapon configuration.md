@@ -1,0 +1,104 @@
+# Weapon configuration
+
+F1, F2, and F4 open this form. The class is `CreateWeaponConfigPanel`. Modify and List are the same layout with a different title.
+
+The order on Modify and List is: click EHWT WAR or EHWT EXE, the page asks the collection for that type, the config-name drop-down fills, and choosing a name calls `apply` so the rest of the form shows that configuration. OK on Create and Modify reads the form with `readForm`. List has no OK.
+
+| Screen | Class | Name control | Other fields |
+|---|---|---|---|
+| Create (F1) | `CreateWeaponConfigPanel` | Text you type | Editable. OK reads the form. |
+| Modify (F2) | `ModifyWeaponConfigPanel` | Drop-down | Editable. A chosen name loads that config. |
+| List (F4) | `ListWeaponConfigPanel` | Drop-down | Display only. The radios and the name drop-down stay usable. OK is hidden. |
+
+---
+
+## Components
+
+| Control | Kind | What it holds |
+|---|---|---|
+| EHWT WAR / EHWT EXE | radios | Neither is selected when the form opens. |
+| Config name | text on Create, drop-down on Modify and List | The drop-down starts empty. |
+| Initial Speed | drop-down | `24`, `30`, `35`, `40`, `45`, `50`. |
+| Ordered Speed, Ordered Depth, Search Speed | text | The number in the box. |
+| Enb Dist | text | Starts at `500`. |
+| UDL, LDL | text | |
+| ASH | drop-down | Their `OnOff` values. Starts blank. |
+| Max RD | text | Starts at `26.99`. |
+| Acoustic Head Mode | drop-down | The enum values. Starts blank. |
+| Sonar Range | text | Starts at `2000.00`. |
+| Attack Mode, Wake Guidance, Guidance Mode, Homing Mode | drop-down | The enum values. Start blank. |
+| WC Comments | text area | |
+
+These drop-downs hold the enum, so `equals` selects the row when the getter returns that same enum. `Choice.select` also matches the printed word, so `Passive` selects `PASSIVE`.
+
+---
+
+## How the config-name drop-down fills
+
+Create uses a text box, so you type a new name. Modify, List, and Delete use a drop-down. It stays empty until a radio is clicked. The click runs before OK, and it only sends the weapon type, not the whole form.
+
+```text
+getAllWc()
+    takenFrom    copy every model into a new LinkedList
+    filter       keep the selected weapon type
+    names        the config-name strings
+    setNames     those strings become the rows
+```
+
+`WeaponConfigService.modelCollection` is the sample collection. Their store is a map. `getAllWc()` returns the models, not the map. If you were given the map, pass `map.values()`.
+
+`EHWT_WAR` matches `EHWT WAR`. A blank name is skipped. `setNames` selects the first name. Modify and List then call `apply` for that model. Choosing another name looks up that name in the filtered list, not in the whole map, so WAR and EXE can share a name.
+
+`setNames` sets a filling flag while it rebuilds the rows. Listeners ignore events during that rebuild.
+
+Each of `takenFrom`, `filter`, and `getAllWc` returns a new `LinkedList`. Nothing is removed from their map. Do not walk that list with `get(i)`.
+
+| What you see | What to think |
+|---|---|
+| The page just opened and the box is empty | No radio is selected yet. |
+| The radio is selected, `getAllWc()` has models, and the box is empty | The filter dropped them, or `getWeaponState()` is null because the radio text is not EHWT WAR or EHWT EXE. |
+| The model is kept but its name is missing | `getConfigName()` is null or blank. |
+| Choosing a name does not fill the fields | `apply` writes fields only through the getters. A missing getter is one deleted line. |
+
+---
+
+## Writing a value onto the form
+
+`apply` uses getters only.
+
+| Getter | Becomes |
+|---|---|
+| `getWeapon()` | The radio. |
+| `getConfigName()` | The name text or the selected name. |
+| `getInitialSpeed()` | The speed row. Pass `knotsOf` of the getter, which is `24`, not a `Speed`. |
+| other speeds, depth, distances | The number text. |
+| the mode getters | `Choice.select` on that box. |
+| `getComments()` | The comment area. Null becomes `""`. |
+
+A bad value blanks that one control.
+
+| What you see | What to change |
+|---|---|
+| `configNameText` or a `to…` method is undefined | Use the getter. |
+| `getKnots` or `getMeters` is undefined | Use `numberText` on the getter. |
+| Initial Speed does not select 24 | The rows are the texts `24` through `50`. |
+| A mode stays blank | Print the getter and each row. The letters must match. Do not call `setSelectedItem` with a different object. |
+
+`clearDetails` clears the loaded fields and leaves the radios. `reset` also clears the radios. Which one to call on each form is in `docs/Clear and reset on modify.md`.
+
+---
+
+## Reading the form
+
+`readForm` builds a `WeaponConfig`.
+
+| Control | Stored as |
+|---|---|
+| Radio | `setWeapon`. `EHWT WAR` and `EHWT_WAR` are the same. |
+| Name | `setConfigName` of the text as `char[]`. |
+| Speeds and depth | `set…` of the decimal. Null when the box has no number. |
+| Distances | `set…` of the decimal as `Float`. |
+| Mode drop-downs | The selected enum. Their form should map the selected word back with `Choice.pick`. |
+| Comments | The area text. |
+
+`getWeaponState()` is the radio. `getConfigName()` is the typed name or the selected row. `isFilling()` is true while `setNames` or `apply` is rebuilding the form.

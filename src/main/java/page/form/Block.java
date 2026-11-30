@@ -18,12 +18,14 @@ public class Block extends JPanel {
         Mono.paint(this);
     }
 
+    /** Keeps the block at its preferred height. */
     public Dimension getMaximumSize() {
         Dimension size = getPreferredSize();
         size.width = Integer.MAX_VALUE;
         return size;
     }
 
+    /** The preferred width and the natural height. */
     public Dimension getMinimumSize() {
         Dimension size = getPreferredSize();
         size.width = 0;

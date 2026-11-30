@@ -22,22 +22,27 @@ public class FormStack extends JPanel implements Scrollable {
         Mono.paint(this);
     }
 
+    /** The size the scroll pane uses for this stack. */
     public Dimension getPreferredScrollableViewportSize() {
         return getPreferredSize();
     }
 
+    /** How far one wheel notch scrolls. */
     public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
         return 16;
     }
 
+    /** How far one page scrolls. */
     public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
         return Math.max(16, visible.height - 16);
     }
 
+    /** The stack uses the full width of the scroll pane. */
     public boolean getScrollableTracksViewportWidth() {
         return true;
     }
 
+    /** The stack keeps its own height. */
     public boolean getScrollableTracksViewportHeight() {
         return false;
     }
