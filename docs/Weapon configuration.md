@@ -84,7 +84,7 @@ A bad value blanks that one control.
 | Initial Speed does not select 24 | The rows are the texts `24` through `50`. |
 | A mode stays blank | Print the getter and each row. The letters must match. Do not call `setSelectedItem` with a different object. |
 
-`clearDetails` clears the loaded fields and leaves the radios. `reset` also clears the radios.
+`clearDetails` clears the loaded fields and leaves the radios. `reset` also clears the radios. Which one to call on each form is in `docs/Clear and reset on modify.md`.
 
 ---
 

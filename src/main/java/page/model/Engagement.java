@@ -1,8 +1,8 @@
 package page.model;
 
 /**
- * Plain data from the Create Engagement form.
- * No Swing types. The backend receives this object, not the window.
+ * Plain data for one stored engagement.
+ * No Swing types. Engagement Parameters reads this object, not the window.
  * Property names are abstract. They do not use the real field names.
  */
 public class Engagement {

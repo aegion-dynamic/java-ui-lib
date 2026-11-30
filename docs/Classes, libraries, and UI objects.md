@@ -27,7 +27,6 @@ This project
     page.FunctionKeyBar                the F1–F12 footer
     page.MotionReadout                 COG, SOG, and DSM, shared by Eng and WC
     page.EngagementParametersPanel     lower-right form when the window opens
-    page.CreateEngagementPanel      lower-right form after F1
     page.CreateWeaponConfigPanel      weapon form after F4, then the F1 key
     page.ModifyWeaponConfigPanel      weapon form after F4, then the F2 key
     page.DeleteWeaponConfigPanel      weapon form after F4, then the F3 key
@@ -40,9 +39,9 @@ This project
 
 A **library** here is a package of classes that ship with the JDK. You import them. You do not copy them into the project.
 
-A **class** is the written description. `JPanel` is a class. `CreateEngagementPanel` is a class.
+A **class** is the written description. `JPanel` is a class. `EngagementParametersPanel` is a class.
 
-An **object** is one living instance. `new JPanel()` creates one panel object. `new CreateEngagementPanel()` creates one form object. Two `new JButton("OK")` calls create two button objects that share the `JButton` class and hold different text.
+An **object** is one living instance. `new JPanel()` creates one panel object. `new EngagementParametersPanel()` creates one form object. Two `new JButton("OK")` calls create two button objects that share the `JButton` class and hold different text.
 
 A **UI object** is an object the user can see or that decides where visible objects sit. `JPanel`, `JButton`, `JLabel`, `BorderLayout`, and `Color` are UI objects. `Engagement` is a plain object. It has no pixels.
 
@@ -65,7 +64,7 @@ A **UI object** is an object the user can see or that decides where visible obje
 | `static` | Belongs to the class, not to one object. `Mono.paint(...)` is static. You call it on `Mono`, not on a `new Mono()`. |
 | `final` on a class | No other class may extend it. `Mono` is final. |
 | `final` on a field | The variable is assigned once. |
-| `final` on a local | Required in Java 6 when an anonymous listener uses that local. `final CreateEngagementPanel form` is final for that reason. |
+| `final` on a local | Required in Java 6 when an anonymous listener uses that local. `final EngagementParametersPanel form` is final for that reason. |
 | Anonymous class | A class written inline at the `new`, with no name of its own. The OK listener is one. It can read fields of the outer class, and locals that are `final`. |
 
 `java.lang` is imported for you. `String`, `Object`, `Exception`, `Math`, and `Runnable` need no import line.
@@ -90,7 +89,7 @@ FunctionPage                         a JFrame, the operating-system window
    │     ├─ MotionReadout              COG, SOG (Kt), DSM (m)
    │     └─ form slot
    │        ├─ EngagementParametersPanel    at open
-   │        └─ CreateEngagementPanel     after F1
+   │        └─ ListEngagementPanel           F5, the same form locked
    └─ SOUTH  FunctionKeyBar          F1 through F12
       └─ SOUTH  row                  twelve black keys in one row
 ```
@@ -253,7 +252,7 @@ Swing components are lightweight. Java draws them inside the native window. The 
 | `DefaultListCellRenderer` | The default combo and list cell, which is a `JLabel`. | `Mono.combo` replaces the colours so the drop-down stays white with dark text. |
 | `Scrollable` | An interface, not a visible class. | `FormStack` implements it so the scroll pane knows to match the viewport width and to scroll vertically. |
 
-**`JPanel` in practice.** A panel is the board you pin other components to. It becomes useful when you give it a layout and `add` children. `FunctionKeyBar` is a panel, so the window can `add` it like any other panel. `CreateEngagementPanel` is a panel for the same reason. Prefer a subclass of `JPanel` when the rectangle has behaviour of its own (`readForm`, a key binding, a preferred size). Use a plain `new JPanel(layout)` when it only groups children, as the title bar and the button bar do.
+**`JPanel` in practice.** A panel is the board you pin other components to. It becomes useful when you give it a layout and `add` children. `FunctionKeyBar` is a panel, so the window can `add` it like any other panel. `EngagementParametersPanel` is a panel for the same reason. Prefer a subclass of `JPanel` when the rectangle has behaviour of its own (`apply`, a key binding, a preferred size). Use a plain `new JPanel(layout)` when it only groups children, as the title bar and the button bar do.
 
 **`JFrame` in practice.**
 
@@ -314,7 +313,7 @@ A border is painted inside the component’s edges and insets the children. `Bor
 
 A look and feel is the code that paints a `JButton` as a Metal button, a GTK button, or a Windows button. `UIManager.getLookAndFeel()` returns the one installed now. On Ubuntu that is often the system GTK look.
 
-`CreateEngagementPanel` does this around construction:
+`CreateWeaponConfigPanel` does this around construction:
 
 1. Remember the current look.
 2. `MetalLookAndFeel.setCurrentTheme(new DefaultMetalTheme())`.
@@ -378,10 +377,7 @@ One object of this class is the sample window. It owns the blue page, the form, 
 | `SECOND_KEYS` | The twelve captions of the second set: B1, B2, B3, F4, B5 through B12. |
 | `FunctionPage()` | Builds the tree, wires OK and Cancel, sizes the window, centres it. |
 | `parameters` | Engagement Parameters. Visible in the lower-right slot when the window opens. |
-| `form` | Create Engagement. F1 puts this panel in that same slot. |
-| `formSlot` | The lower-right area. A `CardLayout` holds the two forms. |
-| `create()` | F1. Shows a fresh Create Engagement form in the form slot. |
-| `onF2()` | Modify. Shows that same form filled from the last saved engagement. |
+| `formSlot` | The lower-right area. A `CardLayout` holds Engagement Parameters, the weapon forms, and List engagements. |
 | `onF4()` | Swaps the footer to the second set, or back to the first set. |
 | `onF3()`, `onF5()` … `onF12()` | First-set operations that still write their key name on the label. |
 | `onB1()` … `onB12()` | Second-set operations. There is no `onB4`. Slot 4 is F4 in both sets. |
@@ -389,7 +385,7 @@ One object of this class is the sample window. It owns the blue page, the form, 
 
 The OK listener is separate from `functionListener`. F1 does not press the form’s OK. The form’s OK does not call `create()`. They are two different buttons.
 
-How you use it in this sample: run `page.FunctionPage`. How you use the idea on an existing window: do not copy this class onto that window. Copy the listener pattern. Their window constructs a `CreateEngagementPanel`, `add`s it, and hangs a listener on `getOkButton()`.
+How you use it in this sample: run `page.FunctionPage`. How you use the idea on an existing window: do not copy this class onto that window. Copy the listener pattern. Their window constructs an `EngagementParametersPanel`, `add`s it, and calls `apply` or `applyWeapon` when a stored record should fill the boxes.
 
 `serialVersionUID = 1L` is on every Swing subclass here. Swing components implement `Serializable`. Java asks a serializable class for a version number when it writes the object to a byte stream. This program never saves a window to disk. The field is there so the class has an explicit version. Leave it as `1L`.
 
@@ -436,80 +432,13 @@ footer.setLabels(FunctionKeyBar.KEYS, firstTexts);
 
 Keep `"F4"` in the same slot of both command arrays when that key is what switches back. The blue squares are not in those arrays.
 
-### `page.CreateEngagementPanel` — the form
+### `page.EngagementParametersPanel` — the form
 
-`public class CreateEngagementPanel extends JPanel`
+`public class EngagementParametersPanel extends JPanel`
 
-This is the dark Create Engagement panel. It builds every control, holds them in fields, and copies them out through `readForm()`.
+This is the lower-right form when the window opens. `ListEngagementPanel` is the same form with the fields locked. The controls, `apply`, and `applyWeapon` are listed in `docs/Engagement parameters.md`.
 
-`PANEL_WIDTH` is 620. Preferred size is 620 by 700. Minimum size is 620 by 240. Maximum width stays 620 and maximum height is unlimited, so `BorderLayout.EAST` can stretch it to the full height of the window and keep the width at 620.
-
-The constructor:
-
-1. `super(new BorderLayout())` so the panel itself has north / center / south.
-2. Switches the look to Metal, as described above.
-3. Creates every control.
-4. Calls `build()` inside `try` / `finally`, and restores the look in `finally`.
-
-| Field | Control | Starts as |
-|---|---|---|
-| `field1` | `HintField`, 18 columns | Hint “Enter Engagement No”. Label Eng No. |
-| `field2` | `HintField`, 18 columns | Hint “Enter Engagement Name”. Label Engagement Name. |
-| `group1` | `OptionGroup` | `"Prosp Eng"` selected (`selectedIndex` 0). Choices are Prosp Eng, Real Engine. 2 columns. |
-| `group2` | `OptionGroup` | `"ETH WVR"` selected (`selectedIndex` 0). Choices are ETH WVR, ETH WEXE. 2 columns. |
-| `group3` | `OptionGroup` | `"No"` selected (`selectedIndex` 1). Choices are Yes, No. |
-| `field3` | ordinary `JTextField` | Text `"0"`. Label Torpedo Distance. |
-| `group4` | `OptionGroup` | `"Tube 1"` selected. That choice is index 5, the last cell of the 3 by 2 grid. |
-| `group5` | `JComboBox` | `"Default Sub Surface War"`, also `"Default Surface War"`. |
-| `field4` | `JComboBox` | `"Surface"`, also `"Sub Surface"`. Label Type. |
-| `field5` | `JComboBox` | `"Select Track"`, also `"Automatic"` and `"Manual"`. Label Track. |
-| `field6` | `HintArea`, 4 rows, 20 columns | Hint “Enter comments...”. |
-| `cancelButton` | `Mono.button("Cancel")` | No listener until the page adds one. |
-| `okButton` | `Mono.accentButton("OK")` | No listener until the page adds one. |
-| `closeButton` | a `JButton` whose text is × (`\u00D7`) | Its listener is added in `titleBar` and calls `setVisible(false)` on this panel. |
-| `parameters` | `LinkedHashMap` | Filled by `namedField` for TB, RB, TP, Dp, Tpe, TCa, ATg, Long, Lat. |
-
-`build()` paints the panel, then adds three children: `titleBar()` at north, `scroller(form())` at center, `buttonBar()` at south.
-
-`form()` returns a `FormStack` with 12 pixels of padding on the left and right and on the bottom, and 4 on the top. Top to bottom the stack is:
-
-1. `FormRow` “Eng No” + `field1`.
-2. An 8-pixel vertical strut.
-3. `FormRow` “Engagement Name” + `field2`.
-4. Heading “ENGAGEMENT CONFIGURATION”, then `section1Card()`.
-5. Heading “TARGET PARAMETERS”, then `section2Card()`.
-6. Heading “TARGET SELECTION”, then `section3Card()`.
-7. Heading “COMMENTS”, then `section4Card()`.
-
-`section1Card()` is a `FormCard`. Inside it, a `GroupLabel` introduces each cluster: Engagement State Selection, Weapon Select, Linked Launch, Torpedo Distance, Tube Select, Weapon Configuration Selection.
-
-The Torpedo Distance line is a centred `FlowLayout` panel: the words “Torpedo Distance”, the text field, and a small OK from `Mono.button("OK")`. That small OK has no listener. Pressing it does not call `readForm()`.
-
-`section2Card()` is five pair-rows. TB/RB, TP/Dp, and Tpe/TCa are two named fields. The fourth is ATg on the left and the Type combo on the right. The fifth pair is Long and Lat.
-
-`section3Card()` is one `FormRow`: “Track” and the Track combo. `section4Card()` is the hint area inside a `Block` with 4 pixels of padding.
-
-`buttonBar()` is a right-aligned flow with a one-pixel top rule. Cancel is added first, then the cyan OK, so OK is the rightmost control.
-
-**Reading the screen.** `getField1`, `getField2`, `getGroup1`, `getGroup2`, `getGroup3`, `getGroup4`, and `getField6` each return one string. `getParameter(name)` returns one parameter field’s text, or `""` when the name is absent. `readForm()` is the method the OK path uses. It builds a new `Engagement` and sets every property. `selected(box)` is the combo helper: `getSelectedItem()`, then `toString()`, or `""` when the item is null.
-
-How you use the panel:
-
-```java
-final CreateEngagementPanel form = new CreateEngagementPanel();
-add(form, BorderLayout.EAST);
-
-form.getOkButton().addActionListener(new ActionListener() {
-    public void actionPerformed(ActionEvent event) {
-        Engagement engagement = form.readForm();
-        service.create(engagement);
-    }
-});
-```
-
-`getCancelButton()` is there so the screen can hide the form or clear a status line. The panel does not save on Cancel.
-
-To add a field that should reach the backend: create the control, put it on a row in `build`’s helpers, store it in a field if it is a single control, add a property on `Engagement`, and copy it inside `readForm()`. A parameter-style field can go through `namedField`, which both shows it and registers the name in the map.
+`apply(Engagement)` writes a stored engagement onto ENGM and the target boxes. `applyWeapon(WeaponConfig)` writes a saved weapon configuration onto the weapon boxes. `setNames` fills the ENGM drop-down.
 
 ### `page.model.Engagement` — the values
 
@@ -519,27 +448,18 @@ A JavaBean of strings. No Swing import. The backend can use it without a window.
 
 Each property is a private `String` that starts as `""`, with `getX()` and `setX(String)`. The names:
 
-| Property | Screen source |
+| Property | Where Engagement Parameters reads it |
 |---|---|
-| `field1` | Eng No, via `getValue()` |
-| `field2` | Engagement Name, via `getValue()` |
-| `group1` | Prosp Eng or Real Engine |
-| `group2` | ETH WVR or ETH WEXE |
-| `group3` | Yes or No |
-| `field3` | Torpedo Distance, including the starting `"0"` |
-| `group4` | Tube 1 … Tube 6 |
-| `group5` | Weapon Configuration Selection |
-| `p1`, `p2`, `p3`, `p4`, `p5`, `p6`, `p7` | TB, RB, TP, Dp, Tpe, TCa, ATg |
-| `field4` | Type |
-| `p8`, `p9` | Long and Lat |
-| `field5` | Track |
-| `field6` | Comments, via `getValue()` |
+| `field2` | ENGM |
+| `group1` | ENGM Type |
+| `field3` | Tube |
+| `group5` | CONFIG NAME |
+| `p1`, `p2`, `p4` | TB, RB, Dp |
+| `p8`, `p9` | Lng, Lat |
 
-The strings are the characters from the screen. `"305.00"` stays a string. Parsing to `double` belongs in the method that receives the object, after it has arrived.
+`apply` reads those getters. The other properties stay on the object for the backend. `"305.00"` stays a string.
 
-A new `Engagement` is created on every `readForm()` call. Editing the form later changes the controls. It does not change an `Engagement` that was already returned.
-
-How you use it: call the setters from `readForm()`, call the getters in `create()`. If the other project already has its own engagement class, fill that class instead and do not keep two.
+How you use it: the list screen loads an `Engagement` and calls `apply`. If the other project already has its own engagement class, fill that class instead and do not keep two.
 
 ### `page.backend.EngagementService` — the receiving method
 
@@ -792,7 +712,7 @@ These are objects the screen creates from JDK classes, without a new `.java` fil
 | The F-key row | `FunctionKeyBar` | Transparent grid of twelve black buttons. |
 | Each function key | `FunctionKeyBar.KeyButton` | Black. Blue square with `F1`–`F12` on the left, white operation words on the right. |
 | Each key `AbstractAction` | `FunctionKeyBar.bindKey` | Turns that key into an `ActionEvent` for the shared listener. |
-| The title bar | `CreateEngagementPanel` | Dark bar, title on the west, × on the east. |
+| The title bar | `CreateWeaponConfigPanel` | Cyan bar, title in the centre, × on the east. |
 | The title `JLabel` | title bar | White, `TITLE_FONT`. |
 | The × button | `closeControl` | Character ×, title font, empty border, content area not filled. Hides the form. |
 | The button bar | `buttonBar` | Dark, top rule, Cancel then OK, aligned right. |
@@ -814,37 +734,24 @@ The page blue and the footer blue are the same `new Color(168, 214, 245)`. The F
 main
   invokeLater
     new FunctionPage()
-      new CreateEngagementPanel()
-        Metal look on
-        new HintField, OptionGroup, CheckGroup, JComboBox, HintArea, JButton
-        build()
-          FormStack, Heading, FormCard, FormRow, GroupLabel
-        Metal look restored
-      OK listener: readForm() then EngagementService.create()
+      new EngagementParametersPanel()
+        FormStack, FormRow, GroupLabel, OptionGroup
+      new CreateWeaponConfigPanel()
+      OK listener: readForm() then applyWeapon on the parameters form
       new FunctionKeyBar(..., functionListener)
       setVisible(true)
 
-User clicks the bottom OK
+User clicks OK on Create or Modify weapon configuration
   OK listener
-    readForm() fills a new Engagement from the controls
-    create(engagement) stores it
-    resultLabel shows the number and the state
+    readForm() fills a WeaponConfig from that form
+    applyWeapon writes it onto Engagement Parameters
 
-User presses F1
-  input map on the bar, or the F1 button
-    functionListener
-      create() on FunctionPage
-        resultLabel shows "F1 called create()"
-
-User presses F4
-  onF4()
-    setLabels writes Alt 1… beside the blue squares
-    the F1 key now sends "B1"
-  F4 again
-    setLabels writes Create, Modify, … beside the same squares
+User presses F5
+  list engagement form
+    setNames, then apply of the selected engagement
 ```
 
-`OptionGroup.getSelected` reads `JRadioButton.isSelected` and `getText`. `CheckGroup.getSelected` does the same with `JCheckBox`. `HintField.getValue` reads the `showingHint` flag before it trusts `getText`. `getParameter` reads the map, then `JTextField.getText`. `selected` reads `JComboBox.getSelectedItem`. `readForm` is the only method that performs all of those reads in one place.
+`OptionGroup.getSelected` reads `JRadioButton.isSelected` and `getText`. `readForm` on the weapon form is the method that copies those controls into a `WeaponConfig`. `apply` and `applyWeapon` are the methods that write a stored record onto Engagement Parameters.
 
 ---
 
@@ -855,24 +762,23 @@ User presses F4
 **Put the form on a window you already have.**
 
 ```java
-final CreateEngagementPanel form = new CreateEngagementPanel();
+final EngagementParametersPanel form = new EngagementParametersPanel();
 add(form, BorderLayout.EAST);
 ```
 
 Use `CENTER` when the form should fill the space. Keep the variable `final` when an anonymous listener uses it.
 
-**Save from the bottom OK.**
+**Show a stored engagement.**
 
 ```java
-form.getOkButton().addActionListener(new ActionListener() {
-    public void actionPerformed(ActionEvent event) {
-        Engagement engagement = form.readForm();
-        service.create(engagement);
-    }
-});
+form.apply(engagement);
 ```
 
-`service.create` stands for the method that already stores an engagement. Inside that method, read `engagement.getField1()`, `getGroup4()`, `getP1()`, and the other getters.
+**Show a saved weapon configuration on the same form.**
+
+```java
+form.applyWeapon(config);
+```
 
 **Hide the form.**
 
@@ -936,4 +842,4 @@ stack.add(card);
 
 **Change what F1 does.** Edit `FunctionPage.create()`. The bar already delivers the click. **Change what the second set does.** Edit `onB1` and the other `onB` methods. F4 already swaps the words beside the blue squares. Keep `"F4"` in slot 4 of both command arrays.
 
-**Change what OK saves.** Edit the listener so it passes `readForm()` to the real save method. Edit `EngagementService.create` when this sample is the place that should keep the object.
+**Change what OK saves.** Edit the weapon-form OK listener so it passes `readForm()` to the real save method, then `applyWeapon` on Engagement Parameters.
