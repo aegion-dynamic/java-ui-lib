@@ -258,10 +258,11 @@ public class CreateWeaponConfigPanel extends JPanel {
 
     /** Their WeaponConfigState has no fromLabel. Match the radio text to the constant. */
     private static WeaponConfigState weaponState(String label) {
-        if ("EHWT WAR".equals(label)) {
+        String key = letters(label);
+        if ("ehwtwar".equals(key)) {
             return WeaponConfigState.EHWT_WAR;
         }
-        if ("EHWT EXE".equals(label)) {
+        if ("ehwtexe".equals(key)) {
             return WeaponConfigState.EHWT_EXE;
         }
         return null;
@@ -518,24 +519,42 @@ public class CreateWeaponConfigPanel extends JPanel {
 
     private static String[] keys(Object value) {
         String shown = letters(String.valueOf(value));
-        if (value instanceof Enum) {
-            String constant = letters(((Enum) value).name());
-            if (!constant.equals(shown)) {
-                return new String[] {constant, shown};
-            }
+        String constant = letters(constantName(value));
+        if (constant.length() > 0 && !constant.equals(shown)) {
+            return new String[] {constant, shown};
+        }
+        if (constant.length() > 0) {
             return new String[] {constant};
         }
         return new String[] {shown};
+    }
+
+    private static String constantName(Object value) {
+        if (value instanceof Enum) {
+            return ((Enum) value).name();
+        }
+        if (value == null) {
+            return "";
+        }
+        try {
+            java.lang.reflect.Method method = value.getClass().getMethod("name", new Class[0]);
+            if (method.getReturnType() == String.class) {
+                Object result = method.invoke(value, new Object[0]);
+                return result == null ? "" : result.toString();
+            }
+        } catch (Exception ex) {
+            return "";
+        }
+        return "";
     }
 
     private static String letters(String text) {
         StringBuffer out = new StringBuffer();
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == ' ' || c == '_' || c == '-') {
-                continue;
+            if (Character.isLetterOrDigit(c)) {
+                out.append(Character.toLowerCase(c));
             }
-            out.append(Character.toLowerCase(c));
         }
         return out.toString();
     }

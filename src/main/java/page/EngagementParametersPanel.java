@@ -455,10 +455,10 @@ public class EngagementParametersPanel extends JPanel {
     }
 
     /**
-     * Select the row for a getter value.
-     * Their boxes hold words ("Passive", "Sub Surface", "ON", "Bg Rider Out").
-     * The getter returns the enum. setSelectedItem leaves the box blank.
-     * PASSIVE matches Passive. BG_RIDER_OUT matches Bg Rider Out. ON matches ON.
+     * Select the row whose words match the getter.
+     * Their box holds "ON" or "Passive". Their getter returns the enum, not that word.
+     * setSelectedItem leaves the box blank, because the enum is not the object in the list.
+     * The constant name is compared as well as toString: ON matches ON, PASSIVE matches Passive.
      */
     private static void choose(JComboBox box, Object value) {
         if (value == null || "".equals(value)) {
@@ -491,27 +491,46 @@ public class EngagementParametersPanel extends JPanel {
         return false;
     }
 
-    /** The constant name and toString, with spaces and underscores removed. */
+    /** The constant name and the printed text, reduced to letters and digits. */
     private static String[] keys(Object value) {
         String shown = letters(String.valueOf(value));
-        if (value instanceof Enum) {
-            String constant = letters(((Enum) value).name());
-            if (!constant.equals(shown)) {
-                return new String[] {constant, shown};
-            }
+        String constant = letters(constantName(value));
+        if (constant.length() > 0 && !constant.equals(shown)) {
+            return new String[] {constant, shown};
+        }
+        if (constant.length() > 0) {
             return new String[] {constant};
         }
         return new String[] {shown};
+    }
+
+    /** Enum.name(), or name() on their own enum class. Empty when the object has neither. */
+    private static String constantName(Object value) {
+        if (value instanceof Enum) {
+            return ((Enum) value).name();
+        }
+        if (value == null) {
+            return "";
+        }
+        try {
+            java.lang.reflect.Method method = value.getClass().getMethod("name", new Class[0]);
+            if (method.getReturnType() == String.class) {
+                Object result = method.invoke(value, new Object[0]);
+                return result == null ? "" : result.toString();
+            }
+        } catch (Exception ex) {
+            return "";
+        }
+        return "";
     }
 
     private static String letters(String text) {
         StringBuffer out = new StringBuffer();
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == ' ' || c == '_' || c == '-') {
-                continue;
+            if (Character.isLetterOrDigit(c)) {
+                out.append(Character.toLowerCase(c));
             }
-            out.append(Character.toLowerCase(c));
         }
         return out.toString();
     }

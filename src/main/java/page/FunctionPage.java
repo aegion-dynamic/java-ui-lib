@@ -7,8 +7,6 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.Collection;
-import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -493,16 +491,7 @@ public class FunctionPage extends JFrame {
      * Each model is copied into the list the form filters. The map stays where it is.
      */
     private List everyWeaponConfig() {
-        Collection allWc = weaponBackend.getAllWc();
-        List models = new LinkedList();
-        Iterator it = allWc.iterator();
-        while (it.hasNext()) {
-            Object wc = it.next();
-            if (wc instanceof WeaponConfig) {
-                models.add(wc);
-            }
-        }
-        return models;
+        return WeaponConfigLists.takenFrom(weaponBackend.getAllWc());
     }
 
     /** Names from the filtered list go in the drop-down. The first configuration fills the fields. */

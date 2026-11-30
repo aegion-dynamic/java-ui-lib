@@ -107,14 +107,28 @@ public class DeleteWeaponConfigPanel extends JPanel {
 
     /** EHWT WAR, EHWT EXE, or null when neither radio is selected. */
     public WeaponConfigState getWeaponState() {
-        String label = weapon.getSelected();
-        if ("EHWT WAR".equals(label)) {
+        String key = letters(weapon.getSelected());
+        if ("ehwtwar".equals(key)) {
             return WeaponConfigState.EHWT_WAR;
         }
-        if ("EHWT EXE".equals(label)) {
+        if ("ehwtexe".equals(key)) {
             return WeaponConfigState.EHWT_EXE;
         }
         return null;
+    }
+
+    private static String letters(String text) {
+        if (text == null) {
+            return "";
+        }
+        StringBuffer out = new StringBuffer();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isLetterOrDigit(c)) {
+                out.append(Character.toLowerCase(c));
+            }
+        }
+        return out.toString();
     }
 
     /** Runs when the user clicks EHWT WAR or EHWT EXE. */
