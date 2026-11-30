@@ -157,12 +157,11 @@ public class FunctionPage extends JFrame {
         resultLabel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         blue.add(resultLabel, BorderLayout.NORTH);
 
-        JPanel dark = new JPanel();
-        dark.setBackground(DARK);
+        GraphicsView graphicsView = new GraphicsView();
 
         JPanel left = new JPanel(new BorderLayout(0, 4));
         left.setOpaque(false);
-        left.add(dark, BorderLayout.CENTER);
+        left.add(graphicsView, BorderLayout.CENTER);
         left.add(blue, BorderLayout.SOUTH);
 
         LookAndFeel previous = UIManager.getLookAndFeel();
