@@ -23,6 +23,7 @@ import javax.swing.plaf.metal.MetalLookAndFeel;
 import page.backend.EngagementService;
 import page.backend.WeaponConfigLists;
 import page.backend.WeaponConfigService;
+import page.graphics.GraphicsView;
 import page.model.Engagement;
 import page.model.WeaponConfig;
 
