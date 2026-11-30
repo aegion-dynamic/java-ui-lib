@@ -9,6 +9,7 @@ public class LayerVisibility {
     public static final String CHECKERBOARD = "checkerboard";
     public static final String GRID = "grid";
     public static final String RANGE_CIRCLES = "rangeCircles";
+    public static final String DIAL = "dial";
     public static final String BAFFLE = "baffle";
     public static final String TORPEDO_TRAIL = "torpedoTrail";
     public static final String SHIP_VECTOR = "shipVector";
@@ -16,6 +17,7 @@ public class LayerVisibility {
     private boolean checkerboard = true;
     private boolean grid = true;
     private boolean rangeCircles = true;
+    private boolean dial = true;
     private boolean baffle = true;
     private boolean torpedoTrail = true;
     private boolean shipVector = true;
@@ -29,6 +31,7 @@ public class LayerVisibility {
         other.checkerboard = checkerboard;
         other.grid = grid;
         other.rangeCircles = rangeCircles;
+        other.dial = dial;
         other.baffle = baffle;
         other.torpedoTrail = torpedoTrail;
         other.shipVector = shipVector;
@@ -45,6 +48,9 @@ public class LayerVisibility {
         }
         if (RANGE_CIRCLES.equals(layerId)) {
             return rangeCircles;
+        }
+        if (DIAL.equals(layerId)) {
+            return dial;
         }
         if (BAFFLE.equals(layerId)) {
             return baffle;
@@ -73,6 +79,10 @@ public class LayerVisibility {
         }
         if (RANGE_CIRCLES.equals(layerId)) {
             rangeCircles = visible;
+            return true;
+        }
+        if (DIAL.equals(layerId)) {
+            dial = visible;
             return true;
         }
         if (BAFFLE.equals(layerId)) {
@@ -112,6 +122,14 @@ public class LayerVisibility {
 
     public void setRangeCircles(boolean rangeCircles) {
         this.rangeCircles = rangeCircles;
+    }
+
+    public boolean isDial() {
+        return dial;
+    }
+
+    public void setDial(boolean dial) {
+        this.dial = dial;
     }
 
     public boolean isBaffle() {

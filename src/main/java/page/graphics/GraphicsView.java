@@ -13,10 +13,15 @@ import java.util.List;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
+import page.graphics.geo.DistanceUnit;
+import page.graphics.geo.LatLon;
+import page.graphics.geo.ViewTransform;
+
 /**
  * PPI graphics surface for the Eng dark area.
  * Layers paint in fixed z-order when their visibility flag is on.
  * Scene and visibility setters mark the view dirty; a 30 ms timer repaints when dirty.
+ * Zoom is the geographic span ({@link GraphicsSceneState#getRangeNm()}).
  */
 public class GraphicsView extends JPanel {
 
@@ -41,6 +46,7 @@ public class GraphicsView extends JPanel {
             new CheckerboardLayer(),
             new GridLayer(),
             new RangeCirclesLayer(),
+            new DialLayer(),
             new BaffleLayer(),
             new TorpedoTrailLayer(),
             new ShipVectorLayer()
@@ -106,6 +112,73 @@ public class GraphicsView extends JPanel {
 
     public SelectionRegistry getSelectionRegistry() {
         return selectionRegistry;
+    }
+
+    /** Geographic point at view centre. */
+    public void setCentre(LatLon centre) {
+        scene.setCentre(centre);
+        markDirty();
+    }
+
+    public LatLon getCentre() {
+        return scene.getCentre() == null ? null : scene.getCentre().copy();
+    }
+
+    /** Half-span from centre to nearer edge, always nautical miles. */
+    public void setRangeNm(double rangeNm) {
+        scene.setRangeNm(rangeNm);
+        markDirty();
+    }
+
+    public double getRangeNm() {
+        return scene.getRangeNm();
+    }
+
+    /** Own-ship course in degrees true. */
+    public void setCourseDeg(double courseDeg) {
+        scene.setCourseDeg(courseDeg);
+        markDirty();
+    }
+
+    public double getCourseDeg() {
+        return scene.getCourseDeg();
+    }
+
+    /** Own-ship speed in knots; course vector length equals this in Nm. */
+    public void setSpeedKnots(double speedKnots) {
+        scene.setSpeedKnots(speedKnots);
+        markDirty();
+    }
+
+    public double getSpeedKnots() {
+        return scene.getSpeedKnots();
+    }
+
+    /** Shrink lat/lon span by 10% (zoom in). */
+    public void zoomIn() {
+        scene.zoomIn();
+        markDirty();
+    }
+
+    /** Grow lat/lon span by 10% (zoom out). */
+    public void zoomOut() {
+        scene.zoomOut();
+        markDirty();
+    }
+
+    /** Switch length labels only; stored ranges stay in Nm. */
+    public void setDisplayUnit(DistanceUnit unit) {
+        scene.setDisplayUnit(unit);
+        markDirty();
+    }
+
+    public DistanceUnit getDisplayUnit() {
+        return scene.getDisplayUnit();
+    }
+
+    /** Current geographic window for this panel size. */
+    public ViewTransform.LatLonBounds getLatLonBounds() {
+        return scene.latLonBounds(getWidth(), getHeight());
     }
 
     /** Mark the surface for redraw on the next 30 ms tick. */
