@@ -24,6 +24,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
 import page.form.Block;
+import page.form.Choice;
 import page.form.FormRow;
 import page.form.FormStack;
 import page.form.GroupLabel;
@@ -40,8 +41,8 @@ import page.model.WeaponConfigState;
 /**
  * Engagement Parameters. This is the screen shown when the window opens.
  * ASH is ON or OFF. Acoustic head mode is Passive, Simultaneous, or Wake.
- * Attack mode and target Type are TargetType. Wake Sensor is GuidanceMode.
- * Guidance Mode is InternalGuidanceMode.
+ * Attack mode and Type are Sub Surface or Surface. Wake Sensor is OFF or ON.
+ * Guidance Mode is Bg Rider Out, CCM, or TCCM.
  */
 public class EngagementParametersPanel extends JPanel {
 
@@ -103,18 +104,14 @@ public class EngagementParametersPanel extends JPanel {
         udl = Mono.number(8);
         ldl = Mono.number(8);
         safetySonarRange = Mono.number(8);
-        ash = Mono.combo(OnOff.values());
+        ash = Mono.combo(new String[] {"OFF", "ON"});
         ash.setSelectedIndex(-1);
         maxRd = Mono.number(12);
-        acousticHeadMode = Mono.combo(AcousticHeadMode.values());
-        attackMode = Mono.combo(TargetType.values());
-        wakeSensor = Mono.combo(OnOff.values());
-        guidanceMode = Mono.combo(new GuidanceMode[] {
-            GuidanceMode.BG_RIDER_OUT,
-            GuidanceMode.CCM,
-            GuidanceMode.TCCM
-        });
-        type = Mono.combo(TargetType.values());
+        acousticHeadMode = Mono.combo(new String[] {"Passive", "Simultaneous", "Wake"});
+        attackMode = Mono.combo(new String[] {"Sub Surface", "Surface"});
+        wakeSensor = Mono.combo(new String[] {"OFF", "ON"});
+        guidanceMode = Mono.combo(new String[] {"Bg Rider Out", "CCM", "TCCM"});
+        type = Mono.combo(new String[] {"Sub Surface", "Surface"});
         type.setSelectedIndex(-1);
         tb = Mono.number(8);
         rb = Mono.number(8);
@@ -134,6 +131,7 @@ public class EngagementParametersPanel extends JPanel {
         }
     }
 
+    /** Lays out every labeled control on this screen. */
     private FormStack form() {
         FormStack form = new FormStack();
         form.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
@@ -200,12 +198,12 @@ public class EngagementParametersPanel extends JPanel {
         text(udl, numberText(config.getUdl()));
         text(ldl, numberText(config.getLdl()));
         text(safetySonarRange, numberText(config.getAttackSonarRange()));
-        choose(ash, config.getAsh());
+        Choice.select(ash, config.getAsh());
         text(maxRd, numberText(config.getMaxRd()));
-        choose(acousticHeadMode, config.getAcousticHeadMode());
-        choose(attackMode, config.getAttackMode());
-        choose(wakeSensor, config.getWakeGuidance());
-        choose(guidanceMode, config.getGuidanceMode());
+        Choice.select(acousticHeadMode, config.getAcousticHeadMode());
+        Choice.select(attackMode, config.getAttackMode());
+        Choice.select(wakeSensor, config.getWakeGuidance());
+        Choice.select(guidanceMode, config.getGuidanceMode());
     }
     /** Names already stored. ENGM lists them. The first name is selected. */
     public void setNames(String[] names) {
@@ -222,19 +220,23 @@ public class EngagementParametersPanel extends JPanel {
         }
     }
 
+    /** The ENGM row, or an empty string. */
     public String getSelectedName() {
         Object item = engm.getSelectedItem();
         return item == null ? "" : item.toString();
     }
 
+    /** Runs when the user picks another ENGM name. */
     public void addNameListener(ActionListener listener) {
         engm.addActionListener(listener);
     }
 
+    /** True while setNames or apply is changing the controls. */
     public boolean isFilling() {
         return filling;
     }
 
+    /** The Cancel button on the list screen. */
     public JButton getCancelButton() {
         return cancelButton;
     }
@@ -257,6 +259,7 @@ public class EngagementParametersPanel extends JPanel {
         }
     }
 
+    /** Makes every field display-only except the ENGM drop-down. */
     private void lockForDisplay(Container parent) {
         java.awt.Component[] kids = parent.getComponents();
         for (int i = 0; i < kids.length; i++) {
@@ -277,6 +280,7 @@ public class EngagementParametersPanel extends JPanel {
         }
     }
 
+    /** Keeps a numeric string and drops anything else. */
     private static String numeric(String value) {
         if (value == null || !value.matches("[0-9]*\\.?[0-9]*")) {
             return "";
@@ -284,6 +288,7 @@ public class EngagementParametersPanel extends JPanel {
         return value;
     }
 
+    /** EHWT_WAR or EHWT_EXE from the selected radio, or null. */
     public WeaponConfigState getWeapon() {
         String label = weapon.getSelected();
         if ("EHWT WAR".equals(label)) {
@@ -304,60 +309,74 @@ public class EngagementParametersPanel extends JPanel {
         return decimal(orderedSpeed.getText());
     }
 
+    /** The ordered-depth decimal, or null when the box has no number. */
     public Double getOrderedDepth() {
         return decimal(orderedDepth.getText());
     }
 
+    /** The search-speed decimal, or null when the box has no number. */
     public Double getSearchSpeed() {
         return decimal(searchSpeed.getText());
     }
 
+    /** The enable-distance decimal, or null. */
     public Float getEnbDist() {
         return metres(enbDist.getText());
     }
 
+    /** The safety-distance decimal, or null. */
     public Float getSafDist() {
         return metres(safDist.getText());
     }
 
+    /** The UDL decimal, or null. */
     public Float getUdl() {
         return metres(udl.getText());
     }
 
+    /** The LDL decimal, or null. */
     public Float getLdl() {
         return metres(ldl.getText());
     }
 
+    /** The sonar-range decimal, or null. */
     public Float getSonarRange() {
         return metres(safetySonarRange.getText());
     }
 
+    /** The max-distance decimal, or null. */
     public Float getMaxRd() {
         return metres(maxRd.getText());
     }
 
+    /** The OnOff value matching the ASH word, or null. */
     public OnOff getAsh() {
-        return (OnOff) chosen(ash);
+        return (OnOff) Choice.pick(chosen(ash), OnOff.values());
     }
 
+    /** The acoustic mode matching the selected word, or null. */
     public AcousticHeadMode getAcousticHeadMode() {
-        return (AcousticHeadMode) chosen(acousticHeadMode);
+        return (AcousticHeadMode) Choice.pick(chosen(acousticHeadMode), AcousticHeadMode.values());
     }
 
+    /** The attack mode matching the selected word, or null. */
     public TargetType getAttackMode() {
-        return (TargetType) chosen(attackMode);
+        return (TargetType) Choice.pick(chosen(attackMode), TargetType.values());
     }
 
+    /** The OnOff value matching the wake-sensor word, or null. */
     public OnOff getWakeSensor() {
-        return (OnOff) chosen(wakeSensor);
+        return (OnOff) Choice.pick(chosen(wakeSensor), OnOff.values());
     }
 
+    /** The guidance mode matching the selected word, or null. */
     public GuidanceMode getGuidanceMode() {
-        return (GuidanceMode) chosen(guidanceMode);
+        return (GuidanceMode) Choice.pick(chosen(guidanceMode), GuidanceMode.values());
     }
 
+    /** The target type matching the Type word, or null. */
     public TargetType getTargetType() {
-        return (TargetType) chosen(type);
+        return (TargetType) Choice.pick(chosen(type), TargetType.values());
     }
     /**
      * The first number in the text. "24", "24.5", and "24 kn" all become 24 or 24.5.
@@ -408,16 +427,19 @@ public class EngagementParametersPanel extends JPanel {
         return decimal(String.valueOf(speed));
     }
 
+    /** The first number in the text as a Float, or null. */
     private static Float metres(String text) {
         Double value = decimal(text);
         return value == null ? null : new Float(value.floatValue());
     }
 
 
+    /** Writes the text into the field. Null becomes an empty box. */
     private static void text(JTextField field, String value) {
         field.setText(textOf(value));
     }
 
+    /** The string, or an empty string when the value is null. */
     private static String textOf(String value) {
         return value == null ? "" : value;
     }
@@ -454,91 +476,12 @@ public class EngagementParametersPanel extends JPanel {
         return String.valueOf(value);
     }
 
-    /**
-     * Select the row whose words match the getter.
-     * Their box holds "ON" or "Passive". Their getter returns the enum, not that word.
-     * setSelectedItem leaves the box blank, because the enum is not the object in the list.
-     * The constant name is compared as well as toString: ON matches ON, PASSIVE matches Passive.
-     */
-    private static void choose(JComboBox box, Object value) {
-        if (value == null || "".equals(value)) {
-            box.setSelectedIndex(-1);
-            return;
-        }
-        for (int i = 0; i < box.getItemCount(); i++) {
-            Object item = box.getItemAt(i);
-            if (item != null && sameChoice(value, item)) {
-                box.setSelectedIndex(i);
-                return;
-            }
-        }
-        box.setSelectedIndex(-1);
-    }
-
-    private static boolean sameChoice(Object value, Object item) {
-        if (value.equals(item)) {
-            return true;
-        }
-        String[] left = keys(value);
-        String[] right = keys(item);
-        for (int a = 0; a < left.length; a++) {
-            for (int b = 0; b < right.length; b++) {
-                if (left[a].length() > 0 && left[a].equals(right[b])) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** The constant name and the printed text, reduced to letters and digits. */
-    private static String[] keys(Object value) {
-        String shown = letters(String.valueOf(value));
-        String constant = letters(constantName(value));
-        if (constant.length() > 0 && !constant.equals(shown)) {
-            return new String[] {constant, shown};
-        }
-        if (constant.length() > 0) {
-            return new String[] {constant};
-        }
-        return new String[] {shown};
-    }
-
-    /** Enum.name(), or name() on their own enum class. Empty when the object has neither. */
-    private static String constantName(Object value) {
-        if (value instanceof Enum) {
-            return ((Enum) value).name();
-        }
-        if (value == null) {
-            return "";
-        }
-        try {
-            java.lang.reflect.Method method = value.getClass().getMethod("name", new Class[0]);
-            if (method.getReturnType() == String.class) {
-                Object result = method.invoke(value, new Object[0]);
-                return result == null ? "" : result.toString();
-            }
-        } catch (Exception ex) {
-            return "";
-        }
-        return "";
-    }
-
-    private static String letters(String text) {
-        StringBuffer out = new StringBuffer();
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (Character.isLetterOrDigit(c)) {
-                out.append(Character.toLowerCase(c));
-            }
-        }
-        return out.toString();
-    }
-
+    /** The selected drop-down row, or null. */
     private static Object chosen(JComboBox box) {
         return box.getSelectedItem();
     }
 
+    /** Scrolls the form vertically and hides the horizontal bar. */
     private static JScrollPane scroller(FormStack form) {
         JScrollPane scroll = new JScrollPane(form);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -562,6 +505,7 @@ public class EngagementParametersPanel extends JPanel {
         return bar;
     }
 
+    /** Adds the side space around one row. */
     private static Block pad(JComponent child) {
         Block line = new Block();
         line.setLayout(new BorderLayout());
@@ -570,6 +514,7 @@ public class EngagementParametersPanel extends JPanel {
         return line;
     }
 
+    /** Places two labeled fields on one row. */
     private static Block pair(JPanel left, JPanel right) {
         Block line = new Block();
         line.setLayout(new GridLayout(1, 2, 28, 0));
@@ -578,6 +523,7 @@ public class EngagementParametersPanel extends JPanel {
         return line;
     }
 
+    /** A label and its field on one row. */
     private static JPanel labeled(String name, JComponent field) {
         JPanel line = new JPanel(new BorderLayout(8, 0));
         Mono.paint(line);
@@ -589,6 +535,7 @@ public class EngagementParametersPanel extends JPanel {
         return line;
     }
 
+    /** A blank cell so a pair can leave the right side unused. */
     private static JPanel empty() {
         JPanel blank = new JPanel();
         Mono.paint(blank);

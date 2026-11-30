@@ -135,6 +135,7 @@ public final class WeaponConfigLists {
         return wanted.equals(letters(constantName(got))) || wanted.equals(letters(String.valueOf(got)));
     }
 
+    /** The weapon type on this model, read from getWeapon. */
     private static Object weaponOf(Object config) {
         if (config instanceof WeaponConfig) {
             return ((WeaponConfig) config).getWeapon();
@@ -163,6 +164,7 @@ public final class WeaponConfigLists {
         return raw.toString();
     }
 
+    /** Calls that getter, or returns null when the model has no such method. */
     private static Object read(Object config, String method) {
         if (config == null) {
             return null;
@@ -175,6 +177,7 @@ public final class WeaponConfigLists {
         }
     }
 
+    /** The enum constant name, or the text of the value. */
     private static String constantName(Object value) {
         if (value instanceof Enum) {
             return ((Enum) value).name();
@@ -183,6 +186,7 @@ public final class WeaponConfigLists {
         return named == null ? "" : named.toString();
     }
 
+    /** Letters and digits only, in lower case. */
     private static String letters(String text) {
         if (text == null) {
             return "";

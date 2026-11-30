@@ -54,6 +54,7 @@ public final class Mono {
     private Mono() {
     }
 
+    /** Paints a component with the form background and text colour. */
     public static void paint(JComponent component) {
         component.setOpaque(true);
         component.setBackground(BACKGROUND);
@@ -79,6 +80,7 @@ public final class Mono {
         return field;
     }
 
+    /** A text area in the form font. */
     public static JTextArea area(int rows, int columns) {
         JTextArea area = new JTextArea(rows, columns);
         styleField(area);
@@ -89,6 +91,7 @@ public final class Mono {
         return area;
     }
 
+    /** Sets the field font, colours, and border. */
     public static void styleField(JComponent component) {
         component.setOpaque(true);
         component.setBackground(FIELD);
@@ -109,6 +112,7 @@ public final class Mono {
         box.setRenderer(new DefaultListCellRenderer() {
             private static final long serialVersionUID = 1L;
 
+            /** Paints one drop-down row with the form colours. */
             public Component getListCellRendererComponent(
                     JList list, Object value, int index, boolean selected, boolean focus) {
                 Component row = super.getListCellRendererComponent(list, value, index, selected, focus);
@@ -148,6 +152,7 @@ public final class Mono {
         return button;
     }
 
+    /** A checkbox in the form style. */
     public static JCheckBox check(String text) {
         JCheckBox box = new JCheckBox(text);
         paint(box);
@@ -157,6 +162,7 @@ public final class Mono {
         return box;
     }
 
+    /** A radio button in the form style. */
     public static JRadioButton radio(String text) {
         JRadioButton radio = new JRadioButton(text);
         paint(radio);
@@ -181,14 +187,17 @@ public final class Mono {
             this.selected = selected;
         }
 
+        /** Draws this form icon. */
         public int getIconWidth() {
             return size;
         }
 
+        /** Draws this form icon. */
         public int getIconHeight() {
             return size;
         }
 
+        /** Draws this form icon. */
         public void paintIcon(Component component, Graphics graphics, int x, int y) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -218,14 +227,17 @@ public final class Mono {
             this.open = open;
         }
 
+        /** Draws this form icon. */
         public int getIconWidth() {
             return size;
         }
 
+        /** Draws this form icon. */
         public int getIconHeight() {
             return size;
         }
 
+        /** Draws this form icon. */
         public void paintIcon(Component component, Graphics graphics, int x, int y) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -247,6 +259,7 @@ public final class Mono {
     /** Keeps a text field on the number pattern. A change that would break it is dropped. */
     private static final class NumberFilter extends DocumentFilter {
 
+        /** Accepts a key only when the field still matches its pattern. */
         public void insertString(FilterBypass fb, int offset, String text, AttributeSet attr)
                 throws BadLocationException {
             if (fits(fb.getDocument(), offset, 0, text)) {
@@ -254,6 +267,7 @@ public final class Mono {
             }
         }
 
+        /** Accepts a paste only when the field still matches its pattern. */
         public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attr)
                 throws BadLocationException {
             if (fits(fb.getDocument(), offset, length, text)) {
@@ -261,6 +275,7 @@ public final class Mono {
             }
         }
 
+        /** True when the resulting text matches the field pattern. */
         private static boolean fits(Document document, int offset, int length, String text)
                 throws BadLocationException {
             String current = document.getText(0, document.getLength());

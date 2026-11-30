@@ -38,6 +38,7 @@ public class SectionPanel extends Block {
         header.add(triangle);
         header.add(titleLabel);
         header.addMouseListener(new MouseAdapter() {
+            /** Handles a click on this control. */
             public void mouseClicked(MouseEvent event) {
                 setOpen(!open);
             }
@@ -52,11 +53,13 @@ public class SectionPanel extends Block {
         add(body, BorderLayout.CENTER);
     }
 
+    /** Adds one row to the collapsible body. */
     public void addContent(JComponent content) {
         content.setAlignmentX(LEFT_ALIGNMENT);
         body.add(content);
     }
 
+    /** Shows or hides the body. */
     public void setOpen(boolean open) {
         this.open = open;
         triangle.setIcon(new Mono.TriangleIcon(open));
@@ -65,6 +68,7 @@ public class SectionPanel extends Block {
         repaint();
     }
 
+    /** True when the body is visible. */
     public boolean isOpen() {
         return open;
     }

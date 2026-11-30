@@ -12,6 +12,7 @@ public enum OnOff {
         this.label = label;
     }
 
+    /** The text shown for this value. */
     public String toString() {
         return label;
     }

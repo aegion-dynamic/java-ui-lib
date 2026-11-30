@@ -74,6 +74,7 @@ public class CommonHeader extends JPanel {
 
         pageChip = chip("ENGM", GREEN, Color.BLACK);
         pageChip.addMouseListener(new MouseAdapter() {
+            /** Opens or closes the page list with the pointer. */
             public void mousePressed(MouseEvent event) {
                 tell("page");
             }
@@ -85,6 +86,7 @@ public class CommonHeader extends JPanel {
 
         monit = chip("MONIT", YELLOW, Color.WHITE);
         monit.addMouseListener(new MouseAdapter() {
+            /** Sends this control's command to the window. */
             public void mousePressed(MouseEvent event) {
                 monitOn = !monitOn;
                 monit.setBackground(monitOn ? YELLOW : new Color(48, 48, 52));
@@ -155,26 +157,31 @@ public class CommonHeader extends JPanel {
         rangeText = text == null ? "" : text;
     }
 
+    /** The stored range words. The slot itself stays empty. */
     public String getRangeText() {
         return rangeText;
     }
 
+    /** True when Map On was chosen. */
     public boolean isMapOn() {
         return mapOn;
     }
 
+    /** The black bar that holds every header control. */
     private JPanel row() {
         JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 8));
         line.setOpaque(false);
         return line;
     }
 
+    /** The space between two header controls. */
     private static JLabel gap() {
         JLabel space = new JLabel(" ");
         space.setPreferredSize(new Dimension(8, 8));
         return space;
     }
 
+    /** The green page-name chip. */
     private JLabel chip(String text, Color background, Color foreground) {
         JLabel label = new JLabel(text, SwingConstants.CENTER);
         label.setOpaque(true);
@@ -186,13 +193,16 @@ public class CommonHeader extends JPanel {
         return label;
     }
 
+    /** The house. Hover opens the page list. */
     private JLabel homeButton() {
         homeTool = new Tool("home", false, new ImageIcon[] {icon("home.png")}, false);
         homeTool.addMouseListener(new MouseAdapter() {
+            /** Tracks the pointer so the popup stays open while it is covered. */
             public void mouseEntered(MouseEvent event) {
                 showHomeMenu(homeTool);
             }
 
+            /** Opens or closes the page list with the pointer. */
             public void mouseExited(MouseEvent event) {
                 scheduleHomeHide();
             }
@@ -200,6 +210,7 @@ public class CommonHeader extends JPanel {
         return homeTool;
     }
 
+    /** Shows the page names under the house. */
     private void showHomeMenu(final Component source) {
         cancelHomeHide();
         if (homeMenu != null && homeMenu.isVisible()) {
@@ -208,10 +219,12 @@ public class CommonHeader extends JPanel {
         homeMenu = new JPopupMenu();
         homeMenu.setLightWeightPopupEnabled(false);
         homeMenu.addMouseListener(new MouseAdapter() {
+            /** Opens or closes the page list with the pointer. */
             public void mouseEntered(MouseEvent event) {
                 cancelHomeHide();
             }
 
+            /** Opens or closes the page list with the pointer. */
             public void mouseExited(MouseEvent event) {
                 scheduleHomeHide();
             }
@@ -220,14 +233,17 @@ public class CommonHeader extends JPanel {
             final String name = pages[i];
             JMenuItem item = new JMenuItem(name);
             item.addMouseListener(new MouseAdapter() {
+                /** Tracks the pointer so the popup stays open while it is covered. */
                 public void mouseEntered(MouseEvent event) {
                     cancelHomeHide();
                 }
 
+                /** Removes the cross when the pointer leaves the plot. */
                 public void mouseExited(MouseEvent event) {
                     scheduleHomeHide();
                 }
 
+                /** Handles a click on this control. */
                 public void mousePressed(MouseEvent event) {
                     choosePage(name);
                 }
@@ -237,6 +253,7 @@ public class CommonHeader extends JPanel {
         homeMenu.show(source, 0, source.getHeight());
     }
 
+    /** Closes the list and sends page: plus the chosen name. */
     private void choosePage(String name) {
         cancelHomeHide();
         if (homeMenu != null) {
@@ -245,9 +262,11 @@ public class CommonHeader extends JPanel {
         tell("page:" + name);
     }
 
+    /** Closes the page list shortly after the pointer leaves it. */
     private void scheduleHomeHide() {
         if (homeHide == null) {
             homeHide = new Timer(300, new ActionListener() {
+                /** Sends this control's command to the window. */
                 public void actionPerformed(ActionEvent event) {
                     if (pointerOverHome()) {
                         homeHide.restart();
@@ -273,6 +292,7 @@ public class CommonHeader extends JPanel {
         return covers(homeMenu, screen, 8) || covers(homeTool, screen, 4);
     }
 
+    /** True when the pointer is over this component. */
     private static boolean covers(Component component, Point screen, int pad) {
         if (component == null || !component.isShowing()) {
             return false;
@@ -284,12 +304,14 @@ public class CommonHeader extends JPanel {
         return area.contains(screen);
     }
 
+    /** Keeps the page list open while the pointer is still over it. */
     private void cancelHomeHide() {
         if (homeHide != null) {
             homeHide.stop();
         }
     }
 
+    /** An icon that steps through its pictures on each click. */
     private JLabel cycle(String name, boolean ppi, String[] files) {
         ImageIcon[] frames = new ImageIcon[files.length];
         for (int i = 0; i < files.length; i++) {
@@ -298,22 +320,26 @@ public class CommonHeader extends JPanel {
         return new Tool(name, ppi, frames, true);
     }
 
+    /** An icon that sends one command. */
     private JLabel plain(final String name, boolean ppi, String file) {
         final Tool tool = new Tool(name, ppi, new ImageIcon[] {icon(file)}, false);
         if ("clock".equals(name)) {
             tool.setExtra(new Runnable() {
+                /** Runs this icon's extra action. */
                 public void run() {
                     showClocks(tool);
                 }
             });
         } else if ("calculator".equals(name)) {
             tool.setExtra(new Runnable() {
+                /** Runs this icon's extra action. */
                 public void run() {
                     showCalculator();
                 }
             });
         } else if ("stopwatch".equals(name)) {
             tool.setExtra(new Runnable() {
+                /** Runs this icon's extra action. */
                 public void run() {
                     showStopwatch();
                 }
@@ -322,9 +348,11 @@ public class CommonHeader extends JPanel {
         return tool;
     }
 
+    /** Opens the map menu. */
     private JLabel mapButton() {
         final Tool tool = new Tool("map", true, new ImageIcon[] {icon("diamond.png")}, false);
         tool.setExtra(new Runnable() {
+            /** Runs this icon's extra action. */
             public void run() {
                 showMapMenu(tool);
             }
@@ -332,10 +360,12 @@ public class CommonHeader extends JPanel {
         return tool;
     }
 
+    /** Map on, map off, and the colour schemes. */
     private void showMapMenu(final Component source) {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem map = new JMenuItem(mapOn ? "Map Off" : "Map On");
         map.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 mapOn = !mapOn;
                 tell(mapOn ? "map:on:ppi" : "map:off:ppi");
@@ -351,6 +381,7 @@ public class CommonHeader extends JPanel {
             final String color = colors[i];
             JMenuItem item = new JMenuItem(color);
             item.addActionListener(new ActionListener() {
+                /** Sends this control's command to the window. */
                 public void actionPerformed(ActionEvent event) {
                     tell("color:" + color + ":ppi");
                 }
@@ -366,6 +397,7 @@ public class CommonHeader extends JPanel {
         menu.show(source, 0, source.getHeight());
     }
 
+    /** The Mumbai and GMT clock popup. */
     private void showClocks(Component source) {
         final JPopupMenu menu = new JPopupMenu();
         final JLabel mumbai = new JLabel(" ");
@@ -377,6 +409,7 @@ public class CommonHeader extends JPanel {
         final SimpleDateFormat mumbaiClock = clock("Asia/Kolkata");
         final SimpleDateFormat gmtClock = clock("GMT+2");
         final Timer timer = new Timer(1000, new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 Date now = new Date();
                 mumbai.setText("Mumbai  " + mumbaiClock.format(now));
@@ -386,26 +419,31 @@ public class CommonHeader extends JPanel {
         timer.setInitialDelay(0);
         timer.start();
         menu.addPopupMenuListener(new PopupMenuListener() {
+            /** Tracks whether this popup is open. */
             public void popupMenuWillBecomeInvisible(PopupMenuEvent event) {
                 timer.stop();
             }
 
+            /** Tracks whether this popup is open. */
             public void popupMenuCanceled(PopupMenuEvent event) {
                 timer.stop();
             }
 
+            /** Tracks whether this popup is open. */
             public void popupMenuWillBecomeVisible(PopupMenuEvent event) {
             }
         });
         menu.show(source, 0, source.getHeight());
     }
 
+    /** A clock formatted for that time zone. */
     private static SimpleDateFormat clock(String zone) {
         SimpleDateFormat format = new SimpleDateFormat("HH:mm:ss");
         format.setTimeZone(TimeZone.getTimeZone(zone));
         return format;
     }
 
+    /** Opens the calculator window. */
     private void showCalculator() {
         final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Calculator");
         dialog.setLayout(new BorderLayout());
@@ -428,6 +466,7 @@ public class CommonHeader extends JPanel {
             final String label = labels[i];
             JButton key = new JButton(label);
             key.addActionListener(new ActionListener() {
+                /** Runs when this control is used. */
                 public void actionPerformed(ActionEvent event) {
                     pressCalculator(display, label, pending, left, fresh);
                 }
@@ -440,6 +479,7 @@ public class CommonHeader extends JPanel {
         dialog.setVisible(true);
     }
 
+    /** Press Calculator. */
     private static void pressCalculator(JTextField display, String key, String[] pending,
             double[] left, boolean[] fresh) {
         if ("C".equals(key)) {
@@ -469,6 +509,7 @@ public class CommonHeader extends JPanel {
         }
     }
 
+    /** Apply Op. */
     private static String applyOp(double left, String op, double right) {
         double result = right;
         if ("+".equals(op)) {
@@ -486,6 +527,7 @@ public class CommonHeader extends JPanel {
         return Double.toString(result);
     }
 
+    /** Number. */
     private static double number(String text) {
         try {
             return Double.parseDouble(text);
@@ -494,6 +536,7 @@ public class CommonHeader extends JPanel {
         }
     }
 
+    /** Opens the stopwatch window. */
     private void showStopwatch() {
         final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), "Stopwatch");
         final JLabel time = new JLabel("00:00.0", SwingConstants.CENTER);
@@ -503,6 +546,7 @@ public class CommonHeader extends JPanel {
         final long[] accumulated = new long[] {0};
         final boolean[] running = new boolean[] {false};
         final Timer timer = new Timer(100, new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 long elapsed = accumulated[0];
                 if (running[0]) {
@@ -513,6 +557,7 @@ public class CommonHeader extends JPanel {
         });
         final JButton toggle = new JButton("Start");
         toggle.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 JButton button = (JButton) event.getSource();
                 if (running[0]) {
@@ -529,6 +574,7 @@ public class CommonHeader extends JPanel {
         });
         JButton reset = new JButton("Reset");
         reset.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 running[0] = false;
                 accumulated[0] = 0;
@@ -546,6 +592,7 @@ public class CommonHeader extends JPanel {
         dialog.setVisible(true);
     }
 
+    /** Format Watch. */
     private static String formatWatch(long millis) {
         long tenths = (millis / 100) % 10;
         long seconds = (millis / 1000) % 60;
@@ -555,12 +602,14 @@ public class CommonHeader extends JPanel {
         return minuteText + ":" + secondText + "." + tenths;
     }
 
+    /** Tell. */
     private void tell(String command) {
         if (listener != null) {
             listener.actionPerformed(new ActionEvent(this, ActionEvent.ACTION_PERFORMED, command));
         }
     }
 
+    /** Sends this control's command to the window. */
     private static ImageIcon icon(String name) {
         URL url = CommonHeader.class.getResource("/icons/" + name);
         if (url == null) {
@@ -590,16 +639,19 @@ public class CommonHeader extends JPanel {
             setPreferredSize(new Dimension(36, 36));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {
+                /** Handles a click on this control. */
                 public void mousePressed(MouseEvent event) {
                     pressed();
                 }
             });
         }
 
+        /** Sets the extra. */
         private void setExtra(Runnable extra) {
             this.extra = extra;
         }
 
+        /** Pressed. */
         private void pressed() {
             if (cycles && frames.length > 1) {
                 state = (state + 1) % frames.length;

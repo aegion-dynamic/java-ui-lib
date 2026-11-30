@@ -96,6 +96,7 @@ public class FunctionPage extends JFrame {
      * The button's action command says which key it was.
      */
     private final ActionListener functionListener = new ActionListener() {
+        /** Runs when this control is used. */
         public void actionPerformed(ActionEvent event) {
             String key = event.getActionCommand();
             if (wcPage) {
@@ -142,6 +143,7 @@ public class FunctionPage extends JFrame {
         page.setBackground(DARK);
 
         header = new CommonHeader(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 onHeader(event.getActionCommand());
             }
@@ -184,6 +186,7 @@ public class FunctionPage extends JFrame {
         backend = new EngagementService();
         weaponBackend = WeaponConfigService.modelCollection;
         weaponForm.getOkButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 WeaponConfig config = weaponForm.readForm();
                 weaponBackend.create(config);
@@ -193,11 +196,13 @@ public class FunctionPage extends JFrame {
             }
         });
         modifyWeaponForm.addWeaponListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 loadModifyChoices();
             }
         });
         modifyWeaponForm.addNameListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 if (modifyWeaponForm.isFilling()) {
                     return;
@@ -209,6 +214,7 @@ public class FunctionPage extends JFrame {
             }
         });
         modifyWeaponForm.getOkButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 WeaponConfig config = modifyWeaponForm.readForm();
                 weaponBackend.update(config);
@@ -218,23 +224,27 @@ public class FunctionPage extends JFrame {
             }
         });
         modifyWeaponForm.getCancelButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 resultLabel.setText("Cancel");
                 showParameters();
             }
         });
         weaponForm.getCancelButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 resultLabel.setText("Cancel");
                 showParameters();
             }
         });
         deleteWeaponForm.addWeaponListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 loadDeleteChoices();
             }
         });
         deleteWeaponForm.getOkButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 String name = deleteWeaponForm.getConfigName();
                 weaponBackend.deleteMatch(deleteWeaponForm.getWeaponState(), name);
@@ -243,17 +253,20 @@ public class FunctionPage extends JFrame {
             }
         });
         deleteWeaponForm.getCancelButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 resultLabel.setText("Cancel");
                 showParameters();
             }
         });
         listWeaponForm.addWeaponListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 loadListChoices();
             }
         });
         listWeaponForm.addNameListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 if (listWeaponForm.isFilling()) {
                     return;
@@ -265,12 +278,14 @@ public class FunctionPage extends JFrame {
             }
         });
         listWeaponForm.getCancelButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 resultLabel.setText("Cancel");
                 showParameters();
             }
         });
         listEngagementForm.addNameListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 if (listEngagementForm.isFilling()) {
                     return;
@@ -282,6 +297,7 @@ public class FunctionPage extends JFrame {
             }
         });
         listEngagementForm.getCancelButton().addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 resultLabel.setText("Cancel");
                 showParameters();
@@ -556,8 +572,10 @@ public class FunctionPage extends JFrame {
         resultLabel.setText("F12");
     }
 
+    /** Opens the window on the event thread. */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
+            /** Builds and shows the window. */
             public void run() {
                 new FunctionPage().setVisible(true);
             }

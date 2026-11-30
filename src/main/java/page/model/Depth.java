@@ -9,6 +9,7 @@ public final class Depth {
         this.meters = meters;
     }
 
+    /** Returns the meters. */
     public double getMeters() {
         return meters;
     }
@@ -25,6 +26,7 @@ public final class Depth {
         }
     }
 
+    /** The text shown for this value. */
     public String toString() {
         return Numbers.format(meters);
     }

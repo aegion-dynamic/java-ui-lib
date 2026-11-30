@@ -136,6 +136,7 @@ public class DepthGraph extends JPanel {
         plot.repaint();
     }
 
+    /** The controls that set the axis limits. */
     private JPanel rangeBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         bar.setBackground(BG);
@@ -151,6 +152,7 @@ public class DepthGraph extends JPanel {
         return bar;
     }
 
+    /** The small label beside an axis field. */
     private static JLabel caption(String text) {
         JLabel label = new JLabel(text);
         label.setForeground(GOLD);
@@ -158,19 +160,23 @@ public class DepthGraph extends JPanel {
         return label;
     }
 
+    /** Applies the axis limits when the field is left. */
     private void listen(JTextField field) {
         field.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 applyRanges();
             }
         });
         field.addFocusListener(new FocusAdapter() {
+            /** Restores the hint when the field is left empty. */
             public void focusLost(FocusEvent event) {
                 applyRanges();
             }
         });
     }
 
+    /** Reads the axis fields and redraws the plot. */
     private void applyRanges() {
         Double nextXMin = read(xMinField);
         Double nextXMax = read(xMaxField);
@@ -192,6 +198,7 @@ public class DepthGraph extends JPanel {
         plot.repaint();
     }
 
+    /** The number in an axis field, or the current limit when it is blank. */
     private static Double read(JTextField field) {
         String text = field.getText().trim();
         if (text.length() == 0 || ".".equals(text)) {
@@ -227,6 +234,7 @@ public class DepthGraph extends JPanel {
         return found;
     }
 
+    /** The axis number shown in a field. */
     private static String format(double value) {
         if (Math.abs(value - Math.rint(value)) < 0.000001d) {
             return Long.toString(Math.round(value));
@@ -244,15 +252,18 @@ public class DepthGraph extends JPanel {
             setPreferredSize(new Dimension(420, 170));
             setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
             addMouseMotionListener(new MouseMotionAdapter() {
+                /** Moves the cross with the pointer. */
                 public void mouseMoved(MouseEvent event) {
                     track(event);
                 }
 
+                /** Moves the cross with the pointer. */
                 public void mouseDragged(MouseEvent event) {
                     track(event);
                 }
             });
             addMouseListener(new MouseAdapter() {
+                /** Removes the cross when the pointer leaves the plot. */
                 public void mouseExited(MouseEvent event) {
                     markerOn = false;
                     repaint();
@@ -260,6 +271,7 @@ public class DepthGraph extends JPanel {
             });
         }
 
+        /** Moves the cross to this X and the curve's Y there. */
         private void track(MouseEvent event) {
             int left = 58;
             int top = 14;
@@ -287,6 +299,7 @@ public class DepthGraph extends JPanel {
             repaint();
         }
 
+        /** Draws the axes, the curve, and the cross. */
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
@@ -344,6 +357,7 @@ public class DepthGraph extends JPanel {
             g.dispose();
         }
 
+        /** Connects the points in the order they were given. */
         private void drawCurve(Graphics2D g, int left, int top, int plotW, int plotH) {
             if (xs.size() < 2) {
                 return;
@@ -363,6 +377,7 @@ public class DepthGraph extends JPanel {
             }
         }
 
+        /** Draws the axis marks and their numbers. */
         private void drawTicks(Graphics2D g, int left, int top, int plotW, int plotH, int axisX, int axisY) {
             g.setFont(LABEL);
             g.setColor(GOLD);
@@ -388,6 +403,7 @@ public class DepthGraph extends JPanel {
             }
         }
 
+        /** Draws one dashed line of the cross. */
         private void drawVertical(Graphics2D g, String text, int x, int y) {
             Graphics2D turned = (Graphics2D) g.create();
             turned.rotate(-Math.PI / 2, x, y);
@@ -396,12 +412,14 @@ public class DepthGraph extends JPanel {
             turned.dispose();
         }
 
+        /** True when the cross point is inside the plot. */
         private boolean markerInside() {
             return markerOn
                 && markerX >= xMin && markerX <= xMax
                 && markerY >= yMin && markerY <= yMax;
         }
 
+        /** The pixel for this X value. */
         private int xPixel(double x, int left, int plotW) {
             double t = (x - xMin) / (xMax - xMin);
             if (t < -1) {
@@ -412,6 +430,7 @@ public class DepthGraph extends JPanel {
             return left + (int) Math.round(t * plotW);
         }
 
+        /** The pixel for this Y value. */
         private int yPixel(double y, int top, int plotH) {
             double t = (yMax - y) / (yMax - yMin);
             if (t < -1) {
@@ -423,6 +442,7 @@ public class DepthGraph extends JPanel {
         }
     }
 
+    /** The spacing between axis marks. */
     private static double tickStep(double span) {
         if (span <= 0) {
             return 1;

@@ -23,6 +23,7 @@ public class WeaponConfigService {
 
     private final Map configs = new HashMap();
 
+    /** Stores this configuration. The key is the weapon type plus the name. */
     public void create(WeaponConfig config) {
         configs.put(key(config), config);
     }
@@ -43,6 +44,7 @@ public class WeaponConfigService {
         return configs.remove(key(weapon, name)) != null;
     }
 
+    /** Removes the first model with this name, of either weapon type. */
     public boolean deleteByName(String name) {
         Iterator it = configs.values().iterator();
         while (it.hasNext()) {
@@ -80,14 +82,17 @@ public class WeaponConfigService {
         return WeaponConfigLists.filter(all(), weapon);
     }
 
+    /** The first stored model with this name, or null. */
     public WeaponConfig findByName(String name) {
         return WeaponConfigLists.named(all(), name);
     }
 
+    /** Every stored config name. */
     public String[] names() {
         return WeaponConfigLists.names(all());
     }
 
+    /** The map key, so a WAR and an EXE with the same name stay separate. */
     private static String key(WeaponConfig config) {
         return key(config.getWeapon(), config.configNameText());
     }
@@ -98,6 +103,7 @@ public class WeaponConfigService {
         return type + "/" + (name == null ? "" : name);
     }
 
+    /** True when the stored name equals this text. */
     private static boolean sameName(WeaponConfig stored, String name) {
         if (name == null) {
             return false;

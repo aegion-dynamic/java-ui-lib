@@ -16,6 +16,7 @@ public class EngagementService {
     private final List engagements = new ArrayList();
     private Engagement lastCreated;
 
+    /** Stores this engagement under its name. */
     public void create(Engagement engagement) {
         engagements.add(engagement);
         lastCreated = engagement;
@@ -54,6 +55,7 @@ public class EngagementService {
         return false;
     }
 
+    /** The engagement most recently stored, or null. */
     public Engagement getLastCreated() {
         return lastCreated;
     }
@@ -79,6 +81,7 @@ public class EngagementService {
         return names;
     }
 
+    /** True when the stored name equals this text. */
     private static boolean sameName(Engagement stored, String name) {
         if (name == null) {
             return false;

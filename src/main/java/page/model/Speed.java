@@ -12,6 +12,7 @@ public final class Speed {
         this.knots = knots;
     }
 
+    /** Returns the knots. */
     public double getKnots() {
         return knots;
     }
@@ -28,6 +29,7 @@ public final class Speed {
         }
     }
 
+    /** True when the other value is the same number. */
     public boolean equals(Object other) {
         if (!(other instanceof Speed)) {
             return false;
@@ -35,11 +37,13 @@ public final class Speed {
         return Double.doubleToLongBits(knots) == Double.doubleToLongBits(((Speed) other).knots);
     }
 
+    /** The hash of this number. */
     public int hashCode() {
         long bits = Double.doubleToLongBits(knots);
         return (int) (bits ^ (bits >>> 32));
     }
 
+    /** The text shown for this value. */
     public String toString() {
         return Numbers.format(knots);
     }

@@ -12,6 +12,7 @@ public final class Distance {
         this.meters = meters;
     }
 
+    /** Returns the meters. */
     public float getMeters() {
         return meters;
     }
@@ -28,6 +29,7 @@ public final class Distance {
         }
     }
 
+    /** The text shown for this value. */
     public String toString() {
         return Numbers.format(meters);
     }

@@ -103,16 +103,19 @@ public class FunctionKeyBar extends JPanel {
         repaint();
     }
 
+    /** The footer height fixed by the constructor. */
     public Dimension getPreferredSize() {
         Dimension size = super.getPreferredSize();
         size.height = barHeight;
         return size;
     }
 
+    /** The same size as the preferred size. */
     public Dimension getMinimumSize() {
         return getPreferredSize();
     }
 
+    /** The same size as the preferred size. */
     public Dimension getMaximumSize() {
         Dimension size = getPreferredSize();
         size.width = Integer.MAX_VALUE;
@@ -131,6 +134,7 @@ public class FunctionKeyBar extends JPanel {
         getActionMap().put(mapKey, new AbstractAction() {
             private static final long serialVersionUID = 1L;
 
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 listener.actionPerformed(new ActionEvent(
                         FunctionKeyBar.this,
@@ -177,6 +181,7 @@ public class FunctionKeyBar extends JPanel {
             add(caption, BorderLayout.CENTER);
 
             MouseAdapter click = new MouseAdapter() {
+                /** Handles a click on this control. */
                 public void mousePressed(MouseEvent event) {
                     listener.actionPerformed(new ActionEvent(
                             FunctionKeyBar.this,

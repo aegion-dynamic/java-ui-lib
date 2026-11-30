@@ -178,6 +178,7 @@ public class WcPage extends JPanel {
         distanceBody = swap(distanceBody, next);
     }
 
+    /** Replaces one block and returns the new one. */
     private JComponent swap(JComponent current, JComponent next) {
         Container parent = current.getParent();
         int index = 0;
@@ -197,6 +198,7 @@ public class WcPage extends JPanel {
         return next;
     }
 
+    /** The note and the depth window. */
     private JPanel body() {
         JPanel left = new JPanel(new BorderLayout());
         left.setBackground(DARK);
@@ -208,6 +210,7 @@ public class WcPage extends JPanel {
         return left;
     }
 
+    /** The text block above the depth window. */
     private JPanel note() {
         JPanel area = new JPanel(new GridBagLayout());
         area.setBackground(DARK);
@@ -232,6 +235,7 @@ public class WcPage extends JPanel {
         return area;
     }
 
+    /** The depth graph and its title. */
     private JPanel depthWindow() {
         JPanel depth = new JPanel(new BorderLayout());
         depth.setBackground(new Color(18, 18, 20));
@@ -277,6 +281,7 @@ public class WcPage extends JPanel {
         depthGraph.clear();
     }
 
+    /** The gauges, trajectory, and the other side sections. */
     private JPanel side() {
         JPanel column = new JPanel();
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
@@ -307,6 +312,7 @@ public class WcPage extends JPanel {
         JPanel header = band(CYAN, INK, title);
         header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         MouseAdapter toggle = new MouseAdapter() {
+            /** Handles a click on this control. */
             public void mousePressed(MouseEvent event) {
                 block.setVisible(!block.isVisible());
                 block.getParent().revalidate();
@@ -324,6 +330,7 @@ public class WcPage extends JPanel {
         return group;
     }
 
+    /** The coloured meter column. */
     private JPanel gaugesBody() {
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
@@ -363,6 +370,7 @@ public class WcPage extends JPanel {
         trajectoryBlock = block;
         block.setVisible(false);
         MouseAdapter toggle = new MouseAdapter() {
+            /** Hides this panel. */
             public void mousePressed(MouseEvent event) {
                 block.setVisible(!block.isVisible());
                 block.getParent().revalidate();
@@ -395,6 +403,7 @@ public class WcPage extends JPanel {
         choosingTube = false;
     }
 
+    /** The tube choice and the trajectory fields. */
     private JPanel trajectoryBody() {
         final String[] tubes = {"01", "02", "03", "04", "05", "06"};
         trajectoryCards = new CardLayout();
@@ -411,6 +420,7 @@ public class WcPage extends JPanel {
         trajectoryTubes.setBackground(Color.WHITE);
         trajectoryTubes.setForeground(INK);
         trajectoryTubes.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 showTube((String) trajectoryTubes.getSelectedItem());
             }
@@ -465,6 +475,7 @@ public class WcPage extends JPanel {
         return form;
     }
 
+    /** Two trajectory cells on one row. */
     private static JPanel trajRow(JComponent left, JComponent right) {
         JPanel line = new JPanel(new GridLayout(1, 2, 6, 0));
         line.setOpaque(false);
@@ -476,6 +487,7 @@ public class WcPage extends JPanel {
         return line;
     }
 
+    /** An empty cell in the trajectory grid. */
     private static JPanel spacer() {
         JPanel blank = new JPanel();
         blank.setOpaque(false);
@@ -499,6 +511,7 @@ public class WcPage extends JPanel {
         return bar;
     }
 
+    /** A grey value that this form does not edit. */
     private static JTextField readout(String text) {
         JTextField field = new JTextField(text);
         field.setEditable(false);
@@ -510,6 +523,7 @@ public class WcPage extends JPanel {
         return field;
     }
 
+    /** A side-column label and its input. */
     private static JPanel sideField(String name, JComponent input) {
         JLabel label = new JLabel(name);
         label.setForeground(Color.WHITE);
@@ -522,6 +536,7 @@ public class WcPage extends JPanel {
         return line;
     }
 
+    /** An empty white input. */
     private static JTextField whiteBox() {
         JTextField field = new JTextField();
         field.setFont(new Font("Dialog", Font.PLAIN, 11));
@@ -533,6 +548,7 @@ public class WcPage extends JPanel {
         return field;
     }
 
+    /** A small drop-down used in the side column. */
     private static JComboBox tinyChoice() {
         JComboBox box = new JComboBox(new String[] {""});
         box.setFont(new Font("Dialog", Font.PLAIN, 11));
@@ -542,6 +558,7 @@ public class WcPage extends JPanel {
         return box;
     }
 
+    /** The send control beside a trajectory field. */
     private static JPanel sendBox() {
         JLabel send = new JLabel("Send", SwingConstants.CENTER);
         send.setForeground(Color.WHITE);
@@ -611,6 +628,7 @@ public class WcPage extends JPanel {
         return paramRow(name, values);
     }
 
+    /** The send control on a torpedo-parameter row. */
     private static JPanel sendLine() {
         JLabel send = new JLabel("Send", SwingConstants.CENTER);
         send.setForeground(Color.WHITE);
@@ -623,6 +641,7 @@ public class WcPage extends JPanel {
         return paramRow("Wire Guidance Mode", hold);
     }
 
+    /** One parameter name and its values. */
     private static JPanel paramRow(String name, JComponent values) {
         JPanel line = new JPanel(new BorderLayout(1, 0));
         line.setOpaque(false);
@@ -634,6 +653,7 @@ public class WcPage extends JPanel {
         return line;
     }
 
+    /** The parameter name cell. */
     private static JPanel nameCell(String name) {
         JLabel label = new JLabel(name);
         label.setForeground(Color.WHITE);
@@ -656,6 +676,7 @@ public class WcPage extends JPanel {
         return cell;
     }
 
+    /** The coloured output value. */
     private static JPanel outputBadge(String text) {
         JLabel label = new JLabel(text, SwingConstants.CENTER);
         label.setForeground(Color.WHITE);
@@ -678,6 +699,7 @@ public class WcPage extends JPanel {
         return field;
     }
 
+    /** A drop-down input with one row selected. */
     private static JComponent inputChoice(String[] items, String selected) {
         JComboBox box = new JComboBox(items);
         box.setSelectedItem(selected);
@@ -703,6 +725,7 @@ public class WcPage extends JPanel {
         return block;
     }
 
+    /** One named coloured gauge. */
     private static JPanel meter(String name, Color color) {
         JPanel block = new JPanel();
         block.setLayout(new BoxLayout(block, BoxLayout.Y_AXIS));
@@ -718,6 +741,7 @@ public class WcPage extends JPanel {
         return block;
     }
 
+    /** The coloured fill of a gauge. */
     private static JPanel bar(Color color) {
         JPanel line = new JPanel();
         line.setBackground(color);
@@ -734,6 +758,7 @@ public class WcPage extends JPanel {
         return pad;
     }
 
+    /** A coloured strip of text on a gauge. */
     private static JPanel band(Color background, Color ink, String text) {
         JPanel line = new JPanel(new BorderLayout());
         line.setBackground(background);
@@ -750,6 +775,7 @@ public class WcPage extends JPanel {
         return line;
     }
 
+    /** The two end labels of a gauge. */
     private static JPanel ends(String leftText, String rightText) {
         JPanel line = new JPanel(new BorderLayout());
         line.setOpaque(false);
@@ -769,6 +795,7 @@ public class WcPage extends JPanel {
         return line;
     }
 
+    /** The small marks at the ends of a gauge. */
     private static JPanel arrows(Color ink) {
         JPanel marks = new JPanel(new GridLayout(2, 1));
         marks.setOpaque(false);
@@ -784,6 +811,7 @@ public class WcPage extends JPanel {
         return marks;
     }
 
+    /** Toggles a section when its title is clicked. */
     private static void listen(Component component, MouseAdapter toggle) {
         component.addMouseListener(toggle);
         if (component instanceof Container) {
@@ -794,6 +822,7 @@ public class WcPage extends JPanel {
         }
     }
 
+    /** Gap. */
     private static java.awt.Component gap() {
         return Box.createVerticalStrut(3);
     }

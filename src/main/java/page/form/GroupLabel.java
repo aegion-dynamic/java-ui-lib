@@ -38,6 +38,7 @@ public class GroupLabel extends Block {
         add(rule(), line);
     }
 
+    /** The line drawn beside the group name. */
     private JSeparator rule() {
         JSeparator separator = new JSeparator();
         separator.setForeground(Mono.RULE);

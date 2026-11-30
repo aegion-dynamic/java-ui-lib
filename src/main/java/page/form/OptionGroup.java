@@ -61,6 +61,7 @@ public class OptionGroup extends Block {
         group.clearSelection();
     }
 
+    /** Letters and digits only, so EHWT_WAR matches EHWT WAR. */
     private static String letters(String text) {
         StringBuffer out = new StringBuffer();
         for (int i = 0; i < text.length(); i++) {

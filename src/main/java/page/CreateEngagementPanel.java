@@ -125,6 +125,7 @@ public class CreateEngagementPanel extends JPanel {
         }
     }
 
+    /** Assembles the title, the form, and the buttons. */
     private void build() {
         Mono.paint(this);
         add(titleBar(), BorderLayout.NORTH);
@@ -133,6 +134,7 @@ public class CreateEngagementPanel extends JPanel {
         add(buttonBar(), BorderLayout.SOUTH);
     }
 
+    /** The title and the close button. */
     private JPanel titleBar() {
         JPanel bar = new JPanel(new BorderLayout());
         Mono.paint(bar);
@@ -145,6 +147,7 @@ public class CreateEngagementPanel extends JPanel {
         bar.add(closeButton, BorderLayout.EAST);
 
         closeButton.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 setVisible(false);
             }
@@ -152,6 +155,7 @@ public class CreateEngagementPanel extends JPanel {
         return bar;
     }
 
+    /** Lays out Eng No, the name, and the four sections. */
     private FormStack form() {
         FormStack form = new FormStack();
         form.setBorder(BorderFactory.createEmptyBorder(4, 12, 12, 12));
@@ -174,6 +178,7 @@ public class CreateEngagementPanel extends JPanel {
         return form;
     }
 
+    /** State, weapon, linked launch, distance, tube, and configuration. */
     private FormCard section1Card() {
         FormCard card = new FormCard();
         card.addRow(new GroupLabel("Engagement State Selection"));
@@ -190,6 +195,7 @@ public class CreateEngagementPanel extends JPanel {
         return card;
     }
 
+    /** The torpedo-distance field and its OK button. */
     private Block field3Row() {
         JPanel line = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
         Mono.paint(line);
@@ -202,6 +208,7 @@ public class CreateEngagementPanel extends JPanel {
         return row(line);
     }
 
+    /** The target-parameter numbers. */
     private FormCard section2Card() {
         FormCard card = new FormCard();
         card.addRow(parameterNumber("TB", "305.00", "RB", "305.00"));
@@ -212,18 +219,21 @@ public class CreateEngagementPanel extends JPanel {
         return card;
     }
 
+    /** The track drop-down. */
     private FormCard section3Card() {
         FormCard card = new FormCard();
         card.addRow(new FormRow("Track", field5));
         return card;
     }
 
+    /** The comments area. */
     private FormCard section4Card() {
         FormCard card = new FormCard();
         card.addRow(row(field6));
         return card;
     }
 
+    /** Scrolls the form vertically and hides the horizontal bar. */
     private JScrollPane scroller(FormStack form) {
         JScrollPane scroll = new JScrollPane(form);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -233,6 +243,7 @@ public class CreateEngagementPanel extends JPanel {
         return scroll;
     }
 
+    /** Cancel, OK, and Close. */
     private JPanel buttonBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
         Mono.paint(bar);
@@ -242,6 +253,7 @@ public class CreateEngagementPanel extends JPanel {
         return bar;
     }
 
+    /** The button that hides this form. */
     private JButton closeControl() {
         JButton close = new JButton("\u00D7");
         Mono.paint(close);
@@ -252,6 +264,7 @@ public class CreateEngagementPanel extends JPanel {
         return close;
     }
 
+    /** Wraps one control so the form can stack it. */
     private Block row(java.awt.Component child) {
         Block line = new Block();
         line.setLayout(new BorderLayout());
@@ -260,22 +273,27 @@ public class CreateEngagementPanel extends JPanel {
         return line;
     }
 
+    /** Two numeric target fields on one row. */
     private Block parameterNumber(String leftName, String leftValue, String rightName, String rightValue) {
         return pair(namedNumber(leftName, leftValue), namedNumber(rightName, rightValue));
     }
 
+    /** Two numeric target fields on one row. */
     private Block parameterNumber(String leftName, String leftValue, JPanel right) {
         return pair(namedNumber(leftName, leftValue), right);
     }
 
+    /** Two target fields on one row. */
     private Block parameterPair(String leftName, String leftValue, String rightName, String rightValue) {
         return pair(namedField(leftName, leftValue), namedField(rightName, rightValue));
     }
 
+    /** Two target fields on one row. */
     private Block parameterPair(String leftName, String leftValue, JPanel right) {
         return pair(namedField(leftName, leftValue), right);
     }
 
+    /** Places two fields on one row. */
     private Block pair(JPanel left, JPanel right) {
         Block line = new Block();
         line.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 4));
@@ -285,14 +303,17 @@ public class CreateEngagementPanel extends JPanel {
         return line;
     }
 
+    /** A numeric field registered under its label. */
     private JPanel namedNumber(String name, String value) {
         return named(name, value, true);
     }
 
+    /** A text field registered under its label. */
     private JPanel namedField(String name, String value) {
         return named(name, value, false);
     }
 
+    /** A labeled field remembered for apply and readForm. */
     private JPanel named(String name, String value, boolean number) {
         JPanel line = new JPanel(new BorderLayout(8, 0));
         Mono.paint(line);
@@ -307,6 +328,7 @@ public class CreateEngagementPanel extends JPanel {
         return line;
     }
 
+    /** The type drop-down beside ATg. */
     private JPanel field4Row() {
         JPanel line = new JPanel(new BorderLayout(8, 0));
         Mono.paint(line);
@@ -318,32 +340,39 @@ public class CreateEngagementPanel extends JPanel {
         return line;
     }
 
+    /** The fixed width of this form. */
     public Dimension getPreferredSize() {
         return new Dimension(PANEL_WIDTH, 700);
     }
 
+    /** The same size as the preferred size. */
     public Dimension getMinimumSize() {
         return new Dimension(PANEL_WIDTH, 240);
     }
 
+    /** The same size as the preferred size. */
     public Dimension getMaximumSize() {
         Dimension size = getPreferredSize();
         size.height = Integer.MAX_VALUE;
         return size;
     }
 
+    /** The OK button. Hidden when the form is display-only. */
     public JButton getOkButton() {
         return okButton;
     }
 
+    /** The Cancel button. */
     public JButton getCancelButton() {
         return cancelButton;
     }
 
+    /** Eng No. */
     public String getField1() {
         return field1.getValue();
     }
 
+    /** The typed engagement name, or the selected one. */
     public String getField2() {
         if (nameIsList) {
             return selected(nameList);
@@ -366,38 +395,47 @@ public class CreateEngagementPanel extends JPanel {
         }
     }
 
+    /** The selected engagement name, or an empty string. */
     public String getSelectedName() {
         return selected(nameList);
     }
 
+    /** Runs when the user picks another engagement name. */
     public void addNameListener(ActionListener listener) {
         nameList.addActionListener(listener);
     }
 
+    /** True while apply or setNames is changing the controls. */
     public boolean isFilling() {
         return filling;
     }
 
+    /** The selected engagement state. */
     public String getGroup1() {
         return group1.getSelected();
     }
 
+    /** The selected weapon. */
     public String getGroup2() {
         return group2.getSelected();
     }
 
+    /** The selected linked-launch answer. */
     public String getGroup3() {
         return group3.getSelected();
     }
 
+    /** The selected tube. */
     public String getGroup4() {
         return group4.getSelected();
     }
 
+    /** The comments text. */
     public String getField6() {
         return field6.getValue();
     }
 
+    /** The target field with this label, or an empty string. */
     public String getParameter(String name) {
         JTextField field = parameters.get(name);
         if (field == null) {
@@ -406,6 +444,7 @@ public class CreateEngagementPanel extends JPanel {
         return field.getText();
     }
 
+    /** Writes one target field by its label. */
     private void setParameter(String name, String value) {
         JTextField field = parameters.get(name);
         if (field != null) {
@@ -413,6 +452,7 @@ public class CreateEngagementPanel extends JPanel {
         }
     }
 
+    /** Selects that row, or leaves the box when the value is missing. */
     private void selectItem(JComboBox box, String value) {
         if (value == null) {
             return;
@@ -478,6 +518,7 @@ public class CreateEngagementPanel extends JPanel {
         scrollToTop();
     }
 
+    /** Makes every field display-only and hides OK. */
     private void lockForDisplay() {
         field1.setEditable(false);
         field1.setFocusable(false);
@@ -503,6 +544,7 @@ public class CreateEngagementPanel extends JPanel {
         okButton.setVisible(false);
     }
 
+    /** Moves the form back to Eng No. */
     public void scrollToTop() {
         if (formScroll != null) {
             formScroll.getVerticalScrollBar().setValue(0);
@@ -538,6 +580,7 @@ public class CreateEngagementPanel extends JPanel {
         return engagement;
     }
 
+    /** The selected row as text, or an empty string. */
     private String selected(JComboBox box) {
         Object item = box.getSelectedItem();
         if (item == null) {

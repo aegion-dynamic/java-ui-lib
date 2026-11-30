@@ -103,6 +103,7 @@ public final class ButtonIcons {
     /** Home. White house, red roof. */
     public static final ImageIcon HOME = load("home.png");
 
+    /** Loads one icon from the classpath, or null when the file is missing. */
     private static ImageIcon load(String fileName) {
         java.net.URL url = ButtonIcons.class.getResource("/icons/" + fileName);
         if (url == null) {

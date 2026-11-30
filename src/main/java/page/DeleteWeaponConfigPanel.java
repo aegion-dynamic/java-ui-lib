@@ -64,6 +64,7 @@ public class DeleteWeaponConfigPanel extends JPanel {
         }
     }
 
+    /** Assembles the title, the radios, the name list, and the buttons. */
     private void build() {
         Mono.paint(this);
 
@@ -117,6 +118,7 @@ public class DeleteWeaponConfigPanel extends JPanel {
         return null;
     }
 
+    /** Letters and digits only, in lower case, for radio matching. */
     private static String letters(String text) {
         if (text == null) {
             return "";
@@ -160,10 +162,12 @@ public class DeleteWeaponConfigPanel extends JPanel {
         }
     }
 
+    /** Runs when the user picks another config name. */
     public void addNameListener(ActionListener listener) {
         configName.addActionListener(listener);
     }
 
+    /** True while setNames is rebuilding the name list. */
     public boolean isFilling() {
         return filling;
     }
@@ -176,14 +180,17 @@ public class DeleteWeaponConfigPanel extends JPanel {
         filling = false;
     }
 
+    /** The OK button. */
     public JButton getOkButton() {
         return okButton;
     }
 
+    /** The Cancel button. */
     public JButton getCancelButton() {
         return cancelButton;
     }
 
+    /** A thin line between the fields and the buttons. */
     private static JPanel rule() {
         JPanel line = new JPanel();
         line.setBackground(new Color(176, 184, 192));
@@ -193,6 +200,7 @@ public class DeleteWeaponConfigPanel extends JPanel {
         return line;
     }
 
+    /** A filled button. GTK may ignore the background colour. */
     private static JButton colored(String text, Color background) {
         JButton button = new JButton(text);
         button.setBackground(background);

@@ -60,6 +60,7 @@ public class DeleteEngagementPanel extends JPanel {
         }
     }
 
+    /** Assembles the title, Eng No, Eng Name, and the buttons. */
     private void build() {
         Mono.paint(this);
 
@@ -104,6 +105,7 @@ public class DeleteEngagementPanel extends JPanel {
         return item.toString();
     }
 
+    /** The text in Eng Name. */
     public String getEngName() {
         return engName.getText();
     }
@@ -130,14 +132,17 @@ public class DeleteEngagementPanel extends JPanel {
         }
     }
 
+    /** The OK button. */
     public JButton getOkButton() {
         return okButton;
     }
 
+    /** The Cancel button. */
     public JButton getCancelButton() {
         return cancelButton;
     }
 
+    /** A filled button. GTK may ignore the background colour. */
     private static JButton colored(String text, Color background) {
         JButton button = new JButton(text);
         button.setBackground(background);

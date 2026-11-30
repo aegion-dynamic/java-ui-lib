@@ -49,14 +49,17 @@ public class MotionReadout extends JPanel {
         show(dsmValue, value, DSM_EMPTY, "m");
     }
 
+    /** The speed-over-ground text. */
     public String getSog() {
         return read(sogValue, SOG_EMPTY, "Kt");
     }
 
+    /** The DSM text. */
     public String getDsm() {
         return read(dsmValue, DSM_EMPTY, "m");
     }
 
+    /** The COG and SOG titles. */
     private static JPanel titleRow(String name) {
         JPanel row = row();
         JLabel label = new JLabel(name);
@@ -67,6 +70,7 @@ public class MotionReadout extends JPanel {
         return row;
     }
 
+    /** One labelled motion value. */
     private static JPanel measureRow(String name, JLabel value) {
         JPanel row = row();
         JLabel label = new JLabel(name);
@@ -78,6 +82,7 @@ public class MotionReadout extends JPanel {
         return row;
     }
 
+    /** A title and a value on one line. */
     private static JPanel row() {
         JPanel row = new JPanel(new BorderLayout());
         row.setBackground(MAROON);
@@ -88,6 +93,7 @@ public class MotionReadout extends JPanel {
         return row;
     }
 
+    /** The value text, kept wide enough not to jump. */
     private static JLabel valueLabel(String text) {
         JLabel value = new JLabel(text);
         value.setFont(FONT);
@@ -96,6 +102,7 @@ public class MotionReadout extends JPanel {
         return value;
     }
 
+    /** Writes a value, using a blank when it is null. */
     private static void show(JLabel label, String value, String empty, String suffix) {
         if (value == null || value.length() == 0) {
             label.setText(empty);
@@ -104,6 +111,7 @@ public class MotionReadout extends JPanel {
         }
     }
 
+    /** The number text, or a blank. */
     private static String read(JLabel label, String empty, String suffix) {
         String text = label.getText();
         if (empty.equals(text)) {

@@ -27,6 +27,7 @@ import javax.swing.plaf.metal.DefaultMetalTheme;
 import javax.swing.plaf.metal.MetalLookAndFeel;
 
 import page.form.Block;
+import page.form.Choice;
 import page.form.FormRow;
 import page.form.FormStack;
 import page.form.GroupLabel;
@@ -140,6 +141,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         }
     }
 
+    /** Assembles the title, the form, and the buttons. */
     private void build() {
         Mono.paint(this);
         add(titleBar(), BorderLayout.NORTH);
@@ -148,6 +150,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         add(buttonBar(), BorderLayout.SOUTH);
     }
 
+    /** Lays out the weapon, parameter, and comment controls. */
     private FormStack form() {
         FormStack form = new FormStack();
         form.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
@@ -233,6 +236,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         scrollToTop();
     }
 
+    /** Copies every control into a WeaponConfig for OK. */
     public WeaponConfig readForm() {
         WeaponConfig config = new WeaponConfig();
         config.setWeapon(weaponState(weapon.getSelected()));
@@ -278,6 +282,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         weapon.addListener(listener);
     }
 
+    /** The typed name, or the selected name on Modify and List. */
     public String getConfigName() {
         if (nameIsList) {
             return selected(nameList);
@@ -300,14 +305,17 @@ public class CreateWeaponConfigPanel extends JPanel {
         }
     }
 
+    /** The selected config name, or an empty string. */
     public String getSelectedName() {
         return selected(nameList);
     }
 
+    /** Runs when the user picks another config name. */
     public void addNameListener(ActionListener listener) {
         nameList.addActionListener(listener);
     }
 
+    /** True while setNames or apply is changing the controls. */
     public boolean isFilling() {
         return filling;
     }
@@ -346,14 +354,17 @@ public class CreateWeaponConfigPanel extends JPanel {
         scrollToTop();
     }
 
+    /** The OK button. Hidden on the list screen. */
     public JButton getOkButton() {
         return okButton;
     }
 
+    /** The Cancel button. */
     public JButton getCancelButton() {
         return cancelButton;
     }
 
+    /** The cyan title and the close button. */
     private JPanel titleBar() {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBackground(Mono.ACCENT);
@@ -369,6 +380,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         close.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         close.setFocusPainted(false);
         close.addActionListener(new ActionListener() {
+            /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 setVisible(false);
             }
@@ -378,6 +390,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return bar;
     }
 
+    /** Cancel on the left of OK. */
     private JPanel buttonBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
         Mono.paint(bar);
@@ -387,12 +400,14 @@ public class CreateWeaponConfigPanel extends JPanel {
         return bar;
     }
 
+    /** Moves the form back to the title. */
     private void scrollToTop() {
         if (formScroll != null) {
             formScroll.getVerticalScrollBar().setValue(0);
         }
     }
 
+    /** Locks every field except the radios and the name drop-down. */
     private void lockForDisplay() {
         lockField(orderedSpeed);
         lockField(orderedDepth);
@@ -413,20 +428,24 @@ public class CreateWeaponConfigPanel extends JPanel {
         okButton.setVisible(false);
     }
 
+    /** Makes a text box display-only. */
     private static void lockField(JTextField field) {
         field.setEditable(false);
     }
 
+    /** Disables a drop-down so its row cannot change. */
     private static void lockCombo(JComboBox box) {
         box.setEnabled(false);
     }
 
+    /** A drop-down with those rows and nothing selected. */
     private static JComboBox blankCombo(Object[] items) {
         JComboBox box = Mono.combo(items);
         box.setSelectedIndex(-1);
         return box;
     }
 
+    /** Clears the selected row. */
     private static void clear(JComboBox box) {
         box.setSelectedIndex(-1);
     }
@@ -463,91 +482,12 @@ public class CreateWeaponConfigPanel extends JPanel {
         return String.valueOf(value);
     }
 
+    /** Selects the row for this value through Choice.select. */
     private static void showChoice(JComboBox box, Object value) {
-        if (value == null || "".equals(value)) {
-            box.setSelectedIndex(-1);
-            return;
-        }
-        for (int i = 0; i < box.getItemCount(); i++) {
-            Object item = box.getItemAt(i);
-            if (item != null && sameChoice(value, item)) {
-                box.setSelectedIndex(i);
-                return;
-            }
-        }
-        box.setSelectedIndex(-1);
+        Choice.select(box, value);
     }
 
-    private static boolean sameChoice(Object value, Object item) {
-        if (value.equals(item)) {
-            return true;
-        }
-        if (sameNumber(value, item)) {
-            return true;
-        }
-        String[] left = keys(value);
-        String[] right = keys(item);
-        for (int a = 0; a < left.length; a++) {
-            for (int b = 0; b < right.length; b++) {
-                if (left[a].length() > 0 && left[a].equals(right[b])) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** 24 from getInitialSpeed matches the Speed row whose text is 24. */
-    private static boolean sameNumber(Object value, Object item) {
-        Double left = asNumber(value);
-        Double right = asNumber(item);
-        if (left == null || right == null) {
-            return false;
-        }
-        return Double.doubleToLongBits(left.doubleValue()) == Double.doubleToLongBits(right.doubleValue());
-    }
-
-    private static Double asNumber(Object value) {
-        if (value instanceof Number) {
-            return new Double(((Number) value).doubleValue());
-        }
-        if (value == null) {
-            return null;
-        }
-        return decimal(String.valueOf(value));
-    }
-
-    private static String[] keys(Object value) {
-        String shown = letters(String.valueOf(value));
-        String constant = letters(constantName(value));
-        if (constant.length() > 0 && !constant.equals(shown)) {
-            return new String[] {constant, shown};
-        }
-        if (constant.length() > 0) {
-            return new String[] {constant};
-        }
-        return new String[] {shown};
-    }
-
-    private static String constantName(Object value) {
-        if (value instanceof Enum) {
-            return ((Enum) value).name();
-        }
-        if (value == null) {
-            return "";
-        }
-        try {
-            java.lang.reflect.Method method = value.getClass().getMethod("name", new Class[0]);
-            if (method.getReturnType() == String.class) {
-                Object result = method.invoke(value, new Object[0]);
-                return result == null ? "" : result.toString();
-            }
-        } catch (Exception ex) {
-            return "";
-        }
-        return "";
-    }
-
+    /** Letters and digits only, in lower case, for radio matching. */
     private static String letters(String text) {
         StringBuffer out = new StringBuffer();
         for (int i = 0; i < text.length(); i++) {
@@ -559,6 +499,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return out.toString();
     }
 
+    /** The selected drop-down row, or null. */
     private static Object chosen(JComboBox box) {
         return box.getSelectedItem();
     }
@@ -609,11 +550,13 @@ public class CreateWeaponConfigPanel extends JPanel {
         return decimal(String.valueOf(speed));
     }
 
+    /** The first number in the text as a Float, or null. */
     private static Float metres(String text) {
         Double value = decimal(text);
         return value == null ? null : new Float(value.floatValue());
     }
 
+    /** The selected row as text, or an empty string. */
     private static String selected(JComboBox box) {
         Object item = box.getSelectedItem();
         if (item == null) {
@@ -622,6 +565,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return item.toString();
     }
 
+    /** A filled button. GTK may ignore the background colour. */
     private static JButton colored(String text, Color background) {
         JButton button = new JButton(text);
         button.setBackground(background);
@@ -633,6 +577,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return button;
     }
 
+    /** Scrolls the form vertically and hides the horizontal bar. */
     private static JScrollPane scroller(FormStack form) {
         JScrollPane scroll = new JScrollPane(form);
         scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -642,6 +587,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return scroll;
     }
 
+    /** A cyan bar with the section name centred. */
     private static Block banner(String title) {
         Block bar = new Block();
         bar.setLayout(new BorderLayout());
@@ -655,6 +601,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return bar;
     }
 
+    /** Adds the side space around one row. */
     private static Block pad(JComponent child) {
         Block line = new Block();
         line.setLayout(new BorderLayout());
@@ -663,6 +610,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return line;
     }
 
+    /** Places two labeled fields on one row. */
     private static Block pair(JPanel left, JPanel right) {
         Block line = new Block();
         line.setLayout(new java.awt.GridLayout(1, 2, 28, 0));
@@ -671,6 +619,7 @@ public class CreateWeaponConfigPanel extends JPanel {
         return line;
     }
 
+    /** A label and its field on one row. */
     private static JPanel labeled(String name, JComponent field) {
         JPanel line = new JPanel(new BorderLayout(8, 0));
         Mono.paint(line);

@@ -12,10 +12,12 @@ public enum WeaponConfigState {
         this.label = label;
     }
 
+    /** The text shown for this value. */
     public String toString() {
         return label;
     }
 
+    /** The constant for this label, or null. */
     public static WeaponConfigState fromLabel(String label) {
         if (label == null) {
             return null;
