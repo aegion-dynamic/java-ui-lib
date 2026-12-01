@@ -49,6 +49,8 @@ public class GraphicsView extends JPanel {
             new DialLayer(),
             new BaffleLayer(),
             new TorpedoTrailLayer(),
+            new TargetTraversalHeadLayer(),
+            new TargetLayer(),
             new ShipVectorLayer()
         };
 
@@ -152,6 +154,17 @@ public class GraphicsView extends JPanel {
 
     public double getSpeedKnots() {
         return scene.getSpeedKnots();
+    }
+
+    /** Target geographic position; null clears the target. */
+    public void setTarget(LatLon target) {
+        scene.setTarget(target);
+        markDirty();
+    }
+
+    public LatLon getTarget() {
+        LatLon t = scene.getTarget();
+        return t == null ? null : t.copy();
     }
 
     /** Shrink lat/lon span by 10% (zoom in). */

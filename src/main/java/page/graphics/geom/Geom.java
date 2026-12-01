@@ -43,6 +43,41 @@ public final class Geom {
         return new Cartesian(a.getXNm() + b.getXNm(), a.getYNm() + b.getYNm());
     }
 
+    public static Cartesian subtract(Cartesian a, Cartesian b) {
+        if (a == null) {
+            return b == null ? new Cartesian(0, 0)
+                    : new Cartesian(-b.getXNm(), -b.getYNm());
+        }
+        if (b == null) {
+            return a.copy();
+        }
+        return new Cartesian(a.getXNm() - b.getXNm(), a.getYNm() - b.getYNm());
+    }
+
+    /**
+     * Point at {@code rangeNm} / {@code bearingDeg} from an arbitrary Cartesian origin
+     * (not only view centre).
+     */
+    public static Cartesian offsetFrom(Cartesian origin, double rangeNm, double bearingDeg) {
+        return add(origin, PolarMath.toCartesian(rangeNm, bearingDeg));
+    }
+
+    /** Screen point for a bearing/range offset from an arbitrary Cartesian origin. */
+    public static ScreenPoint toScreenFrom(ViewTransform tx, Cartesian origin,
+            double rangeNm, double bearingDeg) {
+        return toScreen(tx, offsetFrom(origin, rangeNm, bearingDeg));
+    }
+
+    /** True bearing from {@code from} to {@code to} (degrees, 0 = north, clockwise). */
+    public static double bearingBetween(Cartesian from, Cartesian to) {
+        return PolarMath.toRangeBearing(subtract(to, from)).getBearingDeg();
+    }
+
+    /** Range in Nm from {@code from} to {@code to}. */
+    public static double rangeBetween(Cartesian from, Cartesian to) {
+        return PolarMath.toRangeBearing(subtract(to, from)).getRangeNm();
+    }
+
     /**
      * Half-chord length so a line offset {@code offsetNm} along course meets circle radius R.
      */

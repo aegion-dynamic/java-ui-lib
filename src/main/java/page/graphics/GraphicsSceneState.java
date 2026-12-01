@@ -39,6 +39,7 @@ public class GraphicsSceneState {
     private double dialInnerNm;
     private double dialOuterNm;
     private LatLon[] trailPoints;
+    private LatLon target;
 
     public GraphicsSceneState() {
         centre = new LatLon(15.0, 70.0);
@@ -51,6 +52,7 @@ public class GraphicsSceneState {
         dialInnerNm = DIAL_INNER_NM;
         dialOuterNm = DIAL_OUTER_NM;
         trailPoints = defaultTrail();
+        target = defaultTarget();
     }
 
     private static double[] copyRings(double[] src) {
@@ -77,6 +79,11 @@ public class GraphicsSceneState {
         };
     }
 
+    /** Demo target NE of centre, beyond the sample trail tip. */
+    private static LatLon defaultTarget() {
+        return new LatLon(15.45, 70.40);
+    }
+
     public GraphicsSceneState copy() {
         GraphicsSceneState other = new GraphicsSceneState();
         other.centre = centre == null ? null : centre.copy();
@@ -96,6 +103,7 @@ public class GraphicsSceneState {
                 other.trailPoints[i] = trailPoints[i] == null ? null : trailPoints[i].copy();
             }
         }
+        other.target = target == null ? null : target.copy();
         return other;
     }
 
@@ -199,6 +207,15 @@ public class GraphicsSceneState {
 
     public void setTrailPoints(LatLon[] trailPoints) {
         this.trailPoints = trailPoints;
+    }
+
+    /** Target geographic position; null when unset. */
+    public LatLon getTarget() {
+        return target;
+    }
+
+    public void setTarget(LatLon target) {
+        this.target = target;
     }
 
     /** Shrink geographic span by 10% (zoom in). */
