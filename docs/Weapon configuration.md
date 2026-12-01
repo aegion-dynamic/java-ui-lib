@@ -40,10 +40,13 @@ Create uses a text box, so you type a new name. Modify, List, and Delete use a d
 ```text
 getAllWc()
     takenFrom    copy every model into a new LinkedList
+    unique       drop a later row with the same weapon type and name
     filter       keep the selected weapon type
     names        the config-name strings
     setNames     those strings become the rows
 ```
+
+`takenFrom` calls `unique` before it returns. The same weapon type and the same config name keep the first model. A later `getAllWc()` copies again and drops those repeats, so the drop-down does not grow a second copy. WAR and EXE with the same name both stay. Nothing is removed from their map.
 
 `WeaponConfigService.modelCollection` is the sample collection. Their store is a map. `getAllWc()` returns the models, not the map. If you were given the map, pass `map.values()`.
 

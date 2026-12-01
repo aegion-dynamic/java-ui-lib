@@ -1,10 +1,12 @@
 package page.backend;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import page.model.WeaponConfig;
 import page.model.WeaponConfigState;
@@ -44,7 +46,36 @@ public final class WeaponConfigLists {
                 }
             }
         }
-        return models;
+        return unique(models);
+    }
+
+    /**
+     * One row per weapon type and config name. The first row is kept.
+     * Call this on the list copied from {@code getAllWc()}. Their map is not changed.
+     * Reading the collection again cannot put the same configuration in twice.
+     */
+    public static List unique(List configs) {
+        List kept = new LinkedList();
+        if (configs == null) {
+            return kept;
+        }
+        Set seen = new HashSet();
+        Iterator it = configs.iterator();
+        while (it.hasNext()) {
+            Object item = it.next();
+            if (item == null) {
+                continue;
+            }
+            if (seen.add(keyOf(item))) {
+                kept.add(item);
+            }
+        }
+        return kept;
+    }
+
+    /** WAR/Alpha and EXE/Alpha stay separate. A blank name still counts as one row. */
+    private static String keyOf(Object config) {
+        return letters(constantName(weaponOf(config))) + "/" + nameOf(config);
     }
 
     /**
