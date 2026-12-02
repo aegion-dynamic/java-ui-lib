@@ -1,0 +1,222 @@
+package page.graphics;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.JPanel;
+import javax.swing.Timer;
+
+import page.graphics.geo.DistanceUnit;
+import page.graphics.geo.LatLon;
+import page.graphics.geo.ViewTransform;
+
+/**
+ * PPI graphics surface for the Eng dark area.
+ * Layers paint in fixed z-order when their visibility flag is on.
+ * Scene and visibility setters mark the view dirty; a 30 ms timer repaints when dirty.
+ * Zoom is the geographic span ({@link GraphicsSceneState#getRangeNm()}).
+ */
+public class GraphicsView extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    private static final int REFRESH_MS = 30;
+    private static final Color BASE = new Color(28, 28, 30);
+
+    private final Layer[] layers;
+    private final SelectionRegistry selectionRegistry = new SelectionRegistry();
+    private final Timer refreshTimer;
+
+    private GraphicsSceneState scene = new GraphicsSceneState();
+    private LayerVisibility visibility = new LayerVisibility();
+    private boolean dirty = true;
+
+    public GraphicsView() {
+        setOpaque(true);
+        setBackground(BASE);
+
+        layers = new Layer[] {
+            new CheckerboardLayer(),
+            new GridLayer(),
+            new RangeCirclesLayer(),
+            new DialLayer(),
+            new BaffleLayer(),
+            new TorpedoTrailLayer(),
+            new TargetTraversalHeadLayer(),
+            new TargetLayer(),
+            new ShipVectorLayer()
+        };
+
+        refreshTimer = new Timer(REFRESH_MS, new ActionListener() {
+            public void actionPerformed(ActionEvent event) {
+                if (dirty) {
+                    dirty = false;
+                    repaint();
+                }
+            }
+        });
+        refreshTimer.setRepeats(true);
+        refreshTimer.start();
+
+        addMouseListener(new MouseAdapter() {
+            public void mousePressed(MouseEvent event) {
+                if (selectionRegistry.selectAt(event.getX(), event.getY())) {
+                    markDirty();
+                }
+            }
+        });
+    }
+
+    /** Replace the scene snapshot and schedule a redraw. */
+    public void setScene(GraphicsSceneState state) {
+        if (state == null) {
+            scene = new GraphicsSceneState();
+        } else {
+            scene = state.copy();
+        }
+        markDirty();
+    }
+
+    public GraphicsSceneState getScene() {
+        return scene.copy();
+    }
+
+    /** Replace all layer visibility flags and schedule a redraw. */
+    public void setVisibility(LayerVisibility next) {
+        if (next == null) {
+            visibility = new LayerVisibility();
+        } else {
+            visibility = next.copy();
+        }
+        markDirty();
+    }
+
+    public LayerVisibility getVisibility() {
+        return visibility.copy();
+    }
+
+    /**
+     * Toggle one layer by id (including {@link LayerVisibility#CHECKERBOARD}).
+     * Unknown ids are ignored.
+     */
+    public void setLayerVisible(String layerId, boolean visible) {
+        if (visibility.setVisible(layerId, visible)) {
+            markDirty();
+        }
+    }
+
+    public SelectionRegistry getSelectionRegistry() {
+        return selectionRegistry;
+    }
+
+    /** Geographic point at view centre. */
+    public void setCentre(LatLon centre) {
+        scene.setCentre(centre);
+        markDirty();
+    }
+
+    public LatLon getCentre() {
+        return scene.getCentre() == null ? null : scene.getCentre().copy();
+    }
+
+    /** Half-span from centre to nearer edge, always nautical miles. */
+    public void setRangeNm(double rangeNm) {
+        scene.setRangeNm(rangeNm);
+        markDirty();
+    }
+
+    public double getRangeNm() {
+        return scene.getRangeNm();
+    }
+
+    /** Own-ship course in degrees true. */
+    public void setCourseDeg(double courseDeg) {
+        scene.setCourseDeg(courseDeg);
+        markDirty();
+    }
+
+    public double getCourseDeg() {
+        return scene.getCourseDeg();
+    }
+
+    /** Own-ship speed in knots; course vector length equals this in Nm. */
+    public void setSpeedKnots(double speedKnots) {
+        scene.setSpeedKnots(speedKnots);
+        markDirty();
+    }
+
+    public double getSpeedKnots() {
+        return scene.getSpeedKnots();
+    }
+
+    /** Target geographic position; null clears the target. */
+    public void setTarget(LatLon target) {
+        scene.setTarget(target);
+        markDirty();
+    }
+
+    public LatLon getTarget() {
+        LatLon t = scene.getTarget();
+        return t == null ? null : t.copy();
+    }
+
+    /** Shrink lat/lon span by 10% (zoom in). */
+    public void zoomIn() {
+        scene.zoomIn();
+        markDirty();
+    }
+
+    /** Grow lat/lon span by 10% (zoom out). */
+    public void zoomOut() {
+        scene.zoomOut();
+        markDirty();
+    }
+
+    /** Switch length labels only; stored ranges stay in Nm. */
+    public void setDisplayUnit(DistanceUnit unit) {
+        scene.setDisplayUnit(unit);
+        markDirty();
+    }
+
+    public DistanceUnit getDisplayUnit() {
+        return scene.getDisplayUnit();
+    }
+
+    /** Current geographic window for this panel size. */
+    public ViewTransform.LatLonBounds getLatLonBounds() {
+        return scene.latLonBounds(getWidth(), getHeight());
+    }
+
+    /** Mark the surface for redraw on the next 30 ms tick. */
+    public void markDirty() {
+        dirty = true;
+    }
+
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        int width = getWidth();
+        int height = getHeight();
+        graphics.setColor(BASE);
+        graphics.fillRect(0, 0, width, height);
+
+        Graphics2D g = (Graphics2D) graphics.create();
+        List<Selectable> picks = new ArrayList<Selectable>();
+        for (int i = 0; i < layers.length; i++) {
+            Layer layer = layers[i];
+            if (!visibility.isVisible(layer.getId())) {
+                continue;
+            }
+            layer.paint(g, width, height, scene);
+            layer.collectSelectables(picks, scene, width, height);
+        }
+        selectionRegistry.rebuild(picks);
+        g.dispose();
+    }
+}
