@@ -60,7 +60,7 @@ public class FunctionPage extends JFrame {
     /** WC footer after F7. F7 swaps this set back. */
     private static final String[] WC_TUBE_TEXT = {
         "Tube 1", "LL Tube 2", "Tube 3", "Tube 4", "Tube 5", "Tube 6",
-        "TORPS", "WG End", "Avoid Target", "LLCHM", "--------", "Stop"
+        "TORPS", "Tube 7", "Tube 8", "LLCHM", "--------", "Stop"
     };
 
     private static final Color BLUE = new Color(46, 134, 222);
@@ -383,7 +383,7 @@ public class FunctionPage extends JFrame {
         }
     }
 
-    /** Tube 1 through Tube 6 on the swapped WC bar. */
+    /** Tube 1 through Tube 8 on the swapped WC bar. F7 stays the swap key. */
     private void onWcTube(String key) {
         if ("F1".equals(key)) {
             wcPagePanel.showTube("01");
@@ -397,6 +397,10 @@ public class FunctionPage extends JFrame {
             wcPagePanel.showTube("05");
         } else if ("F6".equals(key)) {
             wcPagePanel.showTube("06");
+        } else if ("F8".equals(key)) {
+            wcPagePanel.showTube("07");
+        } else if ("F9".equals(key)) {
+            wcPagePanel.showTube("08");
         }
     }
 

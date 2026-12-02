@@ -1,0 +1,182 @@
+# Wire guidance forms
+
+This page is the WC view. The class is `WcPage`. Two forms on it hold values you can load and read:
+
+* **Torpedo Trajectory.** One copy of the boxes for each tube. There are eight tubes, `01` through `08`.
+* **Torpedo Parameters.** One table for the whole page. It is not split by tube.
+
+A box holds text. A number is still text while it is on the form. `Convert` turns text into a number, and a number back into text.
+
+The page opens with tube `06` showing. Tubes `07` and `08` are in the drop-down. They start empty, the same as the other tubes.
+
+---
+
+## The two kinds of cell
+
+Each trajectory row has a left cell and a right cell. The parameter table is the same idea: grey on the left of the value pair, white on the right.
+
+| What you see | Who fills it | What you call it in code |
+|---|---|---|
+| Grey cell | The program, from a stored record | output |
+| White box | The person at the keyboard, or the program | input |
+| Drop-down | The person, or the program | input. The value is the selected words. |
+
+You can write both. You can read both. Grey cells do not take typing. White boxes do.
+
+Homing Contact and Battery Voltage have a grey cell only. The labels `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send button. It has no value.
+
+---
+
+## Tubes
+
+A tube name is the text `"01"` through `"08"`. `"2"` is the same tube as `"02"`. `"9"` is not a tube. A missing tube does not change the form, and a read of it returns null.
+
+Showing a tube and loading a tube are different.
+
+| What you want | Call | What changes |
+|---|---|---|
+| Change which tube is on screen | `showTube("08")` | The drop-down, the title, and which set of boxes is visible |
+| Put values into a tube | `applyTrajectory("08", value)` | That tube's boxes, even when another tube is on screen |
+| See which tube is on screen | `getSelectedTube()` | Returns `"01"` through `"08"` |
+| Copy a tube's boxes out | `readTrajectory("08")` | A new `Trajectory`. The screen stays as it is. |
+
+On the WC footer, F7 swaps the button words to the tube row. F1 through F6 show tubes 01 through 06. F8 shows tube 07. F9 shows tube 08. F7 on that row is labelled TORPS and swaps the words back. See `docs/Footer.md`.
+
+Each tube remembers its own boxes. Loading tube 02 leaves tube 03 as it was.
+
+---
+
+## Trajectory boxes
+
+The class is `Trajectory`. One object is one tube. The names match the labels on the form.
+
+| Grey output | White input |
+|---|---|
+| RT | Max RT |
+| WTB | |
+| TTHB | TTVB |
+| WR | ApfDtn |
+| Achm | |
+| NDB | |
+| Lat | Lon |
+| TTR | WTR |
+| WCo | |
+| WSp | |
+| WDp | |
+| TGT ID, a drop-down | |
+
+RT often looks like a clock, `0:1:12`. Leave that as text. Do not pass it through `Convert`.
+
+### Put values on a tube
+
+```java
+Trajectory tube = new Trajectory();
+tube.setRt("0:1:12");
+tube.setMaxRt(Convert.text(26.5f));
+tube.setLat(Convert.text(12.25f));
+tube.setLon(Convert.text(78.5f));
+tube.setTgtId("T3");
+wc.applyTrajectory("02", tube);
+```
+
+`applyTrajectory` writes every box from the object. A property you never set is `""`, so that box is cleared. Fill the whole object, or read the tube first and change the fields you care about:
+
+```java
+Trajectory tube = wc.readTrajectory("02");
+tube.setMaxRt(Convert.text(30f));
+wc.applyTrajectory("02", tube);
+```
+
+Pass null as the value and the call does nothing. The boxes stay as they are.
+
+### Read a tube
+
+```java
+Trajectory loaded = wc.readTrajectory("02");
+String clock = loaded.getRt();
+Float maxRt = Convert.toFloat(loaded.getMaxRt());
+String target = loaded.getTgtId();
+```
+
+`toFloat` returns null when the box is blank or the text is not a number. `0:1:12` is not a number, so `toFloat` on RT is null. Read RT with `getRt()`.
+
+A blank box comes back as `""`. A drop-down with nothing selected comes back as `""`.
+
+---
+
+## Torpedo parameters
+
+The class is `TorpedoParameters`. There is one table. `applyTorpedoParameters` writes it. `readTorpedoParameters` copies it.
+
+Every row has an output getter and, except the two rows below, an input getter. The output name ends in `Output`. The input name ends in `Input`.
+
+| Row | Output | Input |
+|---|---|---|
+| Enable Dist | text | text |
+| SA Pattern | text | drop-down: Auto, SP1, SP2, SP3, SP4, SP5, SP6 |
+| SA Width | text | text |
+| SA Length | text | text |
+| ASH | text | text |
+| UDL | text | text |
+| LDL | text | text |
+| ACHM | text | drop-down: Acoustic, wake |
+| Acoustic Mode | text | drop-down: Simultaneous, Passive |
+| Attack Mode | text | drop-down: Sub Surface, Surface |
+| Wake Sens | text | drop-down: ON, OFF |
+| Fuse | text | drop-down: Auto, ON, OFF |
+| Home Enab | text | drop-down: ON, OFF |
+| Int Guide Mode | text | drop-down: Auto, Pursuit, PN |
+| Torpedo Stop | text | drop-down: Running, E Stop, Stop |
+| Homing Contact | text | none |
+| Battery Voltage | text | none |
+| Motor Current | text | text |
+| FOC Recap | text | text |
+| Bin Pressure | text | text |
+| ACCHM Echo | text | text |
+
+```java
+TorpedoParameters rows = new TorpedoParameters();
+rows.setEnableDistOutput(Convert.text(500f));
+rows.setEnableDistInput(Convert.text(480f));
+rows.setSaPatternInput("SP2");
+wc.applyTorpedoParameters(rows);
+
+TorpedoParameters back = wc.readTorpedoParameters();
+Float distance = Convert.toFloat(back.getEnableDistOutput());
+String pattern = back.getSaPatternInput();
+```
+
+A drop-down selects the row with the same words. `SP2` selects SP2. A word that is not in the list is added, so it still shows. `""` clears the selection.
+
+The same rule as trajectory applies: a property left at `""` clears that cell. Read the table first when you only want to change one row.
+
+---
+
+## Convert
+
+`Convert` is `page.model.Convert`. It parses the whole box. It does not throw. Blank text and text that is not a number come back as null.
+
+| You have | Call | You get |
+|---|---|---|
+| Text from a box | `Convert.toFloat(text)` | A `Float`, or null |
+| Text from a box | `Convert.toDouble(text)`, `toInt`, `toLong` | That number, or null |
+| A digit character, such as `'6'` | `Convert.toFloat('6')` | `6.0`, or null when it is not a digit |
+| A float you want to show | `Convert.text(26.5f)` | `"26.5"` |
+| A null number | `Convert.text((Float) null)` | `""` |
+| A `char[]` name | `Convert.text(chars)` | The string. Null becomes `""` |
+| A string you need as `char[]` | `Convert.chars(text)` | The characters. Null becomes an empty array |
+
+`toInt("24.5")` is null. An int box has to be a whole number. `"24 kn"` is null as well. This class does not pull a number out of a longer sentence.
+
+`text` writes a float or a double with the same `0.##` form as the weapon forms, so `26.99` stays `26.99`.
+
+---
+
+## What these calls do not touch
+
+* The depth plot. Use `setDepthBulk`, `addDepthPoint`, and `clearDepth`.
+* The gauges, the note, Demon Spectrum, and LL Torpedo Distance.
+* Which tube is visible. Use `showTube` for that.
+* The Send buttons.
+
+`setTrajectory` and `setTorpedoParameters` replace the panel on screen. After that, `apply` and `read` still talk to the boxes this page built, which are no longer the ones the user sees. Leave those two replace methods unused when you are loading and reading the forms.

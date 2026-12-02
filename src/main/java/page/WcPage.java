@@ -27,6 +27,8 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
 import page.form.Mono;
+import page.model.TorpedoParameters;
+import page.model.Trajectory;
 
 /**
  * Wire guidance view. One panel, so the window can show this view or replace it.
@@ -51,6 +53,7 @@ public class WcPage extends JPanel {
     private static final Color SEND = new Color(32, 148, 232);
     private static final int ROW = 26;
     private static final int PARAM_ROW = 22;
+    private static final String[] TUBE_NAMES = {"01", "02", "03", "04", "05", "06", "07", "08"};
 
     private JComponent leftPanel;
     private JComponent notePanel;
@@ -69,6 +72,63 @@ public class WcPage extends JPanel {
     private JPanel trajectoryDeck;
     private JComboBox trajectoryTubes;
     private boolean choosingTube;
+    private final JTextField[] rt = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] maxRt = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] wtb = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] tthb = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] ttvb = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] wr = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] apfDtn = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] achm = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] ndb = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] lat = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] lon = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] ttr = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] wtr = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] wCo = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] wSp = new JTextField[TUBE_NAMES.length];
+    private final JTextField[] wDp = new JTextField[TUBE_NAMES.length];
+    private final JComboBox[] tgtId = new JComboBox[TUBE_NAMES.length];
+    private JTextField enableDistOutput;
+    private JTextField enableDistInput;
+    private JTextField saPatternOutput;
+    private JComboBox saPatternInput;
+    private JTextField saWidthOutput;
+    private JTextField saWidthInput;
+    private JTextField saLengthOutput;
+    private JTextField saLengthInput;
+    private JTextField ashOutput;
+    private JTextField ashInput;
+    private JTextField udlOutput;
+    private JTextField udlInput;
+    private JTextField ldlOutput;
+    private JTextField ldlInput;
+    private JTextField achmOutput;
+    private JComboBox achmInput;
+    private JTextField acousticModeOutput;
+    private JComboBox acousticModeInput;
+    private JTextField attackModeOutput;
+    private JComboBox attackModeInput;
+    private JTextField wakeSensOutput;
+    private JComboBox wakeSensInput;
+    private JTextField fuseOutput;
+    private JComboBox fuseInput;
+    private JTextField homeEnabOutput;
+    private JComboBox homeEnabInput;
+    private JTextField intGuideModeOutput;
+    private JComboBox intGuideModeInput;
+    private JTextField torpedoStopOutput;
+    private JComboBox torpedoStopInput;
+    private JTextField homingContactOutput;
+    private JTextField batteryVoltageOutput;
+    private JTextField motorCurrentOutput;
+    private JTextField motorCurrentInput;
+    private JTextField focRecapOutput;
+    private JTextField focRecapInput;
+    private JTextField binPressureOutput;
+    private JTextField binPressureInput;
+    private JTextField acchmEchoOutput;
+    private JTextField acchmEchoInput;
 
     public WcPage() {
         super(new BorderLayout(4, 0));
@@ -347,7 +407,7 @@ public class WcPage extends JPanel {
     }
 
     /**
-     * Torpedo Trajectory. Tubes are 01 through 06. Each tube keeps its own fields.
+     * Torpedo Trajectory. Tubes are 01 through 08. Each tube keeps its own fields.
      * The cyan title shows the tube that is selected.
      */
     private JPanel trajectorySection() {
@@ -388,15 +448,17 @@ public class WcPage extends JPanel {
         return group;
     }
 
-    /** Show one tube, 01 through 06, and open the trajectory section. */
+    /** Show one tube, 01 through 08, and open the trajectory section. */
     public void showTube(String tube) {
-        if (choosingTube || tube == null) {
+        int index = tubeIndex(tube);
+        if (choosingTube || index < 0) {
             return;
         }
+        String name = TUBE_NAMES[index];
         choosingTube = true;
-        trajectoryTubes.setSelectedItem(tube);
-        trajectoryCards.show(trajectoryDeck, tube);
-        trajectoryTitle.setText("Torpedo Trajectory - Tube:" + tube);
+        trajectoryTubes.setSelectedItem(name);
+        trajectoryCards.show(trajectoryDeck, name);
+        trajectoryTitle.setText("Torpedo Trajectory - Tube:" + name);
         trajectoryBlock.setVisible(true);
         trajectoryBlock.getParent().revalidate();
         trajectoryBlock.getParent().repaint();
@@ -405,16 +467,15 @@ public class WcPage extends JPanel {
 
     /** The tube choice and the trajectory fields. */
     private JPanel trajectoryBody() {
-        final String[] tubes = {"01", "02", "03", "04", "05", "06"};
         trajectoryCards = new CardLayout();
         trajectoryDeck = new JPanel(trajectoryCards);
         trajectoryDeck.setOpaque(false);
-        for (int i = 0; i < tubes.length; i++) {
-            trajectoryDeck.add(trajectoryForm(), tubes[i]);
+        for (int i = 0; i < TUBE_NAMES.length; i++) {
+            trajectoryDeck.add(trajectoryForm(i), TUBE_NAMES[i]);
         }
         trajectoryCards.show(trajectoryDeck, "06");
 
-        trajectoryTubes = new JComboBox(tubes);
+        trajectoryTubes = new JComboBox(TUBE_NAMES);
         trajectoryTubes.setSelectedItem("06");
         trajectoryTubes.setFont(new Font("Dialog", Font.PLAIN, 11));
         trajectoryTubes.setBackground(Color.WHITE);
@@ -443,35 +504,259 @@ public class WcPage extends JPanel {
         return stack;
     }
 
+    /** The tube showing in the trajectory drop-down. 01 through 08. */
+    public String getSelectedTube() {
+        if (trajectoryTubes == null) {
+            return "";
+        }
+        Object item = trajectoryTubes.getSelectedItem();
+        return item == null ? "" : item.toString();
+    }
+
+    /**
+     * Write one tube's trajectory boxes.
+     * "02" and "2" are the same tube. A missing tube or a null value leaves the form as it is.
+     */
+    public void applyTrajectory(String tube, Trajectory value) {
+        int index = tubeIndex(tube);
+        if (index < 0 || value == null) {
+            return;
+        }
+        text(rt[index], value.getRt());
+        text(maxRt[index], value.getMaxRt());
+        text(wtb[index], value.getWtb());
+        text(tthb[index], value.getTthb());
+        text(ttvb[index], value.getTtvb());
+        text(wr[index], value.getWr());
+        text(apfDtn[index], value.getApfDtn());
+        text(achm[index], value.getAchm());
+        text(ndb[index], value.getNdb());
+        text(lat[index], value.getLat());
+        text(lon[index], value.getLon());
+        text(ttr[index], value.getTtr());
+        text(wtr[index], value.getWtr());
+        text(wCo[index], value.getWCo());
+        text(wSp[index], value.getWSp());
+        text(wDp[index], value.getWDp());
+        select(tgtId[index], value.getTgtId());
+    }
+
+    /** The text now in that tube's boxes, or null when the tube is not 01 through 08. */
+    public Trajectory readTrajectory(String tube) {
+        int index = tubeIndex(tube);
+        if (index < 0) {
+            return null;
+        }
+        Trajectory value = new Trajectory();
+        value.setRt(rt[index].getText());
+        value.setMaxRt(maxRt[index].getText());
+        value.setWtb(wtb[index].getText());
+        value.setTthb(tthb[index].getText());
+        value.setTtvb(ttvb[index].getText());
+        value.setWr(wr[index].getText());
+        value.setApfDtn(apfDtn[index].getText());
+        value.setAchm(achm[index].getText());
+        value.setNdb(ndb[index].getText());
+        value.setLat(lat[index].getText());
+        value.setLon(lon[index].getText());
+        value.setTtr(ttr[index].getText());
+        value.setWtr(wtr[index].getText());
+        value.setWCo(wCo[index].getText());
+        value.setWSp(wSp[index].getText());
+        value.setWDp(wDp[index].getText());
+        value.setTgtId(selected(tgtId[index]));
+        return value;
+    }
+
+    /**
+     * Write the torpedo-parameter outputs and inputs.
+     * A null value leaves the table as it is. A null property blanks that one cell.
+     */
+    public void applyTorpedoParameters(TorpedoParameters value) {
+        if (value == null) {
+            return;
+        }
+        text(enableDistOutput, value.getEnableDistOutput());
+        text(enableDistInput, value.getEnableDistInput());
+        text(saPatternOutput, value.getSaPatternOutput());
+        select(saPatternInput, value.getSaPatternInput());
+        text(saWidthOutput, value.getSaWidthOutput());
+        text(saWidthInput, value.getSaWidthInput());
+        text(saLengthOutput, value.getSaLengthOutput());
+        text(saLengthInput, value.getSaLengthInput());
+        text(ashOutput, value.getAshOutput());
+        text(ashInput, value.getAshInput());
+        text(udlOutput, value.getUdlOutput());
+        text(udlInput, value.getUdlInput());
+        text(ldlOutput, value.getLdlOutput());
+        text(ldlInput, value.getLdlInput());
+        text(achmOutput, value.getAchmOutput());
+        select(achmInput, value.getAchmInput());
+        text(acousticModeOutput, value.getAcousticModeOutput());
+        select(acousticModeInput, value.getAcousticModeInput());
+        text(attackModeOutput, value.getAttackModeOutput());
+        select(attackModeInput, value.getAttackModeInput());
+        text(wakeSensOutput, value.getWakeSensOutput());
+        select(wakeSensInput, value.getWakeSensInput());
+        text(fuseOutput, value.getFuseOutput());
+        select(fuseInput, value.getFuseInput());
+        text(homeEnabOutput, value.getHomeEnabOutput());
+        select(homeEnabInput, value.getHomeEnabInput());
+        text(intGuideModeOutput, value.getIntGuideModeOutput());
+        select(intGuideModeInput, value.getIntGuideModeInput());
+        text(torpedoStopOutput, value.getTorpedoStopOutput());
+        select(torpedoStopInput, value.getTorpedoStopInput());
+        text(homingContactOutput, value.getHomingContactOutput());
+        text(batteryVoltageOutput, value.getBatteryVoltageOutput());
+        text(motorCurrentOutput, value.getMotorCurrentOutput());
+        text(motorCurrentInput, value.getMotorCurrentInput());
+        text(focRecapOutput, value.getFocRecapOutput());
+        text(focRecapInput, value.getFocRecapInput());
+        text(binPressureOutput, value.getBinPressureOutput());
+        text(binPressureInput, value.getBinPressureInput());
+        text(acchmEchoOutput, value.getAcchmEchoOutput());
+        text(acchmEchoInput, value.getAcchmEchoInput());
+    }
+
+    /** The text now in the torpedo-parameter cells. */
+    public TorpedoParameters readTorpedoParameters() {
+        TorpedoParameters value = new TorpedoParameters();
+        value.setEnableDistOutput(enableDistOutput.getText());
+        value.setEnableDistInput(enableDistInput.getText());
+        value.setSaPatternOutput(saPatternOutput.getText());
+        value.setSaPatternInput(selected(saPatternInput));
+        value.setSaWidthOutput(saWidthOutput.getText());
+        value.setSaWidthInput(saWidthInput.getText());
+        value.setSaLengthOutput(saLengthOutput.getText());
+        value.setSaLengthInput(saLengthInput.getText());
+        value.setAshOutput(ashOutput.getText());
+        value.setAshInput(ashInput.getText());
+        value.setUdlOutput(udlOutput.getText());
+        value.setUdlInput(udlInput.getText());
+        value.setLdlOutput(ldlOutput.getText());
+        value.setLdlInput(ldlInput.getText());
+        value.setAchmOutput(achmOutput.getText());
+        value.setAchmInput(selected(achmInput));
+        value.setAcousticModeOutput(acousticModeOutput.getText());
+        value.setAcousticModeInput(selected(acousticModeInput));
+        value.setAttackModeOutput(attackModeOutput.getText());
+        value.setAttackModeInput(selected(attackModeInput));
+        value.setWakeSensOutput(wakeSensOutput.getText());
+        value.setWakeSensInput(selected(wakeSensInput));
+        value.setFuseOutput(fuseOutput.getText());
+        value.setFuseInput(selected(fuseInput));
+        value.setHomeEnabOutput(homeEnabOutput.getText());
+        value.setHomeEnabInput(selected(homeEnabInput));
+        value.setIntGuideModeOutput(intGuideModeOutput.getText());
+        value.setIntGuideModeInput(selected(intGuideModeInput));
+        value.setTorpedoStopOutput(torpedoStopOutput.getText());
+        value.setTorpedoStopInput(selected(torpedoStopInput));
+        value.setHomingContactOutput(homingContactOutput.getText());
+        value.setBatteryVoltageOutput(batteryVoltageOutput.getText());
+        value.setMotorCurrentOutput(motorCurrentOutput.getText());
+        value.setMotorCurrentInput(motorCurrentInput.getText());
+        value.setFocRecapOutput(focRecapOutput.getText());
+        value.setFocRecapInput(focRecapInput.getText());
+        value.setBinPressureOutput(binPressureOutput.getText());
+        value.setBinPressureInput(binPressureInput.getText());
+        value.setAcchmEchoOutput(acchmEchoOutput.getText());
+        value.setAcchmEchoInput(acchmEchoInput.getText());
+        return value;
+    }
+
+    /** 01 through 08. A single digit is the same tube. Anything else is -1. */
+    private static int tubeIndex(String tube) {
+        if (tube == null) {
+            return -1;
+        }
+        String key = tube.trim();
+        if (key.length() == 1) {
+            key = "0" + key;
+        }
+        for (int i = 0; i < TUBE_NAMES.length; i++) {
+            if (TUBE_NAMES[i].equals(key)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Writes the text. Null becomes an empty box. */
+    private static void text(JTextField field, String value) {
+        field.setText(value == null ? "" : value);
+    }
+
+    /** Selects that row. A blank clears the selection. An unknown word is added so the load still shows. */
+    private static void select(JComboBox box, String value) {
+        if (value == null || value.trim().length() == 0) {
+            box.setSelectedIndex(-1);
+            return;
+        }
+        String word = value.trim();
+        for (int i = 0; i < box.getItemCount(); i++) {
+            Object item = box.getItemAt(i);
+            if (item != null && word.equals(item.toString())) {
+                box.setSelectedIndex(i);
+                return;
+            }
+        }
+        box.addItem(word);
+        box.setSelectedItem(word);
+    }
+
+    /** The selected row, or an empty string. */
+    private static String selected(JComboBox box) {
+        Object item = box.getSelectedItem();
+        return item == null ? "" : item.toString();
+    }
+
     /** One tube. Left bars are output. White boxes on the right are input. */
-    private JPanel trajectoryForm() {
+    private JPanel trajectoryForm(int index) {
+        rt[index] = readout("0:0:0");
+        maxRt[index] = whiteBox();
+        wtb[index] = readout("");
+        tthb[index] = readout("");
+        ttvb[index] = whiteBox();
+        wr[index] = readout("");
+        apfDtn[index] = whiteBox();
+        achm[index] = readout("");
+        ndb[index] = readout("");
+        lat[index] = readout("");
+        lon[index] = whiteBox();
+        ttr[index] = readout("");
+        wtr[index] = whiteBox();
+        wCo[index] = readout("");
+        wSp[index] = readout("");
+        wDp[index] = readout("");
+        tgtId[index] = tinyChoice();
+
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
         form.setAlignmentX(0f);
-        form.add(trajRow(greyBar("RT", readout("0:0:0")), sideField("Max RT", whiteBox())));
+        form.add(trajRow(greyBar("RT", rt[index]), sideField("Max RT", maxRt[index])));
         form.add(gap());
-        form.add(trajRow(greyBar("WTB", null), null));
+        form.add(trajRow(greyBar("WTB", wtb[index]), null));
         form.add(gap());
-        form.add(trajRow(greyBar("TTHB", null), sideField("TTVB", whiteBox())));
+        form.add(trajRow(greyBar("TTHB", tthb[index]), sideField("TTVB", ttvb[index])));
         form.add(gap());
-        form.add(trajRow(greyBar("WR", null), sideField("ApfDtn", whiteBox())));
+        form.add(trajRow(greyBar("WR", wr[index]), sideField("ApfDtn", apfDtn[index])));
         form.add(gap());
-        form.add(trajRow(greyBar("Achm", null), null));
+        form.add(trajRow(greyBar("Achm", achm[index]), null));
         form.add(gap());
-        form.add(trajRow(greyBar("NDB", null), null));
+        form.add(trajRow(greyBar("NDB", ndb[index]), null));
         form.add(gap());
-        form.add(trajRow(greyBar("Lat", null), sideField("Lon", whiteBox())));
+        form.add(trajRow(greyBar("Lat", lat[index]), sideField("Lon", lon[index])));
         form.add(gap());
-        form.add(trajRow(greyBar("TTR", null), sideField("WTR", whiteBox())));
+        form.add(trajRow(greyBar("TTR", ttr[index]), sideField("WTR", wtr[index])));
         form.add(gap());
-        form.add(trajRow(greyBar("WCo", null), null));
+        form.add(trajRow(greyBar("WCo", wCo[index]), null));
         form.add(gap());
-        form.add(trajRow(greyBar("WSp", null), null));
+        form.add(trajRow(greyBar("WSp", wSp[index]), null));
         form.add(gap());
-        form.add(trajRow(greyBar("WDp", null), null));
+        form.add(trajRow(greyBar("WDp", wDp[index]), null));
         form.add(gap());
-        form.add(trajRow(greyBar("TGT ID", tinyChoice()), sendBox()));
+        form.add(trajRow(greyBar("TGT ID", tgtId[index]), sendBox()));
         return form;
     }
 
@@ -580,41 +865,73 @@ public class WcPage extends JPanel {
      * White cells are the input. A choice cell uses the command list.
      */
     private JPanel torpedoParameters() {
+        enableDistOutput = outputValue();
+        enableDistInput = inputField();
+        saPatternOutput = outputValue();
+        saPatternInput = combo(new String[] {"Auto", "SP1", "SP2", "SP3", "SP4", "SP5", "SP6"}, "Auto");
+        saWidthOutput = outputValue();
+        saWidthInput = inputField();
+        saLengthOutput = outputValue();
+        saLengthInput = inputField();
+        ashOutput = outputValue();
+        ashInput = inputField();
+        udlOutput = outputValue();
+        udlInput = inputField();
+        ldlOutput = outputValue();
+        ldlInput = inputField();
+        achmOutput = outputValue();
+        achmInput = combo(new String[] {"Acoustic", "wake"}, "Acoustic");
+        acousticModeOutput = outputValue();
+        acousticModeInput = combo(new String[] {"Simultaneous", "Passive"}, "Simultaneous");
+        attackModeOutput = outputValue();
+        attackModeInput = combo(new String[] {"Sub Surface", "Surface"}, "Sub Surface");
+        wakeSensOutput = outputValue();
+        wakeSensInput = combo(new String[] {"ON", "OFF"}, "OFF");
+        fuseOutput = outputValue();
+        fuseInput = combo(new String[] {"Auto", "ON", "OFF"}, "Auto");
+        homeEnabOutput = outputValue();
+        homeEnabInput = combo(new String[] {"ON", "OFF"}, "ON");
+        intGuideModeOutput = outputValue();
+        intGuideModeInput = combo(new String[] {"Auto", "Pursuit", "PN"}, "Auto");
+        torpedoStopOutput = outputValue();
+        torpedoStopInput = combo(new String[] {"Running", "E Stop", "Stop"}, "Stop");
+        homingContactOutput = outputValue();
+        batteryVoltageOutput = outputValue();
+        motorCurrentOutput = outputValue();
+        motorCurrentInput = inputField();
+        focRecapOutput = outputValue();
+        focRecapInput = inputField();
+        binPressureOutput = outputValue();
+        binPressureInput = inputField();
+        acchmEchoOutput = outputValue();
+        acchmEchoInput = inputField();
+
         JPanel table = new JPanel();
         table.setLayout(new BoxLayout(table, BoxLayout.Y_AXIS));
         table.setBackground(GRID);
         table.setOpaque(true);
         table.setAlignmentX(0f);
-        table.add(paramLine("Enable Dist", outputCell(), inputField()));
-        table.add(paramLine("SA Pattern", outputCell(), inputChoice(
-            new String[] {"Auto", "SP1", "SP2", "SP3", "SP4", "SP5", "SP6"}, "Auto")));
-        table.add(paramLine("SA Width", outputCell(), inputField()));
-        table.add(paramLine("SA Length", outputCell(), inputField()));
-        table.add(paramLine("ASH", outputCell(), inputField()));
-        table.add(paramLine("UDL", outputCell(), inputField()));
-        table.add(paramLine("LDL", outputCell(), inputField()));
-        table.add(paramLine("ACHM", outputCell(), inputChoice(
-            new String[] {"Acoustic", "wake"}, "Acoustic")));
-        table.add(paramLine("Acoustic Mode", outputCell(), inputChoice(
-            new String[] {"Simultaneous", "Passive"}, "Simultaneous")));
-        table.add(paramLine("Attack Mode", outputCell(), inputChoice(
-            new String[] {"Sub Surface", "Surface"}, "Sub Surface")));
-        table.add(paramLine("Wake Sens", outputCell(), inputChoice(
-            new String[] {"ON", "OFF"}, "OFF")));
-        table.add(paramLine("Fuse", outputCell(), inputChoice(
-            new String[] {"Auto", "ON", "OFF"}, "Auto")));
-        table.add(paramLine("Home Enab", outputCell(), inputChoice(
-            new String[] {"ON", "OFF"}, "ON")));
-        table.add(paramLine("Int Guide Mode", outputCell(), inputChoice(
-            new String[] {"Auto", "Pursuit", "PN"}, "Auto")));
-        table.add(paramLine("Torpedo Stop", outputCell(), inputChoice(
-            new String[] {"Running", "E Stop", "Stop"}, "Stop")));
-        table.add(paramLine("Homing Contact", outputBadge("P Mod A"), outputCell()));
-        table.add(paramLine("Battery Voltage", outputBadge("P Mod B"), outputCell()));
-        table.add(paramLine("Motor Current", outputCell(), inputField()));
-        table.add(paramLine("FOC Recap", outputCell(), inputField()));
-        table.add(paramLine("Bin Pressure", outputCell(), inputField()));
-        table.add(paramLine("ACCHM Echo", outputCell(), inputField()));
+        table.add(paramLine("Enable Dist", outputCell(enableDistOutput), enableDistInput));
+        table.add(paramLine("SA Pattern", outputCell(saPatternOutput), comboCell(saPatternInput)));
+        table.add(paramLine("SA Width", outputCell(saWidthOutput), saWidthInput));
+        table.add(paramLine("SA Length", outputCell(saLengthOutput), saLengthInput));
+        table.add(paramLine("ASH", outputCell(ashOutput), ashInput));
+        table.add(paramLine("UDL", outputCell(udlOutput), udlInput));
+        table.add(paramLine("LDL", outputCell(ldlOutput), ldlInput));
+        table.add(paramLine("ACHM", outputCell(achmOutput), comboCell(achmInput)));
+        table.add(paramLine("Acoustic Mode", outputCell(acousticModeOutput), comboCell(acousticModeInput)));
+        table.add(paramLine("Attack Mode", outputCell(attackModeOutput), comboCell(attackModeInput)));
+        table.add(paramLine("Wake Sens", outputCell(wakeSensOutput), comboCell(wakeSensInput)));
+        table.add(paramLine("Fuse", outputCell(fuseOutput), comboCell(fuseInput)));
+        table.add(paramLine("Home Enab", outputCell(homeEnabOutput), comboCell(homeEnabInput)));
+        table.add(paramLine("Int Guide Mode", outputCell(intGuideModeOutput), comboCell(intGuideModeInput)));
+        table.add(paramLine("Torpedo Stop", outputCell(torpedoStopOutput), comboCell(torpedoStopInput)));
+        table.add(paramLine("Homing Contact", outputBadge("P Mod A"), outputCell(homingContactOutput)));
+        table.add(paramLine("Battery Voltage", outputBadge("P Mod B"), outputCell(batteryVoltageOutput)));
+        table.add(paramLine("Motor Current", outputCell(motorCurrentOutput), motorCurrentInput));
+        table.add(paramLine("FOC Recap", outputCell(focRecapOutput), focRecapInput));
+        table.add(paramLine("Bin Pressure", outputCell(binPressureOutput), binPressureInput));
+        table.add(paramLine("ACCHM Echo", outputCell(acchmEchoOutput), acchmEchoInput));
         table.add(sendLine());
         return table;
     }
@@ -667,12 +984,25 @@ public class WcPage extends JPanel {
         return cell;
     }
 
+    /** Grey output text. The cell paints the background. The field only holds the words. */
+    private static JTextField outputValue() {
+        JTextField field = new JTextField();
+        field.setEditable(false);
+        field.setOpaque(false);
+        field.setFont(new Font("Dialog", Font.PLAIN, 11));
+        field.setForeground(INK);
+        field.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
+        field.setHorizontalAlignment(SwingConstants.RIGHT);
+        return field;
+    }
+
     /** Grey output. It stays disabled until a launch fills it. */
-    private static JPanel outputCell() {
-        JPanel cell = new JPanel();
+    private static JPanel outputCell(JTextField field) {
+        JPanel cell = new JPanel(new BorderLayout());
         cell.setBackground(OUTPUT_BG);
         cell.setOpaque(true);
         cell.setBorder(BorderFactory.createLineBorder(BOX_LINE));
+        cell.add(field, BorderLayout.CENTER);
         return cell;
     }
 
@@ -699,13 +1029,18 @@ public class WcPage extends JPanel {
         return field;
     }
 
-    /** A drop-down input with one row selected. */
-    private static JComponent inputChoice(String[] items, String selected) {
+    /** A drop-down with one row selected. */
+    private static JComboBox combo(String[] items, String selected) {
         JComboBox box = new JComboBox(items);
         box.setSelectedItem(selected);
         box.setFont(new Font("Dialog", Font.PLAIN, 11));
         box.setBackground(Color.WHITE);
         box.setForeground(INK);
+        return box;
+    }
+
+    /** The white shell around a drop-down input. */
+    private static JPanel comboCell(JComboBox box) {
         JPanel shell = new JPanel(new BorderLayout());
         shell.setBackground(Color.WHITE);
         shell.setOpaque(true);

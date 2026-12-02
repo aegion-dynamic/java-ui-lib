@@ -69,6 +69,47 @@ Points outside the axis boxes are still stored. Widen X max or Y max, or type a 
 
 `loadDummyDepth` runs when the Depth Window is built. It puts a 70-point curve on the graph so the cross has something to follow. Delete that call when your own samples are wired. The axes still show, and the cross still follows the mouse once your line has two points.
 
+## Loading and reading the forms
+
+Torpedo Trajectory and Torpedo Parameters keep their boxes, the same way Engagement Parameters keeps its fields. `apply` writes a plain object onto the boxes. `read` copies the boxes back into a new object. The text stays text. `Convert` turns a number into that text, and the text back into a number.
+
+Each tube has its own trajectory. Loading tube 02 does not change the tube on screen. `getSelectedTube` is the tube the drop-down is showing. `showTube` still changes that.
+
+| Call | What it does |
+|---|---|
+| `applyTrajectory(tube, value)` | Writes that tube. `"02"` and `"2"` are the same tube. A tube outside 01–08, or a null value, leaves the form as it is. |
+| `readTrajectory(tube)` | The text now in that tube's boxes. Null when the tube is not 01–08. |
+| `applyTorpedoParameters(value)` | Writes every output and input. A null value leaves the table as it is. A null property blanks that one cell. |
+| `readTorpedoParameters()` | The text now in those cells. |
+| `getSelectedTube()` | `"01"` through `"08"`. |
+
+A walk-through of these calls, the eight tubes, and `Convert` is in `docs/Wire guidance forms.md`.
+
+Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. The words `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send control and has no value.
+
+```java
+Trajectory tube = new Trajectory();
+tube.setRt("0:1:12");
+tube.setMaxRt(Convert.text(26.5f));
+tube.setTgtId("T3");
+wc.applyTrajectory("02", tube);
+
+Trajectory loaded = wc.readTrajectory("02");
+Float maxRt = Convert.toFloat(loaded.getMaxRt());
+
+TorpedoParameters rows = new TorpedoParameters();
+rows.setEnableDistOutput(Convert.text(500f));
+rows.setSaPatternInput("SP2");
+wc.applyTorpedoParameters(rows);
+
+TorpedoParameters back = wc.readTorpedoParameters();
+String pattern = back.getSaPatternInput();
+```
+
+A drop-down selects the row whose text matches. A word that is not in the list is added, so the loaded value still shows. A blank property clears the selection.
+
+`setTrajectory` and `setTorpedoParameters` replace the panel on screen. `apply` and `read` keep using the boxes this page built.
+
 ### Replacing the panel
 
 `setDepthWindow` takes the visible panel out and puts your component in its place. `setDepthBulk`, `addDepthPoint`, and `clearDepth` keep talking to the `DepthGraph` this page created. After a replacement, call `setBulk`, `addPoint`, and `clear` on the graph you put in, or keep using the page methods and leave the original graph in the window.
