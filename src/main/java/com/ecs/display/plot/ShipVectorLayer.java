@@ -49,7 +49,7 @@ public class ShipVectorLayer implements Layer {
             g.setColor(COURSE);
             g.setStroke(new BasicStroke(2f));
             g.drawLine(tx.centreX(), tx.centreY(), tip.getX(), tip.getY());
-            double headNm = Math.max(0.35, Math.min(speedKnots * 0.12, 1.2));
+            double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
             ScreenPoint[] head = Geom.arrowHead(tx, speedKnots, courseDeg, headNm);
             g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
         }

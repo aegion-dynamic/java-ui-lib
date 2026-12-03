@@ -16,7 +16,7 @@ public class GraphicsSceneState {
 
     private static final double MIN_RANGE_NM = 0.05;
     private static final double MAX_RANGE_NM = 500.0;
-    private static final double DEFAULT_RANGE_NM = 70.0;
+    private static final double DEFAULT_RANGE_NM = 60.0;
     private static final double ZOOM_STEP = 0.1;
 
     /** Half-angle of each baffle wedge from dead astern (degrees). */
