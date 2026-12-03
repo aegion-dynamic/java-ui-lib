@@ -273,12 +273,15 @@ Until the server writes the scene, `SceneSimulator` invents it. `EcsView` starts
 
 | Step | Number | Where it goes |
 |---|---|---|
-| Course | Starts at 30 degrees and adds 1.2 degrees | `setCourseDeg` |
-| Speed | 12 knots | `setSpeedKnots` |
-| Ship position | Moves that speed from 15 N, 70 E | `setCentre` |
-| Trail | The last 48 ship positions | `setTrailPoints` |
-| Target | 8 nautical miles ahead and 4 to starboard | `setTarget` |
-| Depth | One sample on a sine wave | `WgView.addDepthPoint`, not the PPI |
+| Own-ship course | Starts at 30 degrees and S-turns by 0.35 degrees a tick, reversing every 50 ticks | `setCourseDeg` |
+| Own-ship speed | About 12 knots, plus or minus 1.5 | `setSpeedKnots` |
+| Ship position | Moves that course and speed from 15 N, 70 E | `setCentre` |
+| Target | Starts 12 Nm ahead and 6 Nm to starboard, then steers near 110 degrees at 16 knots | `setTarget` |
+| Torpedo | Launches from the ship at 40 knots and turns at most 6 degrees a tick toward the target | The last point of `setTrailPoints` |
+| Trail | Up to 64 torpedo positions, oldest first. Cleared after a hit | `setTrailPoints` |
+| Depth | Dives toward 80 m, then a small wobble | `WgView.addDepthPoint`, not the PPI |
+
+`trailPoints` is the torpedo run. The ship's wake is not drawn. `TorpedoTrailLayer` and `TargetTraversalHeadLayer` are visible by default, so once those points exist the torpedo is on the PPI.
 
 The depth sample is the Depth Window on the wire-guidance page. It is not part of `GraphicsSceneState`.
 

@@ -134,10 +134,13 @@ It is started by the parent. It is not a collection and it is not a model. Each 
 
 | Every tick | What you see |
 |---|---|
-| The ship moves along its course and the course turns | The ship vector and the centre of the PPI move |
-| The last 48 positions become the trail | The trail follows the ship |
-| A target sits ahead and to starboard | The target mark moves with the ship |
-| One depth sample is appended | The Depth Window curve grows |
+| Own ship holds a slow S-turn near 12 knots | The ship vector and the centre of the PPI move |
+| The target steers on its own course and speed | The target mark is not glued to the ship's bow |
+| A torpedo leaves the ship at 40 knots and turns toward the target | The orange trail is that run. The green line is from the torpedo to the target |
+| After a hit, a new torpedo is launched | The trail clears and starts again |
+| Depth dives toward 80 m, then wobbles | The Depth Window follows the torpedo, not the ship |
+
+The torpedo layers are already switched on. `TorpedoTrailLayer` paints `trailPoints`. `TargetTraversalHeadLayer` draws from the last of those points to the target. The simulator fills those points with the torpedo. It does not draw a second torpedo symbol.
 
 Stop the simulator when the server is the thing writing the scene. Two writers on `setScene` will fight.
 
