@@ -159,6 +159,26 @@ public class GraphicsView extends JPanel {
         return scene.getSpeedKnots();
     }
 
+    /** Replace the ownship snapshot and schedule a redraw. */
+    public void setOwnship(OwnshipData ownship) {
+        scene.setOwnship(ownship);
+        markDirty();
+    }
+
+    public OwnshipData getOwnship() {
+        return scene.getOwnship();
+    }
+
+    /** Ownship safety radius in nautical miles. */
+    public void setSafetyNm(double safetyNm) {
+        scene.setSafetyNm(safetyNm);
+        markDirty();
+    }
+
+    public double getSafetyNm() {
+        return scene.getSafetyNm();
+    }
+
     /** Replace all engagements in the scene snapshot and schedule a redraw. */
     public void setEngagements(EngagementData[] engagements) {
         scene.setEngagements(engagements);

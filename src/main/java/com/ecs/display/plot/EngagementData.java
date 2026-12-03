@@ -1,19 +1,23 @@
 package com.ecs.display.plot;
 
 /**
- * One engagement snapshot for the PPI: an id, targets, and torpedoes.
- * Targets and torpedoes are parallel arrays; no required link between them.
+ * One engagement snapshot for the PPI: an id, targets, weapons, and RRange.
+ * Targets and weapons are parallel arrays; no required link between them.
  */
 public class EngagementData {
 
+    private static final double DEFAULT_R_RANGE_NM = 5.0;
+
     private String id;
     private TargetData[] targets;
-    private TorpedoData[] torpedos;
+    private WeaponData[] weapons;
+    private double rRangeNm;
 
     public EngagementData() {
         id = "";
         targets = new TargetData[0];
-        torpedos = new TorpedoData[0];
+        weapons = new WeaponData[0];
+        rRangeNm = DEFAULT_R_RANGE_NM;
     }
 
     /** Engagement id (ENGM-style text). */
@@ -34,21 +38,31 @@ public class EngagementData {
         this.targets = targets == null ? new TargetData[0] : targets;
     }
 
-    /** Torpedoes for this engagement; never null. */
-    public TorpedoData[] getTorpedos() {
-        return torpedos;
+    /** Weapons for this engagement; never null. */
+    public WeaponData[] getWeapons() {
+        return weapons;
     }
 
-    public void setTorpedos(TorpedoData[] torpedos) {
-        this.torpedos = torpedos == null ? new TorpedoData[0] : torpedos;
+    public void setWeapons(WeaponData[] weapons) {
+        this.weapons = weapons == null ? new WeaponData[0] : weapons;
     }
 
-    /** Deep copy of this engagement, including targets and torpedoes. */
+    /** Engagement RRange in nautical miles. */
+    public double getRRangeNm() {
+        return rRangeNm;
+    }
+
+    public void setRRangeNm(double rRangeNm) {
+        this.rRangeNm = rRangeNm < 0 ? 0 : rRangeNm;
+    }
+
+    /** Deep copy of this engagement, including targets and weapons. */
     public EngagementData copy() {
         EngagementData other = new EngagementData();
         other.id = id;
         other.targets = copyTargets(targets);
-        other.torpedos = copyTorpedos(torpedos);
+        other.weapons = copyWeapons(weapons);
+        other.rRangeNm = rRangeNm;
         return other;
     }
 
@@ -63,11 +77,11 @@ public class EngagementData {
         return out;
     }
 
-    static TorpedoData[] copyTorpedos(TorpedoData[] src) {
+    static WeaponData[] copyWeapons(WeaponData[] src) {
         if (src == null) {
-            return new TorpedoData[0];
+            return new WeaponData[0];
         }
-        TorpedoData[] out = new TorpedoData[src.length];
+        WeaponData[] out = new WeaponData[src.length];
         for (int i = 0; i < src.length; i++) {
             out[i] = src[i] == null ? null : src[i].copy();
         }

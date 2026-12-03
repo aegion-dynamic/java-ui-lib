@@ -9,8 +9,8 @@ import com.ecs.display.plot.geo.ViewTransform;
  * Snapshot of PPI data drawn by the layers.
  * Range is always stored in nautical miles; {@link #displayUnit} only affects labels.
  * Zoom is the geographic span ({@link #rangeNm}), a variable half-span centred on ownship.
- * Contacts live in {@link #engagements}; layers may still read the first target / trail
- * through the legacy adapters.
+ * Ownship lives in {@link #ownship}; contacts live in {@link #engagements}.
+ * Layers may still read centre / course / speed and the first target / trail through adapters.
  */
 public class GraphicsSceneState {
 
@@ -32,10 +32,8 @@ public class GraphicsSceneState {
     /** Default range-ring radii in nautical miles. */
     public static final double[] RANGE_RING_NM = new double[] {9, 18, 27};
 
-    private LatLon centre;
+    private OwnshipData ownship;
     private double rangeNm;
-    private double courseDeg;
-    private double speedKnots;
     private DistanceUnit displayUnit;
     private double gridStepDeg;
     private double[] rangeRingsNm;
@@ -45,10 +43,8 @@ public class GraphicsSceneState {
     private String[] visibleEngagementIds;
 
     public GraphicsSceneState() {
-        centre = new LatLon(15.0, 70.0);
+        ownship = new OwnshipData();
         rangeNm = DEFAULT_RANGE_NM;
-        courseDeg = 0.0;
-        speedKnots = 12.0;
         displayUnit = DistanceUnit.NM;
         gridStepDeg = 0.25;
         rangeRingsNm = copyRings(RANGE_RING_NM);
@@ -93,22 +89,20 @@ public class GraphicsSceneState {
         target.setCourseDeg(0.0);
         target.setSpeedKnots(0.0);
 
-        TorpedoData torpedo = new TorpedoData();
-        torpedo.setTrailPoints(defaultTrail());
+        WeaponData weapon = new WeaponData();
+        weapon.setTrailPoints(defaultTrail());
 
         EngagementData engagement = new EngagementData();
         engagement.setId("1");
         engagement.setTargets(new TargetData[] { target });
-        engagement.setTorpedos(new TorpedoData[] { torpedo });
+        engagement.setWeapons(new WeaponData[] { weapon });
         return engagement;
     }
 
     public GraphicsSceneState copy() {
         GraphicsSceneState other = new GraphicsSceneState();
-        other.centre = centre == null ? null : centre.copy();
+        other.ownship = ownship == null ? new OwnshipData() : ownship.copy();
         other.rangeNm = rangeNm;
-        other.courseDeg = courseDeg;
-        other.speedKnots = speedKnots;
         other.displayUnit = displayUnit;
         other.gridStepDeg = gridStepDeg;
         other.rangeRingsNm = copyRings(rangeRingsNm);
@@ -119,17 +113,34 @@ public class GraphicsSceneState {
         return other;
     }
 
+    /** Ownship snapshot (deep copy). */
+    public OwnshipData getOwnship() {
+        return ownship == null ? new OwnshipData() : ownship.copy();
+    }
+
+    public void setOwnship(OwnshipData ownship) {
+        this.ownship = ownship == null ? new OwnshipData() : ownship.copy();
+    }
+
+    private OwnshipData ensureOwnship() {
+        if (ownship == null) {
+            ownship = new OwnshipData();
+        }
+        return ownship;
+    }
+
+    /** Geographic point at view centre (ownship position adapter). */
     public LatLon getCentre() {
-        return centre;
+        return ensureOwnship().getPosition();
     }
 
     public void setCentre(LatLon centre) {
-        this.centre = centre == null ? new LatLon(0, 0) : centre;
+        ensureOwnship().setPosition(centre == null ? new LatLon(0, 0) : centre);
     }
 
     /**
      * Half-span from ownship centre to the nearer view edge, always nautical miles.
-     * Variable input for a future external range control; default is 45 Nm.
+     * Variable input for a future external range control.
      */
     public double getRangeNm() {
         return rangeNm;
@@ -141,15 +152,11 @@ public class GraphicsSceneState {
 
     /** Own-ship course in degrees true (0 = north, clockwise). */
     public double getCourseDeg() {
-        return courseDeg;
+        return ensureOwnship().getCourseDeg();
     }
 
     public void setCourseDeg(double courseDeg) {
-        double c = courseDeg % 360.0;
-        if (c < 0) {
-            c += 360.0;
-        }
-        this.courseDeg = c;
+        ensureOwnship().setCourseDeg(courseDeg);
     }
 
     /**
@@ -157,11 +164,20 @@ public class GraphicsSceneState {
      * The course vector length on the PPI is this many nautical miles (1 hour look-ahead).
      */
     public double getSpeedKnots() {
-        return speedKnots;
+        return ensureOwnship().getSpeedKnots();
     }
 
     public void setSpeedKnots(double speedKnots) {
-        this.speedKnots = speedKnots < 0 ? 0 : speedKnots;
+        ensureOwnship().setSpeedKnots(speedKnots);
+    }
+
+    /** Ownship safety radius in nautical miles. */
+    public double getSafetyNm() {
+        return ensureOwnship().getSafetyNm();
+    }
+
+    public void setSafetyNm(double safetyNm) {
+        ensureOwnship().setSafetyNm(safetyNm);
     }
 
     public DistanceUnit getDisplayUnit() {
@@ -239,23 +255,23 @@ public class GraphicsSceneState {
     }
 
     /**
-     * First engagement's first torpedo trail (legacy adapter).
+     * First engagement's first weapon trail (legacy adapter).
      * Empty or missing trail returns null so existing layers skip paint.
      */
     public LatLon[] getTrailPoints() {
-        TorpedoData torpedo = firstTorpedo();
-        if (torpedo == null) {
+        WeaponData weapon = firstWeapon();
+        if (weapon == null) {
             return null;
         }
-        LatLon[] trail = torpedo.getTrailPoints();
+        LatLon[] trail = weapon.getTrailPoints();
         if (trail == null || trail.length == 0) {
             return null;
         }
-        return TorpedoData.copyTrail(trail);
+        return WeaponData.copyTrail(trail);
     }
 
     public void setTrailPoints(LatLon[] trailPoints) {
-        ensureFirstTorpedo().setTrailPoints(TorpedoData.copyTrail(trailPoints));
+        ensureFirstWeapon().setTrailPoints(WeaponData.copyTrail(trailPoints));
     }
 
     /**
@@ -299,7 +315,7 @@ public class GraphicsSceneState {
      * Derived from ownship centre and {@link #rangeNm}; not a separate window input.
      */
     public ViewTransform.LatLonBounds latLonBounds(int width, int height) {
-        ViewTransform tx = new ViewTransform(centre, rangeNm, width, height);
+        ViewTransform tx = new ViewTransform(getCentre(), rangeNm, width, height);
         return tx.bounds();
     }
 
@@ -310,6 +326,7 @@ public class GraphicsSceneState {
 
     /** Half-span in degrees of longitude for the current range at the centre latitude. */
     public double lonHalfSpanDeg() {
+        LatLon centre = getCentre();
         double lat = centre == null ? 0 : centre.getLatDeg();
         return GeoMath.lonHalfSpanDeg(rangeNm, lat);
     }
@@ -348,26 +365,26 @@ public class GraphicsSceneState {
         return targets[0];
     }
 
-    private TorpedoData firstTorpedo() {
+    private WeaponData firstWeapon() {
         if (engagements == null || engagements.length == 0 || engagements[0] == null) {
             return null;
         }
-        TorpedoData[] torpedos = engagements[0].getTorpedos();
-        if (torpedos == null || torpedos.length == 0) {
+        WeaponData[] weapons = engagements[0].getWeapons();
+        if (weapons == null || weapons.length == 0) {
             return null;
         }
-        return torpedos[0];
+        return weapons[0];
     }
 
-    private TorpedoData ensureFirstTorpedo() {
+    private WeaponData ensureFirstWeapon() {
         EngagementData engagement = ensureFirstEngagement();
-        TorpedoData[] torpedos = engagement.getTorpedos();
-        if (torpedos == null || torpedos.length == 0 || torpedos[0] == null) {
-            TorpedoData created = new TorpedoData();
-            engagement.setTorpedos(new TorpedoData[] { created });
+        WeaponData[] weapons = engagement.getWeapons();
+        if (weapons == null || weapons.length == 0 || weapons[0] == null) {
+            WeaponData created = new WeaponData();
+            engagement.setWeapons(new WeaponData[] { created });
             return created;
         }
-        return torpedos[0];
+        return weapons[0];
     }
 
     private static EngagementData[] copyEngagements(EngagementData[] src) {
