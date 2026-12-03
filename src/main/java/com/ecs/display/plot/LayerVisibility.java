@@ -12,8 +12,12 @@ public class LayerVisibility {
     public static final String DIAL = "dial";
     public static final String BAFFLE = "baffle";
     public static final String TORPEDO_TRAIL = "torpedoTrail";
-    public static final String TARGET_TRAVERSAL_HEAD = "targetTraversalHead";
+    public static final String ASH_LINES = "ashLines";
+    public static final String VISION_CONE = "visionCone";
+    public static final String SAFETY_CIRCLE = "safetyCircle";
+    public static final String RRANGE_CIRCLE = "rRangeCircle";
     public static final String TARGET = "target";
+    public static final String WEAPON_TARGET_BOX = "weaponTargetBox";
     public static final String SHIP_VECTOR = "shipVector";
 
     private boolean checkerboard = true;
@@ -22,8 +26,12 @@ public class LayerVisibility {
     private boolean dial = true;
     private boolean baffle = true;
     private boolean torpedoTrail = true;
-    private boolean targetTraversalHead = true;
+    private boolean ashLines = true;
+    private boolean visionCone = true;
+    private boolean safetyCircle = true;
+    private boolean rRangeCircle = true;
     private boolean target = true;
+    private boolean weaponTargetBox = true;
     private boolean shipVector = true;
 
     public LayerVisibility() {
@@ -38,8 +46,12 @@ public class LayerVisibility {
         other.dial = dial;
         other.baffle = baffle;
         other.torpedoTrail = torpedoTrail;
-        other.targetTraversalHead = targetTraversalHead;
+        other.ashLines = ashLines;
+        other.visionCone = visionCone;
+        other.safetyCircle = safetyCircle;
+        other.rRangeCircle = rRangeCircle;
         other.target = target;
+        other.weaponTargetBox = weaponTargetBox;
         other.shipVector = shipVector;
         return other;
     }
@@ -64,11 +76,23 @@ public class LayerVisibility {
         if (TORPEDO_TRAIL.equals(layerId)) {
             return torpedoTrail;
         }
-        if (TARGET_TRAVERSAL_HEAD.equals(layerId)) {
-            return targetTraversalHead;
+        if (ASH_LINES.equals(layerId)) {
+            return ashLines;
+        }
+        if (VISION_CONE.equals(layerId)) {
+            return visionCone;
+        }
+        if (SAFETY_CIRCLE.equals(layerId)) {
+            return safetyCircle;
+        }
+        if (RRANGE_CIRCLE.equals(layerId)) {
+            return rRangeCircle;
         }
         if (TARGET.equals(layerId)) {
             return target;
+        }
+        if (WEAPON_TARGET_BOX.equals(layerId)) {
+            return weaponTargetBox;
         }
         if (SHIP_VECTOR.equals(layerId)) {
             return shipVector;
@@ -105,12 +129,28 @@ public class LayerVisibility {
             torpedoTrail = visible;
             return true;
         }
-        if (TARGET_TRAVERSAL_HEAD.equals(layerId)) {
-            targetTraversalHead = visible;
+        if (ASH_LINES.equals(layerId)) {
+            ashLines = visible;
+            return true;
+        }
+        if (VISION_CONE.equals(layerId)) {
+            visionCone = visible;
+            return true;
+        }
+        if (SAFETY_CIRCLE.equals(layerId)) {
+            safetyCircle = visible;
+            return true;
+        }
+        if (RRANGE_CIRCLE.equals(layerId)) {
+            rRangeCircle = visible;
             return true;
         }
         if (TARGET.equals(layerId)) {
             target = visible;
+            return true;
+        }
+        if (WEAPON_TARGET_BOX.equals(layerId)) {
+            weaponTargetBox = visible;
             return true;
         }
         if (SHIP_VECTOR.equals(layerId)) {
@@ -168,12 +208,36 @@ public class LayerVisibility {
         this.torpedoTrail = torpedoTrail;
     }
 
-    public boolean isTargetTraversalHead() {
-        return targetTraversalHead;
+    public boolean isAshLines() {
+        return ashLines;
     }
 
-    public void setTargetTraversalHead(boolean targetTraversalHead) {
-        this.targetTraversalHead = targetTraversalHead;
+    public void setAshLines(boolean ashLines) {
+        this.ashLines = ashLines;
+    }
+
+    public boolean isVisionCone() {
+        return visionCone;
+    }
+
+    public void setVisionCone(boolean visionCone) {
+        this.visionCone = visionCone;
+    }
+
+    public boolean isSafetyCircle() {
+        return safetyCircle;
+    }
+
+    public void setSafetyCircle(boolean safetyCircle) {
+        this.safetyCircle = safetyCircle;
+    }
+
+    public boolean isRRangeCircle() {
+        return rRangeCircle;
+    }
+
+    public void setRRangeCircle(boolean rRangeCircle) {
+        this.rRangeCircle = rRangeCircle;
     }
 
     public boolean isTarget() {
@@ -182,6 +246,14 @@ public class LayerVisibility {
 
     public void setTarget(boolean target) {
         this.target = target;
+    }
+
+    public boolean isWeaponTargetBox() {
+        return weaponTargetBox;
+    }
+
+    public void setWeaponTargetBox(boolean weaponTargetBox) {
+        this.weaponTargetBox = weaponTargetBox;
     }
 
     public boolean isShipVector() {

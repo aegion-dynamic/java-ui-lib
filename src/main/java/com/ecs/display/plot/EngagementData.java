@@ -9,12 +9,14 @@ public class EngagementData {
     private static final double DEFAULT_R_RANGE_NM = 5.0;
 
     private String id;
+    private String label;
     private TargetData[] targets;
     private WeaponData[] weapons;
     private double rRangeNm;
 
     public EngagementData() {
         id = "";
+        label = "";
         targets = new TargetData[0];
         weapons = new WeaponData[0];
         rRangeNm = DEFAULT_R_RANGE_NM;
@@ -27,6 +29,15 @@ public class EngagementData {
 
     public void setId(String id) {
         this.id = id == null ? "" : id;
+    }
+
+    /** Display label; never null. */
+    public String getLabel() {
+        return label;
+    }
+
+    public void setLabel(String label) {
+        this.label = label == null ? "" : label;
     }
 
     /** Targets for this engagement; never null. */
@@ -60,6 +71,7 @@ public class EngagementData {
     public EngagementData copy() {
         EngagementData other = new EngagementData();
         other.id = id;
+        other.label = label;
         other.targets = copyTargets(targets);
         other.weapons = copyWeapons(weapons);
         other.rRangeNm = rRangeNm;

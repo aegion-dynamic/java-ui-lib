@@ -7,14 +7,25 @@ import com.ecs.display.plot.geo.LatLon;
  */
 public class TargetData {
 
+    private String label;
     private LatLon position;
     private double courseDeg;
     private double speedKnots;
 
     public TargetData() {
+        label = "";
         position = null;
         courseDeg = 0.0;
         speedKnots = 0.0;
+    }
+
+    /** Display label; never null. */
+    public String getLabel() {
+        return label;
+    }
+
+    public void setLabel(String label) {
+        this.label = label == null ? "" : label;
     }
 
     /** Geographic position; null when unset. */
@@ -51,6 +62,7 @@ public class TargetData {
     /** Deep copy of this target. */
     public TargetData copy() {
         TargetData other = new TargetData();
+        other.label = label;
         other.position = position == null ? null : position.copy();
         other.courseDeg = courseDeg;
         other.speedKnots = speedKnots;

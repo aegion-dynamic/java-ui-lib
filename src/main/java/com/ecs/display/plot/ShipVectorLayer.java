@@ -9,17 +9,16 @@ import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
 
+
 /**
- * Own-ship layer. Drawing is a pure static function of course, speed, range, and dial outer Nm.
+ * Own-ship layer. Drawing is a pure static function of course, speed, and range.
+ * ASH chords belong on {@link AshLinesLayer}, not here.
  */
 public class ShipVectorLayer implements Layer {
 
     private static final Color SHIP = new Color(46, 168, 74);
     private static final Color COURSE = Color.WHITE;
-    private static final Color AHEAD = new Color(46, 168, 74);
-    private static final Color ASTERN = new Color(210, 60, 60);
     private static final int HIT = 16;
-    private static final double OFFSET_FRAC = 0.06;
 
     public String getId() {
         return LayerVisibility.SHIP_VECTOR;
@@ -27,28 +26,23 @@ public class ShipVectorLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
-        double outerDialNm = scene.getDialOuterNm();
-        if (outerDialNm <= 0) {
-            outerDialNm = GraphicsSceneState.DIAL_OUTER_NM;
-        }
         Graphics2D local = (Graphics2D) g.create();
-        paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(),
-                scene.getRangeNm(), outerDialNm);
+        paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(), scene.getRangeNm());
+        OwnshipData ownship = scene.getOwnship();
+        if (ownship != null) {
+            SceneLabel.draw(local, tx.centreX(), tx.centreY(), ownship.getLabel(), SHIP);
+        }
         local.dispose();
     }
 
     /**
-     * Pure: green/red dial chords, white course vector (length = speed knots as Nm),
-     * arrowhead, and ship mark — all via bearing↔Cartesian helpers.
+     * Pure: white course vector (length = speed knots as Nm), arrowhead, and ship mark.
      */
     public static void paintShip(Graphics2D g, ViewTransform tx, double courseDeg,
-            double speedKnots, double rangeNm, double outerDialNm) {
+            double speedKnots, double rangeNm) {
         if (tx == null) {
             return;
         }
-        double offsetNm = rangeNm * OFFSET_FRAC;
-        drawChord(g, Geom.perpChord(tx, courseDeg, offsetNm, outerDialNm), AHEAD);
-        drawChord(g, Geom.perpChord(tx, courseDeg, -offsetNm, outerDialNm), ASTERN);
 
         if (speedKnots > 0) {
             ScreenPoint tip = Geom.toScreen(tx, speedKnots, courseDeg);
@@ -64,15 +58,6 @@ public class ShipVectorLayer implements Layer {
         ScreenPoint[] mark = Geom.shipMark(tx, courseDeg, markNm);
         g.setColor(SHIP);
         g.fillPolygon(Geom.xs(mark), Geom.ys(mark), mark.length);
-    }
-
-    private static void drawChord(Graphics2D g, ScreenPoint[] ends, Color color) {
-        if (ends == null || ends.length < 2) {
-            return;
-        }
-        g.setColor(color);
-        g.setStroke(new BasicStroke(2f));
-        g.drawLine(ends[0].getX(), ends[0].getY(), ends[1].getX(), ends[1].getY());
     }
 
     public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,

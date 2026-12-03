@@ -1,5 +1,6 @@
 package com.ecs.display.plot.geom;
 
+import java.awt.geom.Path2D;
 import java.util.List;
 
 import com.ecs.display.plot.geo.Cartesian;
@@ -11,11 +12,18 @@ import com.ecs.display.plot.geo.ViewTransform;
 
 /**
  * Pure position helpers: bearing/range and lat/lon to screen via Cartesian.
- * No Graphics, no mutable state.
+ * No mutable state beyond Path2D construction helpers.
  */
 public final class Geom {
 
+    private static final double METRES_PER_NM = 1852.0;
+
     private Geom() {
+    }
+
+    /** Convert metres to nautical miles. */
+    public static double metresToNm(double metres) {
+        return metres / METRES_PER_NM;
     }
 
     public static ScreenPoint toScreen(ViewTransform tx, Cartesian c) {
@@ -90,15 +98,15 @@ public final class Geom {
     }
 
     /**
-     * Endpoints of a line perpendicular to course through a point offset along course,
-     * reaching the outer dial circle.
+     * Endpoints of a line perpendicular to {@code bearingDeg} through a point offset along
+     * that bearing, reaching the outer dial circle.
      */
-    public static ScreenPoint[] perpChord(ViewTransform tx, double courseDeg,
+    public static ScreenPoint[] perpChord(ViewTransform tx, double bearingDeg,
             double offsetNm, double outerDialNm) {
         double halfLen = dialReachHalfNm(outerDialNm, offsetNm);
-        Cartesian mid = PolarMath.toCartesian(offsetNm, courseDeg);
-        Cartesian a = PolarMath.toCartesian(halfLen, courseDeg + 90.0);
-        Cartesian b = PolarMath.toCartesian(halfLen, courseDeg - 90.0);
+        Cartesian mid = PolarMath.toCartesian(offsetNm, bearingDeg);
+        Cartesian a = PolarMath.toCartesian(halfLen, bearingDeg + 90.0);
+        Cartesian b = PolarMath.toCartesian(halfLen, bearingDeg - 90.0);
         ScreenPoint[] ends = new ScreenPoint[2];
         ends[0] = toScreen(tx, add(mid, a));
         ends[1] = toScreen(tx, add(mid, b));
@@ -185,5 +193,71 @@ public final class Geom {
             out[i] = pts[i].getY();
         }
         return out;
+    }
+
+    /**
+     * Append a circular arc about {@code origin} from {@code startBearingDeg} to
+     * {@code endBearingDeg} (degrees true, clockwise-friendly shortest signed delta)
+     * at radius {@code rangeNm}, approximated with cubic Bezier segments.
+     */
+    public static void appendCircularArcBezier(Path2D.Double path, ViewTransform tx,
+            Cartesian origin, double rangeNm, double startBearingDeg, double endBearingDeg) {
+        if (path == null || tx == null || origin == null || rangeNm <= 0) {
+            return;
+        }
+        double delta = endBearingDeg - startBearingDeg;
+        while (delta > 180.0) {
+            delta -= 360.0;
+        }
+        while (delta < -180.0) {
+            delta += 360.0;
+        }
+        if (Math.abs(delta) < 1.0e-6) {
+            return;
+        }
+        int segments = (int) Math.ceil(Math.abs(delta) / 90.0);
+        if (segments < 1) {
+            segments = 1;
+        }
+        double step = delta / segments;
+        double bearing = startBearingDeg;
+        for (int i = 0; i < segments; i++) {
+            double b0 = bearing;
+            double b1 = bearing + step;
+            appendArcSegment(path, tx, origin, rangeNm, b0, b1);
+            bearing = b1;
+        }
+    }
+
+    private static void appendArcSegment(Path2D.Double path, ViewTransform tx, Cartesian origin,
+            double rangeNm, double startBearingDeg, double endBearingDeg) {
+        double deltaDeg = endBearingDeg - startBearingDeg;
+        double deltaRad = Math.toRadians(deltaDeg);
+        double absDelta = Math.abs(deltaRad);
+        if (absDelta < 1.0e-9) {
+            return;
+        }
+        double kappa = (4.0 / 3.0) * Math.tan(absDelta / 4.0);
+        double handleNm = rangeNm * kappa;
+        double sign = deltaDeg >= 0 ? 1.0 : -1.0;
+
+        Cartesian p0 = offsetFrom(origin, rangeNm, startBearingDeg);
+        Cartesian p3 = offsetFrom(origin, rangeNm, endBearingDeg);
+        // Tangent for increasing bearing is +90° from radial; reverse for decreasing.
+        Cartesian t0 = PolarMath.toCartesian(handleNm, startBearingDeg + sign * 90.0);
+        Cartesian t1 = PolarMath.toCartesian(handleNm, endBearingDeg - sign * 90.0);
+        Cartesian p1 = add(p0, t0);
+        Cartesian p2 = add(p3, t1);
+
+        ScreenPoint s0 = toScreen(tx, p0);
+        ScreenPoint s1 = toScreen(tx, p1);
+        ScreenPoint s2 = toScreen(tx, p2);
+        ScreenPoint s3 = toScreen(tx, p3);
+        if (path.getCurrentPoint() == null) {
+            path.moveTo(s0.getX(), s0.getY());
+        } else {
+            path.lineTo(s0.getX(), s0.getY());
+        }
+        path.curveTo(s1.getX(), s1.getY(), s2.getX(), s2.getY(), s3.getX(), s3.getY());
     }
 }

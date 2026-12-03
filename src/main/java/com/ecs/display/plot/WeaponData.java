@@ -7,16 +7,26 @@ import com.ecs.display.plot.geo.LatLon;
  */
 public class WeaponData {
 
-    private static final double DEFAULT_ASH_CRITICAL_M = 300.0;
-    private static final double DEFAULT_ASH_NOMINAL_M = 100.0;
-    private static final double DEFAULT_ASH_CRITICAL_BEARING_DEG = 0.0;
-    private static final double DEFAULT_ASH_NOMINAL_BEARING_DEG = 0.0;
-    private static final double DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM = 0.0;
-    private static final double DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM = 0.0;
-    private static final double DEFAULT_VISION_ANGLE_DEG = 55.0;
-    private static final double DEFAULT_VISION_RANGE_M = 10.0;
+    /** Nominal ASH offset: 4 Nm (stored as metres). */
+    public static final double DEFAULT_ASH_NOMINAL_M = 4.0 * 1852.0;
+    /** Critical ASH offset: 3 Nm (stored as metres). */
+    public static final double DEFAULT_ASH_CRITICAL_M = 3.0 * 1852.0;
+    /** Shared relative ASH bearing (weapon bearing + this); critical and nominal use the same value. */
+    public static final double DEFAULT_ASH_BEARING_DEG = 0.0;
+    public static final double DEFAULT_ASH_CRITICAL_BEARING_DEG = DEFAULT_ASH_BEARING_DEG;
+    public static final double DEFAULT_ASH_NOMINAL_BEARING_DEG = DEFAULT_ASH_BEARING_DEG;
+    /** Both ASH chords use the same perpendicular length. */
+    public static final double DEFAULT_ASH_CHORD_WIDTH_NM = 48.0;
+    public static final double DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
+    public static final double DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
+    public static final double DEFAULT_VISION_ANGLE_DEG = 55.0;
+    /** Vision range default; PPI draws this value as nautical miles. */
+    public static final double DEFAULT_VISION_RANGE_M = 10.0;
 
-    private LatLon[] trailPoints;
+    private String label;
+    private WeaponTrailPoint[] trailPoints;
+    private LatLon targetBoxPosition;
+    private WeaponTargetBoxState targetBoxState;
     private double ashCriticalDistanceM;
     private double ashNominalDistanceM;
     private double ashCriticalBearingDeg;
@@ -27,7 +37,10 @@ public class WeaponData {
     private double visionRangeM;
 
     public WeaponData() {
-        trailPoints = new LatLon[0];
+        label = "";
+        trailPoints = new WeaponTrailPoint[0];
+        targetBoxPosition = null;
+        targetBoxState = WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN;
         ashCriticalDistanceM = DEFAULT_ASH_CRITICAL_M;
         ashNominalDistanceM = DEFAULT_ASH_NOMINAL_M;
         ashCriticalBearingDeg = DEFAULT_ASH_CRITICAL_BEARING_DEG;
@@ -38,17 +51,58 @@ public class WeaponData {
         visionRangeM = DEFAULT_VISION_RANGE_M;
     }
 
-    /** Trail geographic points, oldest first; never null. */
-    public LatLon[] getTrailPoints() {
+    /** Display label; never null. */
+    public String getLabel() {
+        return label;
+    }
+
+    public void setLabel(String label) {
+        this.label = label == null ? "" : label;
+    }
+
+    /** Trail samples oldest first; never null. */
+    public WeaponTrailPoint[] getTrailPoints() {
         return trailPoints;
     }
 
-    public void setTrailPoints(LatLon[] trailPoints) {
-        if (trailPoints == null) {
-            this.trailPoints = new LatLon[0];
-        } else {
-            this.trailPoints = trailPoints;
+    public void setTrailPoints(WeaponTrailPoint[] trailPoints) {
+        this.trailPoints = copyTrail(trailPoints);
+    }
+
+    /** Weapon target-box geographic position; null when unset. */
+    public LatLon getTargetBoxPosition() {
+        return targetBoxPosition;
+    }
+
+    public void setTargetBoxPosition(LatLon targetBoxPosition) {
+        this.targetBoxPosition = targetBoxPosition == null ? null : targetBoxPosition.copy();
+    }
+
+    /** Horizontal/vertical arm colors for the target box. */
+    public WeaponTargetBoxState getTargetBoxState() {
+        return targetBoxState;
+    }
+
+    public void setTargetBoxState(WeaponTargetBoxState targetBoxState) {
+        this.targetBoxState = targetBoxState == null
+                ? WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN
+                : targetBoxState;
+    }
+
+    /** Positions only, oldest first; empty when no trail. */
+    public LatLon[] getTrailPositions() {
+        if (trailPoints == null || trailPoints.length == 0) {
+            return new LatLon[0];
         }
+        LatLon[] out = new LatLon[trailPoints.length];
+        for (int i = 0; i < trailPoints.length; i++) {
+            if (trailPoints[i] == null || trailPoints[i].getPosition() == null) {
+                out[i] = null;
+            } else {
+                out[i] = trailPoints[i].getPosition().copy();
+            }
+        }
+        return out;
     }
 
     /** ASH critical distance in metres. */
@@ -75,7 +129,8 @@ public class WeaponData {
     }
 
     public void setAshCriticalBearingDeg(double ashCriticalBearingDeg) {
-        this.ashCriticalBearingDeg = normalizeDeg(ashCriticalBearingDeg);
+        // Critical and nominal always share one bearing.
+        setAshBearingDeg(ashCriticalBearingDeg);
     }
 
     /** ASH nominal bearing in degrees true. */
@@ -84,7 +139,15 @@ public class WeaponData {
     }
 
     public void setAshNominalBearingDeg(double ashNominalBearingDeg) {
-        this.ashNominalBearingDeg = normalizeDeg(ashNominalBearingDeg);
+        // Critical and nominal always share one bearing.
+        setAshBearingDeg(ashNominalBearingDeg);
+    }
+
+    /** Sets both ASH critical and nominal bearings to the same relative value. */
+    public void setAshBearingDeg(double ashBearingDeg) {
+        double normalized = normalizeDeg(ashBearingDeg);
+        this.ashCriticalBearingDeg = normalized;
+        this.ashNominalBearingDeg = normalized;
     }
 
     /** ASH critical chord width in nautical miles. */
@@ -126,7 +189,10 @@ public class WeaponData {
     /** Deep copy of this weapon, including each trail point. */
     public WeaponData copy() {
         WeaponData other = new WeaponData();
+        other.label = label;
         other.trailPoints = copyTrail(trailPoints);
+        other.targetBoxPosition = targetBoxPosition == null ? null : targetBoxPosition.copy();
+        other.targetBoxState = targetBoxState;
         other.ashCriticalDistanceM = ashCriticalDistanceM;
         other.ashNominalDistanceM = ashNominalDistanceM;
         other.ashCriticalBearingDeg = ashCriticalBearingDeg;
@@ -146,13 +212,25 @@ public class WeaponData {
         return a;
     }
 
-    static LatLon[] copyTrail(LatLon[] src) {
+    static WeaponTrailPoint[] copyTrail(WeaponTrailPoint[] src) {
         if (src == null) {
-            return new LatLon[0];
+            return new WeaponTrailPoint[0];
         }
-        LatLon[] out = new LatLon[src.length];
+        WeaponTrailPoint[] out = new WeaponTrailPoint[src.length];
         for (int i = 0; i < src.length; i++) {
             out[i] = src[i] == null ? null : src[i].copy();
+        }
+        return out;
+    }
+
+    /** Wrap lat/lon positions as trail points with bearing 0. */
+    static WeaponTrailPoint[] fromPositions(LatLon[] positions) {
+        if (positions == null) {
+            return new WeaponTrailPoint[0];
+        }
+        WeaponTrailPoint[] out = new WeaponTrailPoint[positions.length];
+        for (int i = 0; i < positions.length; i++) {
+            out[i] = new WeaponTrailPoint(positions[i] == null ? null : positions[i].copy(), 0.0);
         }
         return out;
     }

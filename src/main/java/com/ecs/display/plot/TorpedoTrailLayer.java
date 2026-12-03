@@ -24,9 +24,40 @@ public class TorpedoTrailLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        if (scene == null) {
+            return;
+        }
+        LatLon centre = scene.getCentre();
+        if (centre == null) {
+            return;
+        }
+        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
-        paintTrail(local, tx, scene.getTrailPoints(), scene.getCentre());
+
+        EngagementData[] engagements = scene.getEngagements();
+        if (engagements != null) {
+            for (int i = 0; i < engagements.length; i++) {
+                EngagementData engagement = engagements[i];
+                if (engagement == null) {
+                    continue;
+                }
+                WeaponData[] weapons = engagement.getWeapons();
+                if (weapons == null) {
+                    continue;
+                }
+                for (int w = 0; w < weapons.length; w++) {
+                    WeaponData weapon = weapons[w];
+                    if (weapon == null) {
+                        continue;
+                    }
+                    LatLon[] trail = weapon.getTrailPositions();
+                    paintTrail(local, tx, trail, centre);
+                    paintWeaponLabel(local, tx, centre, weapon, trail);
+                }
+            }
+        } else {
+            paintTrail(local, tx, scene.getTrailPoints(), centre);
+        }
         local.dispose();
     }
 
@@ -46,6 +77,19 @@ public class TorpedoTrailLayer implements Layer {
             ScreenPoint b = Geom.toScreen(tx, samples[i]);
             g.drawLine(a.getX(), a.getY(), b.getX(), b.getY());
         }
+    }
+
+    private static void paintWeaponLabel(Graphics2D g, ViewTransform tx, LatLon centre,
+                                         WeaponData weapon, LatLon[] trail) {
+        if (weapon == null || trail == null || trail.length == 0) {
+            return;
+        }
+        LatLon tip = trail[trail.length - 1];
+        if (tip == null) {
+            return;
+        }
+        ScreenPoint p = Geom.latLonToScreen(tx, tip, centre);
+        SceneLabel.draw(g, p.getX(), p.getY(), weapon.getLabel(), TRAIL);
     }
 
     public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,

@@ -7,15 +7,22 @@ import java.util.List;
 
 import javax.swing.Timer;
 
+import com.ecs.display.plot.EngagementData;
 import com.ecs.display.plot.GraphicsSceneState;
 import com.ecs.display.plot.GraphicsView;
+import com.ecs.display.plot.OwnshipData;
+import com.ecs.display.plot.TargetData;
+import com.ecs.display.plot.WeaponData;
+import com.ecs.display.plot.WeaponTargetBoxState;
+import com.ecs.display.plot.WeaponTrailPoint;
 import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.wg.WgView;
 
 /**
  * Stand-in for the server while the graphics are checked.
- * Each tick moves own ship on a gentle course, moves the target on its own
- * course, and runs a torpedo from the ship toward that target.
+ * Each tick moves own ship on a gentle course, moves the engagement target
+ * on its own course, steers the weapon target box toward the target's
+ * predicted next position, and runs a torpedo from the ship toward that target.
  * The orange trail is the torpedo, not the ship's wake. The torpedo layers
  * are already on; this class only supplies the points they paint.
  * It does not store a record of its own.
@@ -23,13 +30,25 @@ import com.ecs.display.wg.WgView;
 public final class SceneSimulator {
 
     private static final int TICK_MS = 200;
-    private static final int TRAIL_LIMIT = 64;
     private static final double NM_PER_DEG = 60.0;
     /** Hours of motion squeezed into one tick, so the run is visible on the PPI. */
     private static final double HOURS_PER_TICK = 30.0 / 3600.0;
     private static final double TORPEDO_KNOTS = 40.0;
     private static final double TORPEDO_TURN_DEG = 6.0;
     private static final double HIT_NM = 0.6;
+    private static final double SAFETY_NM = 2.0;
+    private static final double R_RANGE_NM = 5.0;
+    /** Weapon box lags the engagement target so the chase is visible. */
+    private static final double WEAPON_BOX_KNOTS = 12.0;
+    private static final double WEAPON_BOX_TURN_DEG = 8.0;
+    private static final int BOX_STATE_CYCLE_TICKS = 40;
+
+    private static final WeaponTargetBoxState[] BOX_STATES = new WeaponTargetBoxState[] {
+        WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN,
+        WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_RED,
+        WeaponTargetBoxState.HORIZONTAL_RED_VERTICAL_GREEN,
+        WeaponTargetBoxState.HORIZONTAL_RED_VERTICAL_RED
+    };
 
     private final GraphicsView view;
     private final WgView wire;
@@ -46,6 +65,13 @@ public final class SceneSimulator {
     private double targetCourse = 110.0;
     private double targetSpeed = 16.0;
 
+    private double weaponBoxLat;
+    private double weaponBoxLon;
+    private double weaponBoxCourse;
+    private boolean weaponBoxSeeded;
+    private int weaponBoxStateIndex;
+    private int weaponBoxStateTicks;
+
     private double torpedoLat;
     private double torpedoLon;
     private double torpedoCourse;
@@ -61,6 +87,7 @@ public final class SceneSimulator {
         this.view = view;
         this.wire = wire;
         placeTarget(12.0, 6.0);
+        seedWeaponBox();
         timer = new Timer(TICK_MS, new ActionListener() {
             /** Advances the picture by one step. */
             public void actionPerformed(ActionEvent event) {
@@ -79,10 +106,11 @@ public final class SceneSimulator {
         timer.stop();
     }
 
-    /** One step of ship, target, torpedo, and depth. */
+    /** One step of ship, target, weapon box, torpedo, and depth. */
     private void tick() {
         steerShip();
         moveTarget();
+        moveWeaponBox();
         runTorpedo();
         publish();
         sampleDepth();
@@ -101,7 +129,7 @@ public final class SceneSimulator {
         shipLon = next.getLonDeg();
     }
 
-    /** The target keeps its own course. It is not locked to the ship's bow. */
+    /** The engagement target keeps its own course. */
     private void moveTarget() {
         targetCourse = wrap(targetCourse + 0.15);
         LatLon next = move(targetLat, targetLon, targetCourse, targetSpeed, HOURS_PER_TICK);
@@ -110,8 +138,32 @@ public final class SceneSimulator {
     }
 
     /**
-     * The torpedo leaves the ship, then turns toward the target.
-     * A new run starts after a hit, or after a short pause.
+     * Steer the weapon target box toward where the engagement target is about to be
+     * (one tick ahead on current course/speed), lagging slightly so the chase shows.
+     */
+    private void moveWeaponBox() {
+        if (!weaponBoxSeeded) {
+            seedWeaponBox();
+        }
+        LatLon predicted = move(targetLat, targetLon, targetCourse, targetSpeed, HOURS_PER_TICK);
+        double desired = bearing(weaponBoxLat, weaponBoxLon,
+                predicted.getLatDeg(), predicted.getLonDeg());
+        weaponBoxCourse = turnToward(weaponBoxCourse, desired, WEAPON_BOX_TURN_DEG);
+        LatLon next = move(weaponBoxLat, weaponBoxLon, weaponBoxCourse,
+                WEAPON_BOX_KNOTS, HOURS_PER_TICK);
+        weaponBoxLat = next.getLatDeg();
+        weaponBoxLon = next.getLonDeg();
+
+        weaponBoxStateTicks = weaponBoxStateTicks + 1;
+        if (weaponBoxStateTicks >= BOX_STATE_CYCLE_TICKS) {
+            weaponBoxStateTicks = 0;
+            weaponBoxStateIndex = (weaponBoxStateIndex + 1) % BOX_STATES.length;
+        }
+    }
+
+    /**
+     * The torpedo leaves the ship, steers, then advances strictly along its bearing.
+     * Each trail sample stores that same bearing so the vision cone matches motion.
      */
     private void runTorpedo() {
         if (!torpedoRunning) {
@@ -123,17 +175,17 @@ public final class SceneSimulator {
         }
         double desired = bearing(torpedoLat, torpedoLon, targetLat, targetLon);
         torpedoCourse = turnToward(torpedoCourse, desired, TORPEDO_TURN_DEG);
+        // New position is always in the direction of the current bearing.
         LatLon next = move(torpedoLat, torpedoLon, torpedoCourse, TORPEDO_KNOTS, HOURS_PER_TICK);
         torpedoLat = next.getLatDeg();
         torpedoLon = next.getLonDeg();
-        trail.add(new LatLon(torpedoLat, torpedoLon));
-        while (trail.size() > TRAIL_LIMIT) {
-            trail.remove(0);
-        }
+        // Keep every sample for this run so the trail grows from launch to tip
+        // (no sliding-window trim that made the path look like it was shortening).
+        trail.add(new WeaponTrailPoint(new LatLon(torpedoLat, torpedoLon), torpedoCourse));
         if (rangeNm(torpedoLat, torpedoLon, targetLat, targetLon) < HIT_NM) {
             torpedoRunning = false;
             holdTicks = 8;
-            trail.clear();
+            // Leave the completed trail on screen until the next launch clears it.
         }
     }
 
@@ -144,7 +196,7 @@ public final class SceneSimulator {
         torpedoCourse = bearing(shipLat, shipLon, targetLat, targetLon);
         torpedoRunning = true;
         trail.clear();
-        trail.add(new LatLon(torpedoLat, torpedoLon));
+        trail.add(new WeaponTrailPoint(new LatLon(torpedoLat, torpedoLon), torpedoCourse));
         depthX = 0.0;
         depth = 0.0;
         if (wire != null) {
@@ -162,8 +214,35 @@ public final class SceneSimulator {
         scene.setCentre(new LatLon(shipLat, shipLon));
         scene.setCourseDeg(shipCourse);
         scene.setSpeedKnots(shipKnots());
+        scene.setSafetyNm(SAFETY_NM);
         scene.setTargetData(new LatLon(targetLat, targetLon), targetCourse, targetSpeed);
-        scene.setTrailPoints(trailPoints());
+        scene.setWeaponTrailPoints(weaponTrailPoints());
+
+        OwnshipData ownship = scene.getOwnship();
+        ownship.setLabel("OS");
+        scene.setOwnship(ownship);
+
+        EngagementData[] engagements = scene.getEngagements();
+        if (engagements != null && engagements.length > 0 && engagements[0] != null) {
+            EngagementData engagement = engagements[0];
+            engagement.setLabel("E1");
+            engagement.setRRangeNm(R_RANGE_NM);
+
+            TargetData[] targets = engagement.getTargets();
+            if (targets != null && targets.length > 0 && targets[0] != null) {
+                targets[0].setLabel("T1");
+            }
+
+            WeaponData[] weapons = engagement.getWeapons();
+            if (weapons != null && weapons.length > 0 && weapons[0] != null) {
+                weapons[0].setLabel("W1");
+                weapons[0].setTrailPoints(weaponTrailPoints());
+                weapons[0].setTargetBoxPosition(new LatLon(weaponBoxLat, weaponBoxLon));
+                weapons[0].setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
+            }
+            scene.setEngagements(engagements);
+        }
+
         view.setScene(scene);
     }
 
@@ -197,13 +276,26 @@ public final class SceneSimulator {
         double cosLat = Math.cos(Math.toRadians(shipLat));
         targetLat = shipLat + north / NM_PER_DEG;
         targetLon = shipLon + east / (NM_PER_DEG * cosLat);
+        seedWeaponBox();
+    }
+
+    /** Place the weapon box near the engagement target with a small lag offset. */
+    private void seedWeaponBox() {
+        LatLon offset = move(targetLat, targetLon, wrap(targetCourse + 180.0), 2.0, 1.0);
+        weaponBoxLat = offset.getLatDeg();
+        weaponBoxLon = offset.getLonDeg();
+        weaponBoxCourse = targetCourse;
+        weaponBoxSeeded = true;
+        weaponBoxStateIndex = 0;
+        weaponBoxStateTicks = 0;
     }
 
     /** The torpedo track kept so far, oldest first. Empty until launch. */
-    private LatLon[] trailPoints() {
-        LatLon[] points = new LatLon[trail.size()];
+    private WeaponTrailPoint[] weaponTrailPoints() {
+        WeaponTrailPoint[] points = new WeaponTrailPoint[trail.size()];
         for (int i = 0; i < trail.size(); i++) {
-            points[i] = (LatLon) trail.get(i);
+            WeaponTrailPoint sample = (WeaponTrailPoint) trail.get(i);
+            points[i] = sample == null ? null : sample.copy();
         }
         return points;
     }

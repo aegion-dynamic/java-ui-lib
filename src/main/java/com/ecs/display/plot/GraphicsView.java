@@ -7,6 +7,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,6 +38,9 @@ public class GraphicsView extends JPanel {
     private GraphicsSceneState scene = new GraphicsSceneState();
     private LayerVisibility visibility = new LayerVisibility();
     private boolean dirty = true;
+    private boolean cursorOn = false;
+    private int cursorX;
+    private int cursorY;
 
     public GraphicsView() {
         setOpaque(true);
@@ -49,8 +53,12 @@ public class GraphicsView extends JPanel {
             new DialLayer(),
             new BaffleLayer(),
             new TorpedoTrailLayer(),
-            new TargetTraversalHeadLayer(),
+            new AshLinesLayer(),
+            new VisionConeLayer(),
+            new SafetyCircleLayer(),
+            new RRangeCircleLayer(),
             new TargetLayer(),
+            new WeaponTargetBoxLayer(),
             new ShipVectorLayer()
         };
 
@@ -71,7 +79,30 @@ public class GraphicsView extends JPanel {
                     markDirty();
                 }
             }
+
+            public void mouseExited(MouseEvent event) {
+                if (cursorOn) {
+                    cursorOn = false;
+                    markDirty();
+                }
+            }
         });
+        addMouseMotionListener(new MouseMotionAdapter() {
+            public void mouseMoved(MouseEvent event) {
+                trackCursor(event);
+            }
+
+            public void mouseDragged(MouseEvent event) {
+                trackCursor(event);
+            }
+        });
+    }
+
+    private void trackCursor(MouseEvent event) {
+        cursorX = event.getX();
+        cursorY = event.getY();
+        cursorOn = true;
+        markDirty();
     }
 
     /** Replace the scene snapshot and schedule a redraw. */
@@ -269,6 +300,9 @@ public class GraphicsView extends JPanel {
             layer.collectSelectables(picks, scene, width, height);
         }
         selectionRegistry.rebuild(picks);
+        if (cursorOn) {
+            CursorHud.paint(g, width, height, scene, cursorX, cursorY);
+        }
         g.dispose();
     }
 }

@@ -44,6 +44,7 @@ public class GraphicsSceneState {
 
     public GraphicsSceneState() {
         ownship = new OwnshipData();
+        ownship.setLabel("OS");
         rangeNm = DEFAULT_RANGE_NM;
         displayUnit = DistanceUnit.NM;
         gridStepDeg = 0.25;
@@ -63,37 +64,28 @@ public class GraphicsSceneState {
         return out;
     }
 
-    /**
-     * Sample trail sized for a wide span about (15°N, 70°E).
-     * Roughly 25–30 Nm of path with a clear Catmull-Rom bend.
-     */
-    private static LatLon[] defaultTrail() {
-        return new LatLon[] {
-            new LatLon(14.70, 69.70),
-            new LatLon(14.85, 69.80),
-            new LatLon(14.95, 69.95),
-            new LatLon(15.05, 70.10),
-            new LatLon(15.20, 70.25),
-            new LatLon(15.35, 70.30)
-        };
-    }
-
-    /** Demo target NE of centre, beyond the sample trail tip. */
+    /** Demo target NE of centre. */
     private static LatLon defaultTargetPosition() {
         return new LatLon(15.45, 70.40);
     }
 
     private static EngagementData defaultEngagement() {
         TargetData target = new TargetData();
+        target.setLabel("T1");
         target.setPosition(defaultTargetPosition());
         target.setCourseDeg(0.0);
         target.setSpeedKnots(0.0);
 
         WeaponData weapon = new WeaponData();
-        weapon.setTrailPoints(defaultTrail());
+        weapon.setLabel("W1");
+        // Empty trail until the simulator (or server) publishes live samples —
+        // avoids a second static "head" from the demo polyline.
+        // targetBoxPosition stays null until the simulator publishes.
+        weapon.setTrailPoints(new WeaponTrailPoint[0]);
 
         EngagementData engagement = new EngagementData();
         engagement.setId("1");
+        engagement.setLabel("E1");
         engagement.setTargets(new TargetData[] { target });
         engagement.setWeapons(new WeaponData[] { weapon });
         return engagement;
@@ -255,7 +247,27 @@ public class GraphicsSceneState {
     }
 
     /**
-     * First engagement's first weapon trail (legacy adapter).
+     * First engagement's first weapon trail with bearings.
+     * Empty or missing trail returns null.
+     */
+    public WeaponTrailPoint[] getWeaponTrailPoints() {
+        WeaponData weapon = firstWeapon();
+        if (weapon == null) {
+            return null;
+        }
+        WeaponTrailPoint[] trail = weapon.getTrailPoints();
+        if (trail == null || trail.length == 0) {
+            return null;
+        }
+        return WeaponData.copyTrail(trail);
+    }
+
+    public void setWeaponTrailPoints(WeaponTrailPoint[] trailPoints) {
+        ensureFirstWeapon().setTrailPoints(trailPoints);
+    }
+
+    /**
+     * First engagement's first weapon trail positions (legacy adapter).
      * Empty or missing trail returns null so existing layers skip paint.
      */
     public LatLon[] getTrailPoints() {
@@ -263,15 +275,15 @@ public class GraphicsSceneState {
         if (weapon == null) {
             return null;
         }
-        LatLon[] trail = weapon.getTrailPoints();
+        LatLon[] trail = weapon.getTrailPositions();
         if (trail == null || trail.length == 0) {
             return null;
         }
-        return WeaponData.copyTrail(trail);
+        return trail;
     }
 
     public void setTrailPoints(LatLon[] trailPoints) {
-        ensureFirstWeapon().setTrailPoints(WeaponData.copyTrail(trailPoints));
+        ensureFirstWeapon().setTrailPoints(WeaponData.fromPositions(trailPoints));
     }
 
     /**
