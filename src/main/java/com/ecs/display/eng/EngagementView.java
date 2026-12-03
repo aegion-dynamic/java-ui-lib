@@ -176,6 +176,9 @@ public class EngagementView extends JPanel {
         weaponForm.getOkButton().addActionListener(new ActionListener() {
             /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
+                if (!weaponForm.withinLimits()) {
+                    return;
+                }
                 WeaponConfig config = weaponForm.readForm();
                 weaponBackend.create(config);
                 parameters.applyWeapon(config);
@@ -204,6 +207,9 @@ public class EngagementView extends JPanel {
         modifyWeaponForm.getOkButton().addActionListener(new ActionListener() {
             /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
+                if (!modifyWeaponForm.withinLimits()) {
+                    return;
+                }
                 WeaponConfig config = modifyWeaponForm.readForm();
                 weaponBackend.update(config);
                 parameters.applyWeapon(config);

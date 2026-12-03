@@ -6,10 +6,15 @@ Two other files sit beside this one:
 
 * `Java UI - code guide.md` walks the footer and the window line by line.
 * `Create Engagement - how values reach the backend.md` walks the path from the form to `create()`.
+* `Start, models, and the PPI.md` is the current start class, the list and the map, and how the PPI is filled.
 
 This file is the reference for the pieces themselves.
 
-Nothing visual is downloaded. The widgets come with Java. Maven only compiles the program. The classes under `src/main/java/page/` are the ones this project wrote on top of those widgets.
+Nothing visual is downloaded. The widgets come with Java. Maven only compiles the program. The classes under `src/main/java/com/ecs/display/` are the ones this project wrote on top of those widgets.
+
+The window Java starts is `com.ecs.display.EcsView`. `pom.xml` sets `mainClass` to that class, and the source and target are Java 1.6. How the process starts, how a model is read out of a list or a map, and how the PPI takes its data are in `docs/Start, models, and the PPI.md`.
+
+The class list below still uses the older names `page.FunctionPage` and `page.form`. Those names are the previous layout. The running names are `com.ecs.display.EcsView`, `com.ecs.display.eng.EngagementView`, and `com.ecs.display.wg.WgView`.
 
 ---
 
@@ -23,7 +28,9 @@ Java itself
     java.util         the map that remembers parameter fields
 
 This project
-    page.FunctionPage                  the window
+    com.ecs.display.EcsView            the window Java starts
+    com.ecs.display.eng.EngagementView the Eng page
+    com.ecs.display.wg.WgView          the wire-guidance page
     page.FunctionKeyBar                the F1–F12 footer
     page.MotionReadout                 COG, SOG, and DSM, shared by Eng and WC
     page.EngagementParametersPanel     lower-right form when the window opens
@@ -354,7 +361,7 @@ If `setLookAndFeel` throws, the empty `catch` keeps the look that is already ins
 | `maven.compiler.source` and `target` | `1.6` | The source language and the class-file version are Java 6. |
 | `project.build.sourceEncoding` | `UTF-8` | Source files are read as UTF-8. The degree sign and the × are Unicode escapes anyway (`\u00B0`, `\u00D7`), so they survive even if an editor saves the file as another encoding. |
 | `maven-compiler-plugin` 3.8.1 | | Runs `javac` at source 1.6 and target 1.6. |
-| `maven-jar-plugin` 3.2.2 | | Writes the jar. `mainClass` is `page.FunctionPage`, so `java -jar` starts `FunctionPage.main`. |
+| `maven-jar-plugin` 3.2.2 | | Writes the jar. `mainClass` is `com.ecs.display.EcsView`, so `java -jar` starts `EcsView.main`. |
 
 There is no `<dependencies>` block. No third-party jar is added to the program.
 
@@ -757,7 +764,7 @@ User presses F5
 
 ## 9. How to use them
 
-**Show this sample.** The main class is `page.FunctionPage`. The window opens on the event thread from `main`.
+**Show this sample.** The main class is `com.ecs.display.EcsView`. The window opens on the event thread from `main`. `make run` or `java -jar target/java-ui-1.0.jar` starts that class. The source and target stay Java 1.6.
 
 **Put the form on a window you already have.**
 

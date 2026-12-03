@@ -1,8 +1,10 @@
 # Wire guidance
 
-Class: `WcPage`. This is the centre of the window while the green chip says WC. The header and the footer stay on the window. This page leaves them there. See `docs/Footer.md` for why that bar is built once.
+Class: `WgView`. This is the centre of the window while wire guidance is showing. The header and the footer stay on the window. This page leaves them there. See `docs/Footer.md` for why that bar is built once.
 
 COG/SOG is one `MotionReadout`. The window calls `placeReadout` to put that strip at the top of this page, and `takeReadout` to take the same strip back to Eng.
+
+The PPI is the same `GraphicsView` Eng uses. The window calls `placePlot` to put it in the left centre, where the note used to sit, and `takePlot` to put it back beside the Eng forms. The Depth Window stays under that plot.
 
 ---
 
@@ -12,7 +14,7 @@ The left side is a note and the Depth Window. The right side is a column of sect
 
 | Piece | What you see | How to replace it |
 |---|---|---|
-| Note | The purple card at the top left. | `setNote` |
+| PPI | The plot in the left centre. | `placePlot` / `takePlot` on the window. `setNote` still replaces that centre. |
 | Depth Window | The dark plot under the note. | `setDepthWindow` replaces the panel. Depth data still goes through the methods below. |
 | Gauges | The coloured meters. | `setGauges` |
 | Trajectory | The tube drop-down and the trajectory fields. `showTube` sets the tube, for example `"02"`. | `setTrajectory` |
@@ -25,7 +27,7 @@ The left side is a note and the Depth Window. The right side is a column of sect
 
 ## Depth Window
 
-The Depth Window is the dark plot titled **Depth Window**. The class that draws it is `DepthGraph`. `WcPage` builds one graph and keeps it. Send samples to the page. The page forwards them to that graph.
+The Depth Window is the dark plot titled **Depth Window**. The class that draws it is `DepthGraph`. `WgView` builds one graph and keeps it. Send samples to the page. The page forwards them to that graph.
 
 When WC opens you see the axes, the title, and four boxes along the bottom: X min, X max, Y min, Y max. They start at 0, 40, 0, and 10. Those boxes only change how much of the line is on screen. They do not change the samples.
 
@@ -41,7 +43,7 @@ The cross is drawn only while the pointer is over the plot and the curve passes 
 
 The axes are there as soon as the page opens. A line appears after you give at least two points. One point is stored and draws nothing, because a line needs a start and an end. The line connects the points in the order you gave them.
 
-Call these on the `WcPage` you are showing:
+Call these on the `WgView` you are showing:
 
 | Call | What you pass | What the plot does |
 |---|---|---|

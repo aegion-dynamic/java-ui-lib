@@ -10,6 +10,8 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -51,6 +53,24 @@ public class CreateWeaponConfigPanel extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final String[] SPEEDS = {"24", "30", "35", "40", "45", "50"};
+    private static final double SPEED_LOW = 24.0;
+    private static final double SPEED_HIGH = 50.0;
+    private static final double DEPTH_LOW = 0.0;
+    private static final double DEPTH_HIGH = 600.0;
+
+    private static final String HINT_NAME = "Hint: Weapon Config Name Cannot Be Empty";
+    private static final String HINT_INITIAL = "Hint: Set Initial Order Spd (kts)";
+    private static final String HINT_APPROACH_SPD = "Hint: Set Approach Spd (kts): 24-50";
+    private static final String HINT_APPROACH_DEPTH = "Hint: Set Approach Depth (m): 0-600";
+    private static final String HINT_SEARCH = "Hint: Set Search Speed (kts): 24-50";
+    private static final String HINT_UDL = "Hint: Set Upper Dopth Limit (m): 0-600";
+    private static final String HINT_LDL = "Hint: Set Lower Dopth Limit (m): 0-600";
+    private static final String HINT_LDL_ABOVE_UDL = "Hint: LDL must be greater than UDL.";
+    private static final String HINT_ASH = "Hint: Set Anti-Self-Homing State";
+    private static final String HINT_HEAD = "Hint: Set ACC Head Mode";
+    private static final String HINT_ATTACK = "Hint: Set Attack Mode";
+    private static final String HINT_GUIDANCE = "Hint: Set Guidance Mode";
+    private static final String HINT_HOMING = "Hint: Set Homing Mode";
 
     private final OptionGroup weapon;
     private final JTextField configName;
@@ -76,6 +96,8 @@ public class CreateWeaponConfigPanel extends JPanel {
     private final JTextArea comments;
     private final JButton cancelButton;
     private final JButton okButton;
+    private final JLabel hintText;
+    private final JPanel hintBox;
     private JScrollPane formScroll;
 
     public CreateWeaponConfigPanel() {
@@ -126,6 +148,15 @@ public class CreateWeaponConfigPanel extends JPanel {
         comments = Mono.area(4, 20);
         cancelButton = colored("Cancel", new Color(214, 64, 64));
         okButton = colored("OK", new Color(30, 150, 78));
+        hintText = new JLabel(" ");
+        hintText.setForeground(Color.WHITE);
+        hintText.setFont(new Font("Dialog", Font.PLAIN, 13));
+        hintText.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        hintBox = new JPanel(new BorderLayout());
+        hintBox.setBackground(new Color(28, 28, 30));
+        hintBox.setOpaque(true);
+        hintBox.add(hintText, BorderLayout.CENTER);
+        paintHint(false);
         try {
             build();
             reset();
@@ -148,6 +179,194 @@ public class CreateWeaponConfigPanel extends JPanel {
         formScroll = scroller(form());
         add(formScroll, BorderLayout.CENTER);
         add(buttonBar(), BorderLayout.SOUTH);
+        watchLimits();
+    }
+
+    /** The bottom line. Focusing a box shows its hint. The numbers in that hint are the limits. */
+    private void watchLimits() {
+        watch(configName, HINT_NAME);
+        watch(nameList, HINT_NAME);
+        watch(initialSpeed, HINT_INITIAL);
+        watch(orderedSpeed, HINT_APPROACH_SPD);
+        watch(orderedDepth, HINT_APPROACH_DEPTH);
+        watch(searchSpeed, HINT_SEARCH);
+        watch(udl, HINT_UDL);
+        watch(ldl, HINT_LDL);
+        watch(ash, HINT_ASH);
+        watch(acousticHeadMode, HINT_HEAD);
+        watch(attackMode, HINT_ATTACK);
+        watch(wakeGuidance, HINT_GUIDANCE);
+        watch(guidanceMode, HINT_GUIDANCE);
+        watch(homingMode, HINT_HOMING);
+        watch(enbDist, "");
+        watch(maxRd, "");
+        watch(attackSonarRange, "");
+        watch(comments, "");
+    }
+
+    /** Show this field's hint while it is focused. A broken limit turns the box red. */
+    private void watch(final JComponent control, final String message) {
+        FocusAdapter adapter = new FocusAdapter() {
+            /** Shows the hint for the field the user is on. */
+            public void focusGained(FocusEvent event) {
+                showFieldHint(control, message);
+            }
+
+            /** Leaves the red hint up when the value is outside the limit. */
+            public void focusLost(FocusEvent event) {
+                if (message.length() > 0 && !holds(control)) {
+                    showHint(messageFor(control, message), true);
+                }
+            }
+        };
+        control.addFocusListener(adapter);
+        if (control instanceof JComboBox) {
+            java.awt.Component editor = ((JComboBox) control).getEditor().getEditorComponent();
+            if (editor != null && editor != control) {
+                editor.addFocusListener(adapter);
+            }
+        }
+    }
+
+    /**
+     * True when every limited field is inside its hint.
+     * The first failure is written in the bottom box with a red border, and OK must stop.
+     */
+    public boolean withinLimits() {
+        JComponent[] order = new JComponent[] {
+            nameIsList ? nameList : configName,
+            initialSpeed,
+            orderedSpeed,
+            orderedDepth,
+            searchSpeed,
+            udl,
+            ldl,
+            ash,
+            acousticHeadMode,
+            attackMode,
+            wakeGuidance,
+            guidanceMode,
+            homingMode
+        };
+        for (int i = 0; i < order.length; i++) {
+            if (!holds(order[i])) {
+                showHint(messageFor(order[i], hintOf(order[i])), true);
+                return false;
+            }
+        }
+        showHint("", false);
+        return true;
+    }
+
+    /** The hint text for a field that already failed. */
+    private String messageFor(JComponent control, String message) {
+        if (control == ldl && inRange(ldl.getText(), DEPTH_LOW, DEPTH_HIGH) && !ldlAboveUdl()) {
+            return HINT_LDL_ABOVE_UDL;
+        }
+        return message;
+    }
+
+    /** True when this field is inside the limit written on its hint. */
+    private boolean holds(JComponent control) {
+        if (control == configName || control == nameList) {
+            return getConfigName().trim().length() > 0;
+        }
+        if (control == initialSpeed) {
+            return chosen(initialSpeed) != null;
+        }
+        if (control == orderedSpeed || control == searchSpeed) {
+            return inRange(((JTextField) control).getText(), SPEED_LOW, SPEED_HIGH);
+        }
+        if (control == orderedDepth || control == udl) {
+            return inRange(((JTextField) control).getText(), DEPTH_LOW, DEPTH_HIGH);
+        }
+        if (control == ldl) {
+            return inRange(ldl.getText(), DEPTH_LOW, DEPTH_HIGH) && ldlAboveUdl();
+        }
+        if (control instanceof JComboBox) {
+            return chosen((JComboBox) control) != null;
+        }
+        return true;
+    }
+
+    /** Lower depth has to sit under upper depth. Both numbers have to be present. */
+    private boolean ldlAboveUdl() {
+        Double lower = decimal(ldl.getText());
+        Double upper = decimal(udl.getText());
+        if (lower == null || upper == null) {
+            return false;
+        }
+        return lower.doubleValue() > upper.doubleValue();
+    }
+
+    /** True when the text is a number inside the closed range. */
+    private static boolean inRange(String text, double low, double high) {
+        Double value = decimal(text);
+        if (value == null) {
+            return false;
+        }
+        double number = value.doubleValue();
+        return number >= low && number <= high;
+    }
+
+    /** The hint string stored for this control. */
+    private String hintOf(JComponent control) {
+        if (control == configName || control == nameList) {
+            return HINT_NAME;
+        }
+        if (control == initialSpeed) {
+            return HINT_INITIAL;
+        }
+        if (control == orderedSpeed) {
+            return HINT_APPROACH_SPD;
+        }
+        if (control == orderedDepth) {
+            return HINT_APPROACH_DEPTH;
+        }
+        if (control == searchSpeed) {
+            return HINT_SEARCH;
+        }
+        if (control == udl) {
+            return HINT_UDL;
+        }
+        if (control == ldl) {
+            return HINT_LDL;
+        }
+        if (control == ash) {
+            return HINT_ASH;
+        }
+        if (control == acousticHeadMode) {
+            return HINT_HEAD;
+        }
+        if (control == attackMode) {
+            return HINT_ATTACK;
+        }
+        if (control == wakeGuidance || control == guidanceMode) {
+            return HINT_GUIDANCE;
+        }
+        if (control == homingMode) {
+            return HINT_HOMING;
+        }
+        return "";
+    }
+
+    /** Writes the hint. A failed limit uses a red border. */
+    private void showFieldHint(JComponent control, String message) {
+        showHint(messageFor(control, message), message.length() > 0 && !holds(control));
+    }
+
+    /** The line under Cancel and OK. */
+    private void showHint(String message, boolean failed) {
+        hintText.setText(message == null || message.length() == 0 ? " " : message);
+        paintHint(failed);
+    }
+
+    /** Grey border for a hint, red when the value is outside the limit. */
+    private void paintHint(boolean failed) {
+        Color line = failed ? new Color(214, 64, 64) : new Color(180, 180, 180);
+        hintBox.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createEmptyBorder(0, 8, 8, 8),
+            BorderFactory.createLineBorder(line)));
     }
 
     /** Lays out the weapon, parameter, and comment controls. */
@@ -390,14 +609,22 @@ public class CreateWeaponConfigPanel extends JPanel {
         return bar;
     }
 
-    /** Cancel on the left of OK. */
+    /** Cancel and OK, then the hint line under them. */
     private JPanel buttonBar() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
         Mono.paint(bar);
         bar.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Mono.RULE));
         bar.add(cancelButton);
         bar.add(okButton);
-        return bar;
+
+        JPanel south = new JPanel();
+        south.setLayout(new javax.swing.BoxLayout(south, javax.swing.BoxLayout.Y_AXIS));
+        Mono.paint(south);
+        bar.setAlignmentX(0f);
+        hintBox.setAlignmentX(0f);
+        south.add(bar);
+        south.add(hintBox);
+        return south;
     }
 
     /** Moves the form back to the title. */

@@ -6,7 +6,7 @@ This screen does not use `PropertyChangeListener` or `PropertyChangeEvent`. Noth
 
 | Way | What the adapter sends | Who reads the value |
 |---|---|---|
-| Command string | An `ActionEvent` built by hand. The command is the data. | `FunctionPage`, from `getActionCommand()` |
+| Command string | An `ActionEvent` built by hand. The command is the data. | `EcsView` and `EngagementView`, from `getActionCommand()` |
 | Read the form | Nothing about the new value. The event only says the control was used. | The same listener, by calling `readForm`, `getSelectedName`, or `getWeaponState` |
 
 An adapter is not the object that stores the value. The field, the radio, or the drop-down still holds it. The adapter is the small class that runs when Swing reports the change.
@@ -25,7 +25,7 @@ A listener interface lists every method Swing might call. `MouseListener` has fi
 
 `ActionListener` has one method, `actionPerformed`, so it has no adapter class. A radio, a drop-down, an OK button, and a depth-graph axis field use `ActionListener` directly.
 
-The adapter is written inline, at the `addMouseListener` or `addFocusListener` call. It has no name of its own. It can read fields of the class that created it. A local variable it reads must be `final`. That is a Java 6 rule. `WcPage.section` marks `block` final for that reason.
+The adapter is written inline, at the `addMouseListener` or `addFocusListener` call. It has no name of its own. It can read fields of the class that created it. A local variable it reads must be `final`. That is a Java 6 rule. `WgView.section` marks `block` final for that reason.
 
 ```text
 addMouseListener(new MouseAdapter() {
@@ -143,10 +143,10 @@ Some adapters never call the window. The new value stays on the component, and a
 | `HintField` focus | Clears the grey hint on `focusGained`. Puts the hint back on `focusLost` when the field is empty. | `getValue()` returns `""` while the hint is showing, and the typed text otherwise. |
 | `HintArea` focus | The same, for the comments box. | `getValue()` |
 | `SectionPanel` mouse | `mouseClicked` calls `setOpen`. | `isOpen()`, and the body is visible or hidden. |
-| `WcPage` section mouse | `mousePressed` flips `setVisible` on the block under the title. | The block's visibility. The same adapter is added to the title and to every child of the title, so a click on the label still toggles. |
+| `WgView` section mouse | `mousePressed` flips `setVisible` on the block under the title. | The block's visibility. The same adapter is added to the title and to every child of the title, so a click on the label still toggles. |
 | Depth graph focus and action | `focusLost` and Enter call `applyRanges`. | The axis fields are read into `xMin`, `xMax`, `yMin`, `yMax`, then the plot repaints. |
 | Depth graph mouse motion | `mouseMoved` and `mouseDragged` call `track(event)`. | `getX()` and `getY()` become the cross. `mouseExited` turns the cross off. |
 
 `HintField` is the plain case. The adapter changes the field's own text and colour. No `ActionEvent` is built. `readForm` later calls `getValue()`, and that method is what drops the hint so the hint is not saved as a weapon value.
 
-The depth graph is the one adapter that uses the event as data. `track` takes the `MouseEvent` and reads the pointer position. It does not send that position to `FunctionPage`.
+The depth graph is the one adapter that uses the event as data. `track` takes the `MouseEvent` and reads the pointer position. It does not send that position to `EcsView`.

@@ -47,7 +47,7 @@ header click
 
 A child handles its own data. The parent does not fill forms and does not read them. When Eng is showing, only `EngagementView` talks to the engagement and weapon collections. When WG is showing, only `WgView` talks to the torpedo collection.
 
-The panels stay what they are. `EngagementParametersPanel`, the weapon panels, `GraphicsView`, and `WcPage` are the controls. The view is the code that connects those controls to a collection.
+The panels stay what they are. `EngagementParametersPanel`, the weapon panels, `GraphicsView`, and `WgView` are the controls. The view is the code that connects those controls to a collection. The same `GraphicsView` is the PPI on Eng. While WG is showing, the parent moves that one plot into the left centre of `WgView`, above the Depth Window.
 
 ---
 
@@ -141,4 +141,4 @@ It is started by the parent. It is not a collection and it is not a model. Each 
 
 Stop the simulator when the server is the thing writing the scene. Two writers on `setScene` will fight.
 
-The class is `page.graphics.SceneSimulator`. `start` begins the timer. `stop` ends it.
+The class is `com.ecs.display.SceneSimulator`. `start` begins the timer. `stop` ends it. `EcsView.main` is the class Java starts. See `docs/Start, models, and the PPI.md`.

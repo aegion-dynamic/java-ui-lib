@@ -1,6 +1,6 @@
 # Wire guidance forms
 
-This page is the WC view. The class is `WcPage`. Two forms on it hold values you can load and read:
+This page is the wire-guidance view. The class is `WgView`. Two forms on it hold values you can load and read:
 
 * **Torpedo Trajectory.** One copy of the boxes for each tube. There are eight tubes, `01` through `08`.
 * **Torpedo Parameters.** One table for the whole page. It is not split by tube.
