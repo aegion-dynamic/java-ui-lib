@@ -19,17 +19,38 @@ public class GraphicsSceneState {
     private static final double DEFAULT_RANGE_NM = 60.0;
     private static final double ZOOM_STEP = 0.1;
 
-    /** Half-angle of each baffle wedge from dead astern (degrees). */
+    /**
+     * Producer default: half-angle of each baffle wedge from dead astern (degrees).
+     * Layers must read {@link #getBaffleDeltaDeg()} from the snapshot, not this constant.
+     *
+     * @deprecated producer seed only; prefer instance {@link #baffleDeltaDeg}
+     */
     public static final double BAFFLE_DELTA_DEG = 30.0;
 
-    /** Default dial inner / outer radii in nautical miles. */
+    /**
+     * Producer default dial inner radius in nautical miles.
+     * Layers must read {@link #getDialInnerNm()} from the snapshot.
+     *
+     * @deprecated producer seed only
+     */
     public static final double DIAL_INNER_NM = 36.0;
+    /**
+     * Producer default dial outer radius in nautical miles.
+     * Layers must read {@link #getDialOuterNm()} from the snapshot.
+     *
+     * @deprecated producer seed only
+     */
     public static final double DIAL_OUTER_NM = 45.0;
 
     /** @deprecated use {@link #DIAL_INNER_NM} */
     public static final double DIAL_RANGE_NM = DIAL_INNER_NM;
 
-    /** Default range-ring radii in nautical miles. */
+    /**
+     * Producer default range-ring radii in nautical miles.
+     * Layers must read {@link #getRangeRingsNm()} from the snapshot.
+     *
+     * @deprecated producer seed only
+     */
     public static final double[] RANGE_RING_NM = new double[] {9, 18, 27};
 
     private OwnshipData ownship;
@@ -39,6 +60,8 @@ public class GraphicsSceneState {
     private double[] rangeRingsNm;
     private double dialInnerNm;
     private double dialOuterNm;
+    /** Half-angle of each baffle wedge from dead astern (degrees). */
+    private double baffleDeltaDeg;
     private EngagementData[] engagements;
     private String[] visibleEngagementIds;
 
@@ -51,6 +74,7 @@ public class GraphicsSceneState {
         rangeRingsNm = copyRings(RANGE_RING_NM);
         dialInnerNm = DIAL_INNER_NM;
         dialOuterNm = DIAL_OUTER_NM;
+        baffleDeltaDeg = BAFFLE_DELTA_DEG;
         engagements = new EngagementData[] { defaultEngagement() };
         visibleEngagementIds = new String[] { "1" };
     }
@@ -100,6 +124,7 @@ public class GraphicsSceneState {
         other.rangeRingsNm = copyRings(rangeRingsNm);
         other.dialInnerNm = dialInnerNm;
         other.dialOuterNm = dialOuterNm;
+        other.baffleDeltaDeg = baffleDeltaDeg;
         other.engagements = copyEngagements(engagements);
         other.visibleEngagementIds = copyIds(visibleEngagementIds);
         return other;
@@ -213,6 +238,15 @@ public class GraphicsSceneState {
 
     public void setDialOuterNm(double dialOuterNm) {
         this.dialOuterNm = dialOuterNm <= 0 ? DIAL_OUTER_NM : dialOuterNm;
+    }
+
+    /** Half-angle of each baffle wedge from dead astern, in degrees. */
+    public double getBaffleDeltaDeg() {
+        return baffleDeltaDeg;
+    }
+
+    public void setBaffleDeltaDeg(double baffleDeltaDeg) {
+        this.baffleDeltaDeg = baffleDeltaDeg <= 0 ? BAFFLE_DELTA_DEG : baffleDeltaDeg;
     }
 
     /** @deprecated use {@link #getDialOuterNm()} */

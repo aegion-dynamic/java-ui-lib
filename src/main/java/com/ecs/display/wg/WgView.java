@@ -285,7 +285,10 @@ public class WgView extends JPanel {
         depthGraph.setBulk(x, y);
     }
 
-    /** Append one Depth Window sample. The mouse still owns the cross. */
+    /**
+     * Append one Depth Window sample. {@code x} is a sim time index;
+     * {@code y} is depth in metres. The mouse still owns the cross.
+     */
     public void addDepthPoint(double x, double y) {
         depthGraph.addPoint(x, y);
     }

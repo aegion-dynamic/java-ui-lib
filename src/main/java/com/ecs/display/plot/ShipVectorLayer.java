@@ -25,11 +25,17 @@ public class ShipVectorLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("ShipVectorLayer", "scene");
+            return;
+        }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(), scene.getRangeNm());
         OwnshipData ownship = scene.getOwnship();
-        if (ownship != null) {
+        if (ownship == null) {
+            PlotErrors.requiredNull("ShipVectorLayer", "ownship");
+        } else {
             SceneLabel.draw(local, tx.centreX(), tx.centreY(), ownship.getLabel(), SHIP);
         }
         local.dispose();
@@ -41,6 +47,7 @@ public class ShipVectorLayer implements Layer {
     public static void paintShip(Graphics2D g, ViewTransform tx, double courseDeg,
             double speedKnots, double rangeNm) {
         if (tx == null) {
+            PlotErrors.requiredNull("ShipVectorLayer.paintShip", "tx");
             return;
         }
 

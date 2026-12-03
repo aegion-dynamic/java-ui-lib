@@ -20,8 +20,8 @@ public class WeaponData {
     public static final double DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
     public static final double DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
     public static final double DEFAULT_VISION_ANGLE_DEG = 55.0;
-    /** Vision range default; PPI draws this value as nautical miles. */
-    public static final double DEFAULT_VISION_RANGE_M = 10.0;
+    /** Vision range default in nautical miles (producer seed only). */
+    public static final double DEFAULT_VISION_RANGE_NM = 10.0;
 
     private String label;
     private WeaponTrailPoint[] trailPoints;
@@ -34,7 +34,7 @@ public class WeaponData {
     private double ashCriticalChordWidthNm;
     private double ashNominalChordWidthNm;
     private double visionAngleDeg;
-    private double visionRangeM;
+    private double visionRangeNm;
 
     public WeaponData() {
         label = "";
@@ -48,7 +48,7 @@ public class WeaponData {
         ashCriticalChordWidthNm = DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM;
         ashNominalChordWidthNm = DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM;
         visionAngleDeg = DEFAULT_VISION_ANGLE_DEG;
-        visionRangeM = DEFAULT_VISION_RANGE_M;
+        visionRangeNm = DEFAULT_VISION_RANGE_NM;
     }
 
     /** Display label; never null. */
@@ -177,13 +177,13 @@ public class WeaponData {
         this.visionAngleDeg = normalizeDeg(visionAngleDeg);
     }
 
-    /** Vision range in metres. */
-    public double getVisionRangeM() {
-        return visionRangeM;
+    /** Vision range in nautical miles (fixed PPI cone radius). */
+    public double getVisionRangeNm() {
+        return visionRangeNm;
     }
 
-    public void setVisionRangeM(double visionRangeM) {
-        this.visionRangeM = visionRangeM < 0 ? 0 : visionRangeM;
+    public void setVisionRangeNm(double visionRangeNm) {
+        this.visionRangeNm = visionRangeNm < 0 ? 0 : visionRangeNm;
     }
 
     /** Deep copy of this weapon, including each trail point. */
@@ -200,7 +200,7 @@ public class WeaponData {
         other.ashCriticalChordWidthNm = ashCriticalChordWidthNm;
         other.ashNominalChordWidthNm = ashNominalChordWidthNm;
         other.visionAngleDeg = visionAngleDeg;
-        other.visionRangeM = visionRangeM;
+        other.visionRangeNm = visionRangeNm;
         return other;
     }
 

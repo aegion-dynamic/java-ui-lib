@@ -65,7 +65,10 @@ public class AshLinesLayer implements Layer {
         double absoluteBearing = wrapDeg(weaponBearingDeg + weapon.getAshNominalBearingDeg());
         double chordWidthNm = weapon.getAshNominalChordWidthNm();
         if (chordWidthNm <= 0) {
-            chordWidthNm = WeaponData.DEFAULT_ASH_CHORD_WIDTH_NM;
+            PlotErrors.invalid("AshLinesLayer",
+                    "invalid ash chord widthNm=" + chordWidthNm
+                            + " weapon=" + weapon.getLabel());
+            return;
         }
         double nominalNm = Geom.metresToNm(weapon.getAshNominalDistanceM());
         double criticalNm = Geom.metresToNm(weapon.getAshCriticalDistanceM());

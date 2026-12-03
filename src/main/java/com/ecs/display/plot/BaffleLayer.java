@@ -24,10 +24,15 @@ public class BaffleLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        double deltaDeg = scene.getBaffleDeltaDeg();
+        if (deltaDeg <= 0) {
+            PlotErrors.invalid("BaffleLayer", "invalid baffleDeltaDeg=" + deltaDeg);
+            return;
+        }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         double radiusNm = scene.getRangeNm() * 0.85;
         Graphics2D local = (Graphics2D) g.create();
-        paintBaffle(local, tx, scene.getCourseDeg(), GraphicsSceneState.BAFFLE_DELTA_DEG, radiusNm);
+        paintBaffle(local, tx, scene.getCourseDeg(), deltaDeg, radiusNm);
         local.dispose();
     }
 
@@ -37,7 +42,11 @@ public class BaffleLayer implements Layer {
      */
     public static void paintBaffle(Graphics2D g, ViewTransform tx, double courseDeg,
             double deltaDeg, double radiusNm) {
-        if (tx == null || radiusNm <= 0) {
+        if (tx == null) {
+            return;
+        }
+        if (radiusNm <= 0) {
+            PlotErrors.invalid("BaffleLayer.paintBaffle", "invalid radiusNm=" + radiusNm);
             return;
         }
         double stern = courseDeg + 180.0;

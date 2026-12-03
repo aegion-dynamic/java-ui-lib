@@ -24,6 +24,7 @@ public class SafetyCircleLayer implements Layer {
         }
         double radiusNm = scene.getSafetyNm();
         if (radiusNm <= 0) {
+            PlotErrors.invalid("SafetyCircleLayer", "invalid safetyNm=" + radiusNm);
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -33,7 +34,11 @@ public class SafetyCircleLayer implements Layer {
     }
 
     public static void paintSafety(Graphics2D g, ViewTransform tx, double radiusNm) {
-        if (g == null || tx == null || radiusNm <= 0) {
+        if (g == null || tx == null) {
+            return;
+        }
+        if (radiusNm <= 0) {
+            PlotErrors.invalid("SafetyCircleLayer.paintSafety", "invalid radiusNm=" + radiusNm);
             return;
         }
         int r = (int) Math.round(radiusNm * tx.getPixelsPerNm());

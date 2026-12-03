@@ -29,11 +29,17 @@ public class TargetLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         if (scene == null) {
+            PlotErrors.requiredNull("TargetLayer", "scene");
             return;
         }
         LatLon centre = scene.getCentre();
         EngagementData[] engagements = scene.getEngagements();
-        if (centre == null || engagements == null) {
+        if (centre == null) {
+            PlotErrors.requiredNull("TargetLayer", "centre");
+            return;
+        }
+        if (engagements == null) {
+            PlotErrors.requiredNull("TargetLayer", "engagements");
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
@@ -41,16 +47,26 @@ public class TargetLayer implements Layer {
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
             if (engagement == null) {
+                PlotErrors.requiredNull("TargetLayer", "engagements[" + i + "]");
                 continue;
             }
             TargetData[] targets = engagement.getTargets();
             if (targets == null) {
+                PlotErrors.requiredNull("TargetLayer",
+                        "targets for engagement=" + engagement.getId());
                 continue;
             }
             boolean engagementLabelDrawn = false;
             for (int t = 0; t < targets.length; t++) {
                 TargetData target = targets[t];
-                if (target == null || target.getPosition() == null) {
+                if (target == null) {
+                    PlotErrors.requiredNull("TargetLayer",
+                            "targets[" + t + "] engagement=" + engagement.getId());
+                    continue;
+                }
+                if (target.getPosition() == null) {
+                    PlotErrors.requiredNull("TargetLayer",
+                            "target position engagement=" + engagement.getId());
                     continue;
                 }
                 ScreenPoint p = paintTarget(local, tx, centre, target);
@@ -74,8 +90,24 @@ public class TargetLayer implements Layer {
      */
     public static ScreenPoint paintTarget(Graphics2D g, ViewTransform tx, LatLon centre,
                                           TargetData target) {
-        if (g == null || tx == null || centre == null || target == null
-                || target.getPosition() == null) {
+        if (g == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "g");
+            return null;
+        }
+        if (tx == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "tx");
+            return null;
+        }
+        if (centre == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "centre");
+            return null;
+        }
+        if (target == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "target");
+            return null;
+        }
+        if (target.getPosition() == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "target.position");
             return null;
         }
         Cartesian origin = GeoMath.toCartesian(target.getPosition(), centre);

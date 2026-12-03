@@ -42,6 +42,10 @@ public final class SceneSimulator {
     private static final double WEAPON_BOX_KNOTS = 12.0;
     private static final double WEAPON_BOX_TURN_DEG = 8.0;
     private static final int BOX_STATE_CYCLE_TICKS = 40;
+    /** Ordered dive depth for the wire depth graph, in metres. */
+    private static final double ORDERED_DEPTH_M = 80.0;
+    /** Depth-graph X advance per tick (sim time index units). */
+    private static final double DEPTH_TIME_STEP = 0.4;
 
     private static final WeaponTargetBoxState[] BOX_STATES = new WeaponTargetBoxState[] {
         WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN,
@@ -55,31 +59,47 @@ public final class SceneSimulator {
     private final Timer timer;
     private final List trail = new ArrayList();
 
-    private double shipLat = 15.0;
-    private double shipLon = 70.0;
-    private double shipCourse = 30.0;
-    private double shipSteer = 0.35;
+    /** Ownship latitude in degrees. */
+    private double shipLatDeg = 15.0;
+    /** Ownship longitude in degrees. */
+    private double shipLonDeg = 70.0;
+    /** Ownship course in degrees true. */
+    private double shipCourseDeg = 30.0;
+    /** Course steer delta per tick, in degrees. */
+    private double shipSteerDeg = 0.35;
 
-    private double targetLat;
-    private double targetLon;
-    private double targetCourse = 110.0;
-    private double targetSpeed = 16.0;
+    /** Engagement target latitude in degrees. */
+    private double targetLatDeg;
+    /** Engagement target longitude in degrees. */
+    private double targetLonDeg;
+    /** Engagement target course in degrees true. */
+    private double targetCourseDeg = 110.0;
+    /** Engagement target speed in knots. */
+    private double targetSpeedKnots = 16.0;
 
-    private double weaponBoxLat;
-    private double weaponBoxLon;
-    private double weaponBoxCourse;
+    /** Weapon target-box latitude in degrees. */
+    private double weaponBoxLatDeg;
+    /** Weapon target-box longitude in degrees. */
+    private double weaponBoxLonDeg;
+    /** Weapon target-box course in degrees true. */
+    private double weaponBoxCourseDeg;
     private boolean weaponBoxSeeded;
     private int weaponBoxStateIndex;
     private int weaponBoxStateTicks;
 
-    private double torpedoLat;
-    private double torpedoLon;
-    private double torpedoCourse;
+    /** Torpedo latitude in degrees. */
+    private double torpedoLatDeg;
+    /** Torpedo longitude in degrees. */
+    private double torpedoLonDeg;
+    /** Torpedo course in degrees true. */
+    private double torpedoCourseDeg;
     private boolean torpedoRunning;
     private int holdTicks = 6;
 
-    private double depthX;
-    private double depth;
+    /** Depth-graph X: sim time index (not wall-clock seconds). */
+    private double depthTimeIndex;
+    /** Depth-graph Y: depth in metres. */
+    private double depthM;
     private boolean depthCleared;
     private int legTicks;
 
@@ -121,20 +141,20 @@ public final class SceneSimulator {
         legTicks = legTicks + 1;
         if (legTicks >= 50) {
             legTicks = 0;
-            shipSteer = -shipSteer;
+            shipSteerDeg = -shipSteerDeg;
         }
-        shipCourse = wrap(shipCourse + shipSteer);
-        LatLon next = move(shipLat, shipLon, shipCourse, shipKnots(), HOURS_PER_TICK);
-        shipLat = next.getLatDeg();
-        shipLon = next.getLonDeg();
+        shipCourseDeg = wrap(shipCourseDeg + shipSteerDeg);
+        LatLon next = move(shipLatDeg, shipLonDeg, shipCourseDeg, shipKnots(), HOURS_PER_TICK);
+        shipLatDeg = next.getLatDeg();
+        shipLonDeg = next.getLonDeg();
     }
 
     /** The engagement target keeps its own course. */
     private void moveTarget() {
-        targetCourse = wrap(targetCourse + 0.15);
-        LatLon next = move(targetLat, targetLon, targetCourse, targetSpeed, HOURS_PER_TICK);
-        targetLat = next.getLatDeg();
-        targetLon = next.getLonDeg();
+        targetCourseDeg = wrap(targetCourseDeg + 0.15);
+        LatLon next = move(targetLatDeg, targetLonDeg, targetCourseDeg, targetSpeedKnots, HOURS_PER_TICK);
+        targetLatDeg = next.getLatDeg();
+        targetLonDeg = next.getLonDeg();
     }
 
     /**
@@ -145,14 +165,14 @@ public final class SceneSimulator {
         if (!weaponBoxSeeded) {
             seedWeaponBox();
         }
-        LatLon predicted = move(targetLat, targetLon, targetCourse, targetSpeed, HOURS_PER_TICK);
-        double desired = bearing(weaponBoxLat, weaponBoxLon,
+        LatLon predicted = move(targetLatDeg, targetLonDeg, targetCourseDeg, targetSpeedKnots, HOURS_PER_TICK);
+        double desired = bearing(weaponBoxLatDeg, weaponBoxLonDeg,
                 predicted.getLatDeg(), predicted.getLonDeg());
-        weaponBoxCourse = turnToward(weaponBoxCourse, desired, WEAPON_BOX_TURN_DEG);
-        LatLon next = move(weaponBoxLat, weaponBoxLon, weaponBoxCourse,
+        weaponBoxCourseDeg = turnToward(weaponBoxCourseDeg, desired, WEAPON_BOX_TURN_DEG);
+        LatLon next = move(weaponBoxLatDeg, weaponBoxLonDeg, weaponBoxCourseDeg,
                 WEAPON_BOX_KNOTS, HOURS_PER_TICK);
-        weaponBoxLat = next.getLatDeg();
-        weaponBoxLon = next.getLonDeg();
+        weaponBoxLatDeg = next.getLatDeg();
+        weaponBoxLonDeg = next.getLonDeg();
 
         weaponBoxStateTicks = weaponBoxStateTicks + 1;
         if (weaponBoxStateTicks >= BOX_STATE_CYCLE_TICKS) {
@@ -173,16 +193,16 @@ public final class SceneSimulator {
             }
             launch();
         }
-        double desired = bearing(torpedoLat, torpedoLon, targetLat, targetLon);
-        torpedoCourse = turnToward(torpedoCourse, desired, TORPEDO_TURN_DEG);
+        double desired = bearing(torpedoLatDeg, torpedoLonDeg, targetLatDeg, targetLonDeg);
+        torpedoCourseDeg = turnToward(torpedoCourseDeg, desired, TORPEDO_TURN_DEG);
         // New position is always in the direction of the current bearing.
-        LatLon next = move(torpedoLat, torpedoLon, torpedoCourse, TORPEDO_KNOTS, HOURS_PER_TICK);
-        torpedoLat = next.getLatDeg();
-        torpedoLon = next.getLonDeg();
+        LatLon next = move(torpedoLatDeg, torpedoLonDeg, torpedoCourseDeg, TORPEDO_KNOTS, HOURS_PER_TICK);
+        torpedoLatDeg = next.getLatDeg();
+        torpedoLonDeg = next.getLonDeg();
         // Keep every sample for this run so the trail grows from launch to tip
         // (no sliding-window trim that made the path look like it was shortening).
-        trail.add(new WeaponTrailPoint(new LatLon(torpedoLat, torpedoLon), torpedoCourse));
-        if (rangeNm(torpedoLat, torpedoLon, targetLat, targetLon) < HIT_NM) {
+        trail.add(new WeaponTrailPoint(new LatLon(torpedoLatDeg, torpedoLonDeg), torpedoCourseDeg));
+        if (rangeNm(torpedoLatDeg, torpedoLonDeg, targetLatDeg, targetLonDeg) < HIT_NM) {
             torpedoRunning = false;
             holdTicks = 8;
             // Leave the completed trail on screen until the next launch clears it.
@@ -191,14 +211,14 @@ public final class SceneSimulator {
 
     /** Drop a torpedo at the ship, aimed at the target. */
     private void launch() {
-        torpedoLat = shipLat;
-        torpedoLon = shipLon;
-        torpedoCourse = bearing(shipLat, shipLon, targetLat, targetLon);
+        torpedoLatDeg = shipLatDeg;
+        torpedoLonDeg = shipLonDeg;
+        torpedoCourseDeg = bearing(shipLatDeg, shipLonDeg, targetLatDeg, targetLonDeg);
         torpedoRunning = true;
         trail.clear();
-        trail.add(new WeaponTrailPoint(new LatLon(torpedoLat, torpedoLon), torpedoCourse));
-        depthX = 0.0;
-        depth = 0.0;
+        trail.add(new WeaponTrailPoint(new LatLon(torpedoLatDeg, torpedoLonDeg), torpedoCourseDeg));
+        depthTimeIndex = 0.0;
+        depthM = 0.0;
         if (wire != null) {
             wire.clearDepth();
             depthCleared = true;
@@ -206,47 +226,70 @@ public final class SceneSimulator {
     }
 
     /**
-     * Hand the snapshot to the plot. The trail is the torpedo's path.
+     * Hand a complete snapshot to the plot via ownship + engagements only.
      * Starts from {@code getScene()} so an externally set rangeNm survives each tick.
      */
     private void publish() {
         GraphicsSceneState scene = view.getScene();
-        scene.setCentre(new LatLon(shipLat, shipLon));
-        scene.setCourseDeg(shipCourse);
-        scene.setSpeedKnots(shipKnots());
-        scene.setSafetyNm(SAFETY_NM);
-        scene.setTargetData(new LatLon(targetLat, targetLon), targetCourse, targetSpeed);
-        scene.setWeaponTrailPoints(weaponTrailPoints());
+        WeaponTrailPoint[] trailPoints = weaponTrailPoints();
 
         OwnshipData ownship = scene.getOwnship();
         ownship.setLabel("OS");
+        ownship.setPosition(new LatLon(shipLatDeg, shipLonDeg));
+        ownship.setCourseDeg(shipCourseDeg);
+        ownship.setSpeedKnots(shipKnots());
+        ownship.setSafetyNm(SAFETY_NM);
         scene.setOwnship(ownship);
 
         EngagementData[] engagements = scene.getEngagements();
+        EngagementData engagement;
         if (engagements != null && engagements.length > 0 && engagements[0] != null) {
-            EngagementData engagement = engagements[0];
-            engagement.setLabel("E1");
-            engagement.setRRangeNm(R_RANGE_NM);
-
-            TargetData[] targets = engagement.getTargets();
-            if (targets != null && targets.length > 0 && targets[0] != null) {
-                targets[0].setLabel("T1");
-            }
-
-            WeaponData[] weapons = engagement.getWeapons();
-            if (weapons != null && weapons.length > 0 && weapons[0] != null) {
-                weapons[0].setLabel("W1");
-                weapons[0].setTrailPoints(weaponTrailPoints());
-                weapons[0].setTargetBoxPosition(new LatLon(weaponBoxLat, weaponBoxLon));
-                weapons[0].setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
-            }
-            scene.setEngagements(engagements);
+            engagement = engagements[0];
+        } else {
+            engagement = new EngagementData();
+            engagement.setId("1");
+            engagements = new EngagementData[] { engagement };
+            scene.setVisibleEngagementIds(new String[] { "1" });
         }
+        engagement.setLabel("E1");
+        engagement.setRRangeNm(R_RANGE_NM);
 
+        TargetData[] targets = engagement.getTargets();
+        TargetData target;
+        if (targets != null && targets.length > 0 && targets[0] != null) {
+            target = targets[0];
+        } else {
+            target = new TargetData();
+            targets = new TargetData[] { target };
+        }
+        target.setLabel("T1");
+        target.setPosition(new LatLon(targetLatDeg, targetLonDeg));
+        target.setCourseDeg(targetCourseDeg);
+        target.setSpeedKnots(targetSpeedKnots);
+        engagement.setTargets(targets);
+
+        WeaponData[] weapons = engagement.getWeapons();
+        WeaponData weapon;
+        if (weapons != null && weapons.length > 0 && weapons[0] != null) {
+            weapon = weapons[0];
+        } else {
+            weapon = new WeaponData();
+            weapons = new WeaponData[] { weapon };
+        }
+        weapon.setLabel("W1");
+        weapon.setTrailPoints(trailPoints);
+        weapon.setTargetBoxPosition(new LatLon(weaponBoxLatDeg, weaponBoxLonDeg));
+        weapon.setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
+        engagement.setWeapons(weapons);
+
+        scene.setEngagements(engagements);
         view.setScene(scene);
     }
 
-    /** Dive toward 80 m, then hold with a small search wobble. */
+    /**
+     * Dive toward {@link #ORDERED_DEPTH_M}, then hold with a small search wobble.
+     * Publishes (time index, depth metres) to the wire depth graph.
+     */
     private void sampleDepth() {
         if (wire == null || !torpedoRunning) {
             return;
@@ -255,11 +298,10 @@ public final class SceneSimulator {
             wire.clearDepth();
             depthCleared = true;
         }
-        depthX = depthX + 0.4;
-        double ordered = 80.0;
-        depth = depth + (ordered - depth) * 0.08;
-        double wobble = depth > 60.0 ? 4.0 * Math.sin(depthX / 3.0) : 0.0;
-        wire.addDepthPoint(depthX, depth + wobble);
+        depthTimeIndex = depthTimeIndex + DEPTH_TIME_STEP;
+        depthM = depthM + (ORDERED_DEPTH_M - depthM) * 0.08;
+        double wobbleM = depthM > 60.0 ? 4.0 * Math.sin(depthTimeIndex / 3.0) : 0.0;
+        wire.addDepthPoint(depthTimeIndex, depthM + wobbleM);
     }
 
     /** Own-ship speed, knots. It stays in a narrow band around 12. */
@@ -269,22 +311,22 @@ public final class SceneSimulator {
 
     /** Park the target this far ahead and to starboard of the ship. */
     private void placeTarget(double aheadNm, double starboardNm) {
-        double ahead = Math.toRadians(shipCourse);
-        double side = Math.toRadians(shipCourse + 90.0);
+        double ahead = Math.toRadians(shipCourseDeg);
+        double side = Math.toRadians(shipCourseDeg + 90.0);
         double north = aheadNm * Math.cos(ahead) + starboardNm * Math.cos(side);
         double east = aheadNm * Math.sin(ahead) + starboardNm * Math.sin(side);
-        double cosLat = Math.cos(Math.toRadians(shipLat));
-        targetLat = shipLat + north / NM_PER_DEG;
-        targetLon = shipLon + east / (NM_PER_DEG * cosLat);
+        double cosLat = Math.cos(Math.toRadians(shipLatDeg));
+        targetLatDeg = shipLatDeg + north / NM_PER_DEG;
+        targetLonDeg = shipLonDeg + east / (NM_PER_DEG * cosLat);
         seedWeaponBox();
     }
 
     /** Place the weapon box near the engagement target with a small lag offset. */
     private void seedWeaponBox() {
-        LatLon offset = move(targetLat, targetLon, wrap(targetCourse + 180.0), 2.0, 1.0);
-        weaponBoxLat = offset.getLatDeg();
-        weaponBoxLon = offset.getLonDeg();
-        weaponBoxCourse = targetCourse;
+        LatLon offset = move(targetLatDeg, targetLonDeg, wrap(targetCourseDeg + 180.0), 2.0, 1.0);
+        weaponBoxLatDeg = offset.getLatDeg();
+        weaponBoxLonDeg = offset.getLonDeg();
+        weaponBoxCourseDeg = targetCourseDeg;
         weaponBoxSeeded = true;
         weaponBoxStateIndex = 0;
         weaponBoxStateTicks = 0;
@@ -301,48 +343,48 @@ public final class SceneSimulator {
     }
 
     /** Step along a course. Course is degrees true, speed is knots. */
-    private static LatLon move(double lat, double lon, double courseDeg, double knots, double hours) {
+    private static LatLon move(double latDeg, double lonDeg, double courseDeg, double knots, double hours) {
         double nm = knots * hours;
         double rad = Math.toRadians(courseDeg);
         double north = nm * Math.cos(rad);
         double east = nm * Math.sin(rad);
-        double cosLat = Math.cos(Math.toRadians(lat));
+        double cosLat = Math.cos(Math.toRadians(latDeg));
         if (Math.abs(cosLat) < 1.0e-6) {
             cosLat = 1.0e-6;
         }
-        return new LatLon(lat + north / NM_PER_DEG, lon + east / (NM_PER_DEG * cosLat));
+        return new LatLon(latDeg + north / NM_PER_DEG, lonDeg + east / (NM_PER_DEG * cosLat));
     }
 
     /** Degrees true from one point to another. */
-    private static double bearing(double fromLat, double fromLon, double toLat, double toLon) {
-        double north = (toLat - fromLat) * NM_PER_DEG;
-        double cosLat = Math.cos(Math.toRadians(fromLat));
-        double east = (toLon - fromLon) * NM_PER_DEG * cosLat;
+    private static double bearing(double fromLatDeg, double fromLonDeg, double toLatDeg, double toLonDeg) {
+        double north = (toLatDeg - fromLatDeg) * NM_PER_DEG;
+        double cosLat = Math.cos(Math.toRadians(fromLatDeg));
+        double east = (toLonDeg - fromLonDeg) * NM_PER_DEG * cosLat;
         double degrees = Math.toDegrees(Math.atan2(east, north));
         return wrap(degrees);
     }
 
     /** Nautical miles between two points, flat over this short run. */
-    private static double rangeNm(double fromLat, double fromLon, double toLat, double toLon) {
-        double north = (toLat - fromLat) * NM_PER_DEG;
-        double cosLat = Math.cos(Math.toRadians(fromLat));
-        double east = (toLon - fromLon) * NM_PER_DEG * cosLat;
+    private static double rangeNm(double fromLatDeg, double fromLonDeg, double toLatDeg, double toLonDeg) {
+        double north = (toLatDeg - fromLatDeg) * NM_PER_DEG;
+        double cosLat = Math.cos(Math.toRadians(fromLatDeg));
+        double east = (toLonDeg - fromLonDeg) * NM_PER_DEG * cosLat;
         return Math.sqrt(north * north + east * east);
     }
 
     /** Turn by at most maxStep degrees toward the desired course. */
-    private static double turnToward(double course, double desired, double maxStep) {
-        double delta = wrap(desired - course);
+    private static double turnToward(double courseDeg, double desiredDeg, double maxStepDeg) {
+        double delta = wrap(desiredDeg - courseDeg);
         if (delta > 180.0) {
             delta = delta - 360.0;
         }
-        if (delta > maxStep) {
-            delta = maxStep;
+        if (delta > maxStepDeg) {
+            delta = maxStepDeg;
         }
-        if (delta < -maxStep) {
-            delta = -maxStep;
+        if (delta < -maxStepDeg) {
+            delta = -maxStepDeg;
         }
-        return wrap(course + delta);
+        return wrap(courseDeg + delta);
     }
 
     /** Course into 0..360. */

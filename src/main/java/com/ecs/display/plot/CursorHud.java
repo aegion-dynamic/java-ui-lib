@@ -33,10 +33,21 @@ public final class CursorHud {
      */
     public static void paint(Graphics2D g, int width, int height, GraphicsSceneState scene,
                              int px, int py) {
-        if (g == null || scene == null || scene.getCentre() == null) {
+        if (g == null) {
+            PlotErrors.requiredNull("CursorHud", "g");
+            return;
+        }
+        if (scene == null) {
+            PlotErrors.requiredNull("CursorHud", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("CursorHud", "centre");
             return;
         }
         if (width < 40 || height < 40) {
+            PlotErrors.invalid("CursorHud",
+                    "view too small width=" + width + " height=" + height);
             return;
         }
 

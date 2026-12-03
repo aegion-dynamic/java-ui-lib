@@ -27,11 +27,12 @@ public class RangeCirclesLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         double[] rings = scene.getRangeRingsNm();
         if (rings == null || rings.length == 0) {
-            rings = GraphicsSceneState.RANGE_RING_NM;
+            PlotErrors.invalid("RangeCirclesLayer", "rangeRingsNm missing or empty");
+            return;
         }
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintRangeRings(local, tx, rings, scene.getDisplayUnit());
         local.dispose();

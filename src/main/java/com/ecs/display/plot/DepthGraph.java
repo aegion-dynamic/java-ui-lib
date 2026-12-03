@@ -27,9 +27,10 @@ import com.ecs.display.form.Mono;
 
 /**
  * Depth Window curve. Nothing is drawn until data arrives.
- * setBulk replaces the whole line. addPoint appends one sample.
+ * X is a sim time index (not wall-clock seconds); Y is depth in metres.
+ * {@link #setBulk} replaces the whole line. {@link #addPoint} appends one sample.
  * The gold cross follows the mouse along X. Its Y is the curve at that X.
- * X min, X max, Y min, and Y max only change how much of that line is in view.
+ * Visible axis limits only change how much of that line is in view.
  */
 public class DepthGraph extends JPanel {
 
@@ -47,12 +48,12 @@ public class DepthGraph extends JPanel {
     private final JTextField yMinField = Mono.number(6);
     private final JTextField yMaxField = Mono.number(6);
 
-    private double xMin = 0;
-    private double xMax = 40;
-    private double yMin = 0;
-    private double yMax = 10;
-    private final ArrayList<Double> xs = new ArrayList<Double>();
-    private final ArrayList<Double> ys = new ArrayList<Double>();
+    private double timeIndexMin = 0;
+    private double timeIndexMax = 40;
+    private double depthMinM = 0;
+    private double depthMaxM = 10;
+    private final ArrayList<Double> timeIndexes = new ArrayList<Double>();
+    private final ArrayList<Double> depthsM = new ArrayList<Double>();
     private double markerX;
     private double markerY;
     private boolean markerOn;
@@ -73,25 +74,25 @@ public class DepthGraph extends JPanel {
         listen(yMaxField);
     }
 
-    /** Visible x axis. The max has to be greater than the min. */
+    /** Visible X axis (sim time index). The max has to be greater than the min. */
     public void setXRange(double min, double max) {
         if (max <= min) {
             return;
         }
-        xMin = min;
-        xMax = max;
+        timeIndexMin = min;
+        timeIndexMax = max;
         xMinField.setText(format(min));
         xMaxField.setText(format(max));
         plot.repaint();
     }
 
-    /** Visible y axis. The max has to be greater than the min. */
+    /** Visible Y axis (depth in metres). The max has to be greater than the min. */
     public void setYRange(double min, double max) {
         if (max <= min) {
             return;
         }
-        yMin = min;
-        yMax = max;
+        depthMinM = min;
+        depthMaxM = max;
         yMinField.setText(format(min));
         yMaxField.setText(format(max));
         plot.repaint();
@@ -99,32 +100,36 @@ public class DepthGraph extends JPanel {
 
     /**
      * Replace the line with this set. Both arrays are the same length.
+     * {@code x} values are sim time indexes; {@code y} values are depths in metres.
      * The cross stays where the mouse left it.
      */
     public void setBulk(double[] x, double[] y) {
         if (x == null || y == null || x.length != y.length) {
             return;
         }
-        xs.clear();
-        ys.clear();
+        timeIndexes.clear();
+        depthsM.clear();
         for (int i = 0; i < x.length; i++) {
-            xs.add(new Double(x[i]));
-            ys.add(new Double(y[i]));
+            timeIndexes.add(new Double(x[i]));
+            depthsM.add(new Double(y[i]));
         }
         plot.repaint();
     }
 
-    /** Append one sample. The cross stays where the mouse left it. */
+    /**
+     * Append one sample. {@code x} is a sim time index; {@code y} is depth in metres.
+     * The cross stays where the mouse left it.
+     */
     public void addPoint(double x, double y) {
-        xs.add(new Double(x));
-        ys.add(new Double(y));
+        timeIndexes.add(new Double(x));
+        depthsM.add(new Double(y));
         plot.repaint();
     }
 
     /** Drop every sample. The axes stay. */
     public void clear() {
-        xs.clear();
-        ys.clear();
+        timeIndexes.clear();
+        depthsM.clear();
         plot.repaint();
     }
 
@@ -191,10 +196,10 @@ public class DepthGraph extends JPanel {
         if (nextYMax.doubleValue() <= nextYMin.doubleValue()) {
             return;
         }
-        xMin = nextXMin.doubleValue();
-        xMax = nextXMax.doubleValue();
-        yMin = nextYMin.doubleValue();
-        yMax = nextYMax.doubleValue();
+        timeIndexMin = nextXMin.doubleValue();
+        timeIndexMax = nextXMax.doubleValue();
+        depthMinM = nextYMin.doubleValue();
+        depthMaxM = nextYMax.doubleValue();
         plot.repaint();
     }
 
@@ -214,11 +219,11 @@ public class DepthGraph extends JPanel {
     /** Y of the line at this X, or null when the line does not pass that X. */
     private Double yOnGraph(double x) {
         Double found = null;
-        for (int i = 0; i < xs.size() - 1; i++) {
-            double x0 = xs.get(i).doubleValue();
-            double x1 = xs.get(i + 1).doubleValue();
-            double y0 = ys.get(i).doubleValue();
-            double y1 = ys.get(i + 1).doubleValue();
+        for (int i = 0; i < timeIndexes.size() - 1; i++) {
+            double x0 = timeIndexes.get(i).doubleValue();
+            double x1 = timeIndexes.get(i + 1).doubleValue();
+            double y0 = depthsM.get(i).doubleValue();
+            double y1 = depthsM.get(i + 1).doubleValue();
             double lo = x0 < x1 ? x0 : x1;
             double hi = x0 < x1 ? x1 : x0;
             if (x < lo || x > hi) {
@@ -287,7 +292,7 @@ public class DepthGraph extends JPanel {
                 repaint();
                 return;
             }
-            markerX = xMin + (px - left) * (xMax - xMin) / plotW;
+            markerX = timeIndexMin + (px - left) * (timeIndexMax - timeIndexMin) / plotW;
             Double onCurve = yOnGraph(markerX);
             if (onCurve == null) {
                 markerOn = false;
@@ -315,8 +320,8 @@ public class DepthGraph extends JPanel {
 
             int originX = xPixel(0, left, plotW);
             int originY = yPixel(0, top, plotH);
-            boolean xZero = xMin <= 0 && xMax >= 0;
-            boolean yZero = yMin <= 0 && yMax >= 0;
+            boolean xZero = timeIndexMin <= 0 && timeIndexMax >= 0;
+            boolean yZero = depthMinM <= 0 && depthMaxM >= 0;
             int axisX = xZero ? originX : left;
             int axisY = yZero ? originY : top + plotH;
 
@@ -359,15 +364,15 @@ public class DepthGraph extends JPanel {
 
         /** Connects the points in the order they were given. */
         private void drawCurve(Graphics2D g, int left, int top, int plotW, int plotH) {
-            if (xs.size() < 2) {
+            if (timeIndexes.size() < 2) {
                 return;
             }
             int lastX = 0;
             int lastY = 0;
             boolean pen = false;
-            for (int i = 0; i < xs.size(); i++) {
-                int px = xPixel(xs.get(i).doubleValue(), left, plotW);
-                int py = yPixel(ys.get(i).doubleValue(), top, plotH);
+            for (int i = 0; i < timeIndexes.size(); i++) {
+                int px = xPixel(timeIndexes.get(i).doubleValue(), left, plotW);
+                int py = yPixel(depthsM.get(i).doubleValue(), top, plotH);
                 if (pen) {
                     g.drawLine(lastX, lastY, px, py);
                 }
@@ -381,10 +386,10 @@ public class DepthGraph extends JPanel {
         private void drawTicks(Graphics2D g, int left, int top, int plotW, int plotH, int axisX, int axisY) {
             g.setFont(LABEL);
             g.setColor(GOLD);
-            double xStep = tickStep(xMax - xMin);
-            double yStep = tickStep(yMax - yMin);
-            double xStart = Math.ceil(xMin / xStep) * xStep;
-            for (double x = xStart; x <= xMax + xStep * 0.001; x += xStep) {
+            double xStep = tickStep(timeIndexMax - timeIndexMin);
+            double yStep = tickStep(depthMaxM - depthMinM);
+            double xStart = Math.ceil(timeIndexMin / xStep) * xStep;
+            for (double x = xStart; x <= timeIndexMax + xStep * 0.001; x += xStep) {
                 int px = xPixel(x, left, plotW);
                 g.setColor(AXIS);
                 g.drawLine(px, axisY - 3, px, axisY + 3);
@@ -393,8 +398,8 @@ public class DepthGraph extends JPanel {
                 int width = g.getFontMetrics().stringWidth(text);
                 g.drawString(text, px - width / 2, axisY + 16);
             }
-            double yStart = Math.ceil(yMin / yStep) * yStep;
-            for (double y = yStart; y <= yMax + yStep * 0.001; y += yStep) {
+            double yStart = Math.ceil(depthMinM / yStep) * yStep;
+            for (double y = yStart; y <= depthMaxM + yStep * 0.001; y += yStep) {
                 int py = yPixel(y, top, plotH);
                 g.setColor(AXIS);
                 g.drawLine(axisX - 3, py, axisX + 3, py);
@@ -415,13 +420,13 @@ public class DepthGraph extends JPanel {
         /** True when the cross point is inside the plot. */
         private boolean markerInside() {
             return markerOn
-                && markerX >= xMin && markerX <= xMax
-                && markerY >= yMin && markerY <= yMax;
+                && markerX >= timeIndexMin && markerX <= timeIndexMax
+                && markerY >= depthMinM && markerY <= depthMaxM;
         }
 
         /** The pixel for this X value. */
         private int xPixel(double x, int left, int plotW) {
-            double t = (x - xMin) / (xMax - xMin);
+            double t = (x - timeIndexMin) / (timeIndexMax - timeIndexMin);
             if (t < -1) {
                 t = -1;
             } else if (t > 2) {
@@ -432,7 +437,7 @@ public class DepthGraph extends JPanel {
 
         /** The pixel for this Y value. */
         private int yPixel(double y, int top, int plotH) {
-            double t = (yMax - y) / (yMax - yMin);
+            double t = (depthMaxM - y) / (depthMaxM - depthMinM);
             if (t < -1) {
                 t = -1;
             } else if (t > 2) {

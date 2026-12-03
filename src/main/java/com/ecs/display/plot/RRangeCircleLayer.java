@@ -39,6 +39,9 @@ public class RRangeCircleLayer implements Layer {
             }
             double radiusNm = engagement.getRRangeNm();
             if (radiusNm <= 0) {
+                PlotErrors.invalid("RRangeCircleLayer",
+                        "invalid rRangeNm=" + radiusNm
+                                + " engagement=" + engagement.getId());
                 continue;
             }
             TargetData[] targets = engagement.getTargets();
@@ -57,7 +60,11 @@ public class RRangeCircleLayer implements Layer {
 
     public static void paintRRange(Graphics2D g, ViewTransform tx, LatLon centre,
             LatLon target, double radiusNm) {
-        if (g == null || tx == null || centre == null || target == null || radiusNm <= 0) {
+        if (g == null || tx == null || centre == null || target == null) {
+            return;
+        }
+        if (radiusNm <= 0) {
+            PlotErrors.invalid("RRangeCircleLayer.paintRRange", "invalid radiusNm=" + radiusNm);
             return;
         }
         ScreenPoint p = Geom.latLonToScreen(tx, target, centre);

@@ -24,6 +24,10 @@ public class GridLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("GridLayer", "scene");
+            return;
+        }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintGrid(local, tx, scene.getCentre(), scene.getGridStepDeg(), width, height);
@@ -33,7 +37,12 @@ public class GridLayer implements Layer {
     /** Pure: draws lat/lon lines and decimal-degree labels. */
     public static void paintGrid(Graphics2D g, ViewTransform tx, LatLon centre,
             double gridStepDeg, int width, int height) {
-        if (tx == null || centre == null) {
+        if (tx == null) {
+            PlotErrors.requiredNull("GridLayer.paintGrid", "tx");
+            return;
+        }
+        if (centre == null) {
+            PlotErrors.requiredNull("GridLayer.paintGrid", "centre");
             return;
         }
         double step = gridStepDeg <= 0 ? 0.25 : gridStepDeg;

@@ -60,14 +60,13 @@ public class VisionConeLayer implements Layer {
         if (tip == null || tip.getPosition() == null) {
             return;
         }
-        // Vision range is a fixed PPI radius in Nm (default 10); do not convert metres.
-        double rangeNm = weapon.getVisionRangeM();
-        if (rangeNm <= 0) {
-            rangeNm = WeaponData.DEFAULT_VISION_RANGE_M;
-        }
+        double rangeNm = weapon.getVisionRangeNm();
         double angleDeg = weapon.getVisionAngleDeg();
-        if (angleDeg <= 0) {
-            angleDeg = WeaponData.DEFAULT_VISION_ANGLE_DEG;
+        if (rangeNm <= 0 || angleDeg <= 0) {
+            PlotErrors.invalid("VisionConeLayer",
+                    "invalid vision rangeNm=" + rangeNm + " angleDeg=" + angleDeg
+                            + " weapon=" + weapon.getLabel());
+            return;
         }
         double half = angleDeg * 0.5;
         double axis = tip.getBearingDeg();

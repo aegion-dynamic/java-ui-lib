@@ -25,15 +25,14 @@ public class DialLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         double inner = scene.getDialInnerNm();
         double outer = scene.getDialOuterNm();
-        if (inner <= 0) {
-            inner = GraphicsSceneState.DIAL_INNER_NM;
+        if (inner <= 0 || outer <= inner) {
+            PlotErrors.invalid("DialLayer",
+                    "invalid dial radii innerNm=" + inner + " outerNm=" + outer);
+            return;
         }
-        if (outer <= inner) {
-            outer = GraphicsSceneState.DIAL_OUTER_NM;
-        }
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintDial(local, tx, inner, outer);
         local.dispose();
@@ -41,7 +40,12 @@ public class DialLayer implements Layer {
 
     /** Pure: draws the grey annulus and white cardinal markers via bearing↔Cartesian. */
     public static void paintDial(Graphics2D g, ViewTransform tx, double innerNm, double outerNm) {
-        if (tx == null || outerNm <= 0 || outerNm <= innerNm) {
+        if (tx == null) {
+            return;
+        }
+        if (outerNm <= 0 || outerNm <= innerNm) {
+            PlotErrors.invalid("DialLayer.paintDial",
+                    "invalid dial radii innerNm=" + innerNm + " outerNm=" + outerNm);
             return;
         }
         int cx = tx.centreX();
@@ -49,6 +53,8 @@ public class DialLayer implements Layer {
         double ppm = tx.getPixelsPerNm();
         int outerR = (int) Math.round(outerNm * ppm);
         if (outerR < 20) {
+            PlotErrors.invalid("DialLayer.paintDial",
+                    "dial too small on screen outerR=" + outerR + "px outerNm=" + outerNm);
             return;
         }
 
