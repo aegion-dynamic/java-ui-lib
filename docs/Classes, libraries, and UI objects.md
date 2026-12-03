@@ -438,7 +438,7 @@ Keep `"F4"` in the same slot of both command arrays when that key is what switch
 
 This is the lower-right form when the window opens. `ListEngagementPanel` is the same form with the fields locked. The controls, `apply`, and `applyWeapon` are listed in `docs/Engagement parameters.md`.
 
-`apply(Engagement)` writes a stored engagement onto ENGM and the target boxes. `applyWeapon(WeaponConfig)` writes a saved weapon configuration onto the weapon boxes. `setNames` fills the ENGM drop-down.
+`apply(Engagement)` writes a stored engagement onto ENGM and the target boxes. `applyWeapon(WeaponConfig)` writes a saved weapon configuration onto the weapon boxes. `setEngmIds` fills the ENGM drop-down.
 
 ### `page.model.Engagement` — the values
 

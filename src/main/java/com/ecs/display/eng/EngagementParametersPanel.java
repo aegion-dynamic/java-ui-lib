@@ -84,7 +84,7 @@ public class EngagementParametersPanel extends JPanel {
 
     /**
      * displayOnly is the list of engagements.
-     * ENGM stays a drop-down of stored names. Every other field only displays.
+     * ENGM stays a drop-down of integer ids. Every other field only displays.
      */
     protected EngagementParametersPanel(boolean displayOnly) {
         super(new BorderLayout());
@@ -151,17 +151,16 @@ public class EngagementParametersPanel extends JPanel {
         form.add(pad(new FormRow("Ordered Depth", orderedDepth)));
         form.add(pad(new FormRow("Search Speed", searchSpeed)));
 
-        form.add(new GroupLabel("SAFETY PARAMETERS"));
+        form.add(new GroupLabel("SAFTEY PARAMETERS"));
         form.add(pad(pair(labeled("Enab dist (m)", enbDist), labeled("Saf dist (m)", safDist))));
-        form.add(pad(pair(labeled("UDL (M)", udl), labeled("LDL (m)", ldl))));
-        form.add(pad(pair(labeled("Sonar Range", safetySonarRange), labeled("ASH", ash))));
-        form.add(pad(new FormRow("MAX DIST", maxRd)));
+        form.add(pad(pair(labeled("UDL ( M)", udl), labeled("LDL (m)", ldl))));
+        form.add(pad(pair(labeled("MAX DIST", maxRd), empty())));
 
+        form.add(new GroupLabel("CAL ENGM PARAMETERS"));
         form.add(pad(pair(labeled("WCse", Mono.number(8)), labeled("Prog CSe", Mono.number(8)))));
-        form.add(pad(pair(labeled("ITA", Mono.number(8)), labeled("Sonar Range", Mono.number(8)))));
+        form.add(pad(pair(labeled("ITA", Mono.number(8)), labeled("Sonar Range", safetySonarRange))));
         form.add(pad(pair(labeled("Wake EAl", Mono.number(8)), labeled("WAKE EAL", Mono.number(8)))));
         form.add(pad(pair(labeled("RT", Mono.number(8)), labeled("MAX. RT", Mono.number(8)))));
-        form.add(pad(pair(labeled("RT", Mono.field(8)), labeled("MAX. RT", Mono.field(8)))));
 
         form.add(new GroupLabel("ATTACK PARAMETERS"));
         form.add(pad(new FormRow("Acoustic head mode", acousticHeadMode)));
@@ -169,13 +168,13 @@ public class EngagementParametersPanel extends JPanel {
         form.add(pad(new FormRow("Wake Sensor", wakeSensor)));
         form.add(pad(new FormRow("Guidance Mode", guidanceMode)));
 
+        form.add(banner("TARGET PARAMETERS"));
         form.add(pad(pair(labeled("TRACK", Mono.number(8)), labeled("RB", rb))));
         form.add(pad(pair(labeled("TB", tb), labeled("Dp", dp))));
         form.add(pad(pair(labeled("TR", Mono.number(8)), labeled("TCo", Mono.number(8)))));
         form.add(pad(pair(labeled("TSp", Mono.number(8)), labeled("Type", type))));
         form.add(pad(pair(labeled("ATB", Mono.number(8)), labeled("Lat", lat))));
         form.add(pad(pair(labeled("Lng", lng), empty())));
-        form.add(pad(pair(labeled("Lng", Mono.field(8)), empty())));
         return form;
     }
 
@@ -205,33 +204,59 @@ public class EngagementParametersPanel extends JPanel {
         Choice.select(wakeSensor, config.getWakeGuidance());
         Choice.select(guidanceMode, config.getGuidanceMode());
     }
-    /** Names already stored. ENGM lists them. The first name is selected. */
-    public void setNames(String[] names) {
+    /** ENGM ids already stored. The first id is selected. A value that is not an integer is skipped. */
+    public void setEngmIds(String[] ids) {
         filling = true;
         engm.removeAllItems();
-        if (names != null) {
-            for (int i = 0; i < names.length; i++) {
-                engm.addItem(names[i]);
+        if (ids != null) {
+            for (int i = 0; i < ids.length; i++) {
+                String id = wholeNumber(ids[i]);
+                if (id != null) {
+                    engm.addItem(id);
+                }
             }
         }
         filling = false;
-        if (names != null && names.length > 0) {
+        if (engm.getItemCount() > 0) {
             engm.setSelectedIndex(0);
         }
     }
 
-    /** The ENGM row, or an empty string. */
-    public String getSelectedName() {
+    /** The selected ENGM id, or null when the row is blank. */
+    public Integer getEngmId() {
         Object item = engm.getSelectedItem();
-        return item == null ? "" : item.toString();
+        if (item == null) {
+            return null;
+        }
+        try {
+            return new Integer(Integer.parseInt(item.toString()));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
-    /** Runs when the user picks another ENGM name. */
-    public void addNameListener(ActionListener listener) {
+    /** The text when it is a whole number, otherwise null. */
+    private static String wholeNumber(String text) {
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.trim();
+        if (trimmed.length() == 0) {
+            return null;
+        }
+        try {
+            return Integer.toString(Integer.parseInt(trimmed));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    /** Runs when the user picks another ENGM id. */
+    public void addEngmListener(ActionListener listener) {
         engm.addActionListener(listener);
     }
 
-    /** True while setNames or apply is changing the controls. */
+    /** True while setEngmIds or apply is changing the controls. */
     public boolean isFilling() {
         return filling;
     }
@@ -244,7 +269,7 @@ public class EngagementParametersPanel extends JPanel {
     /** Fill this screen from a stored engagement. The layout stays Engagement Parameters. */
     public void apply(Engagement engagement) {
         filling = true;
-        engm.setSelectedItem(engagement.getField2());
+        engm.setSelectedItem(wholeNumber(engagement.getField2()));
         engmType.setText(textOf(engagement.getGroup1()));
         text(tube, numeric(engagement.getField3()));
         configName.setText(textOf(engagement.getGroup5()));
@@ -345,7 +370,7 @@ public class EngagementParametersPanel extends JPanel {
     }
 
     /** The max-distance decimal, or null. */
-    public Float getMaxRd() {
+    public Float getMaxDist() {
         return metres(maxRd.getText());
     }
 

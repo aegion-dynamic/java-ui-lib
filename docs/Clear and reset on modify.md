@@ -11,7 +11,7 @@ Do not clear inside `setNames`. That method only replaces the drop-down rows. Th
 | List weapon configurations | `reset`, then `setNames` of an empty list | `clearDetails`, then `apply` |
 | Delete weapon configuration | `reset` | Nothing else to clear. |
 | Engagement parameters | No reset. The screen stays up. | Before `applyWeapon`, blank the boxes that method does not write. |
-| List engagements | `setNames`, then `apply` of the first name | Blank the boxes `apply` does not write, then `apply` |
+| List engagements | `setEngmIds`, then `apply` of the first id | Blank the boxes `apply` does not write, then `apply` |
 
 A selection change clears from the listener that handles that change, and then loads the new record. `reset` stays on the open-screen path. If the listener is running because `setNames` or `apply` is still writing, `isFilling()` is true and the listener returns without clearing.
 
@@ -19,7 +19,7 @@ A selection change clears from the listener that handles that change, and then l
 |---|---|---|
 | Config name on Modify | `modifyWeaponForm.addNameListener` | `clearDetails`, then `apply` |
 | Config name on List weapon configurations | `listWeaponForm.addNameListener` | `clearDetails`, then `apply` |
-| ENGM on List engagements | `listEngagementForm.addNameListener` | Blank the boxes `apply` does not write, then `apply` |
+| ENGM on List engagements | `listEngagementForm.addEngmListener` | Blank the boxes `apply` does not write, then `apply` |
 
 Delete weapon configuration has no other fields, so its name listener does not clear.
 
@@ -112,10 +112,10 @@ The clear belongs in those two OK listeners, immediately before `applyWeapon`. C
 
 F5. The class is `ListEngagementPanel`, Engagement Parameters with the fields locked. ENGM still changes.
 
-`onF5` calls `setNames`, then `apply` of the first name. The name listener is `listEngagementForm.addNameListener`. It calls `apply` when `findByName` finds the selected name.
+`onF5` calls `setEngmIds`, then `apply` of the first id. The listener is `listEngagementForm.addEngmListener`. It calls `apply` when `findByName` finds that id.
 
 `apply` writes ENGM, ENGM Type, the tube, CONFIG NAME, and TB, RB, Dp, Lat, Lng. It does not write the weapon speeds and modes. Those stay on the previous engagement until something blanks them.
 
 In that listener, before `apply`, blank the boxes `apply` does not write. If the name is not found, blank them and return. Do not call a weapon-form `reset` here. This form has no `reset`, and the weapon reset would not touch these fields.
 
-`setNames` only rebuilds ENGM. The load stays in `onF5` and in the listener.
+`setEngmIds` only rebuilds ENGM. The load stays in `onF5` and in the listener.

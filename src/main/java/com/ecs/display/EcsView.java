@@ -164,11 +164,13 @@ public class EcsView extends JFrame {
         if (wireGuidance) {
             wirePage = true;
             wire.placeReadout(engagement.detachReadout());
+            wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
             footer.setLabels(FunctionKeyBar.KEYS, wireTubeSet ? WG_TUBE_TEXT : WG_TEXT);
         } else {
             wirePage = false;
             engagement.attachReadout(wire.takeReadout());
+            engagement.attachPlot(wire.takePlot());
             stageCards.show(stageDeck, "eng");
             footer.setLabels(FunctionKeyBar.KEYS, ENG_TEXT);
         }
@@ -184,12 +186,14 @@ public class EcsView extends JFrame {
         }
         if (wirePage) {
             engagement.attachReadout(wire.takeReadout());
+            engagement.attachPlot(wire.takePlot());
         }
         stageDeck.remove(wire);
         wire = next;
         stageDeck.add(wire, "wg");
         if (wirePage) {
             wire.placeReadout(engagement.detachReadout());
+            wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
         }
         simulator.stop();

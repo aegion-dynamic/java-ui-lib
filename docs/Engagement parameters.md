@@ -15,20 +15,22 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 
 | Control | Kind | What it holds |
 |---|---|---|
-| ENGM | drop-down | Stored engagement names. `setNames` fills it. |
+| ENGM | drop-down | An integer id. `setEngmIds` keeps only whole numbers. `getEngmId` reads the selected id. `addEngmListener` runs when the id changes. |
 | Tube, ENGM Type | text | Engagement identity. |
 | EHWT WAR / EHWT EXE | radios | Weapon type. |
 | CONFIG NAME | text | Config name. Their getter is a `char[]`. |
-| Initial, Ordered, Search Speed, Ordered Depth | text | The number in the box. |
-| Enab dist, Saf dist, UDL, LDL, Sonar Range, MAX DIST | text | Distances, read as decimals. |
-| ASH | drop-down | `OFF`, `ON`. Starts blank. |
-| Acoustic head mode | drop-down | `Passive`, `Simultaneous`, `Wake`. |
-| Attack mode, Type | drop-down | `Sub Surface`, `Surface`. Type starts blank. |
+| Initial, Ordered, Search Speed, Ordered Depth | text | Torpedo trajectory. |
+| Enab dist, Saf dist, UDL, LDL, MAX DIST | text | Safety parameters. |
+| WCse, Prog CSe, ITA, Sonar Range, Wake EAl, WAKE EAL, RT, MAX. RT | text | Calculated engagement parameters. Sonar Range is the one `applyWeapon` writes. |
+| Acoustic head mode | drop-down | Attack parameters. `Passive`, `Simultaneous`, `Wake`. |
+| Attack mode | drop-down | `Sub Surface`, `Surface`. |
 | Wake Sensor | drop-down | `OFF`, `ON`. |
 | Guidance Mode | drop-down | `Bg Rider Out`, `CCM`, `TCCM`. |
-| TB, RB, Dp, Lat, Lng | text | Filled from a stored engagement, not from a weapon config. |
+| TRACK, TB, TR, TSp, ATB, Lng | text | Target parameters. |
+| RB, Dp, TCo, Lat | text | Target parameters, right column. |
+| Type | drop-down | Target parameters. `Sub Surface`, `Surface`. Starts blank. |
 
-WCse, Prog CSe, ITA, Wake EAl, RT, TRACK, TR, TCo, TSp, and ATB are drawn on the form and are not read or written by `apply` or `applyWeapon`.
+ASH is not on this form. WCse, Prog CSe, ITA, Wake EAl, WAKE EAL, RT, MAX. RT, TRACK, TR, TCo, TSp, and ATB are drawn and are not read or written by `apply` or `applyWeapon`.
 
 List mode locks every field except ENGM and shows Cancel.
 
@@ -67,6 +69,7 @@ Their setter receives the decimal the form read: `new Speed(getInitialSpeed().do
 |---|---|
 | `getWeapon()` | `EHWT_WAR`, `EHWT_EXE`, or null. |
 | `getInitialSpeed()`, `getOrderedSpeed()`, `getOrderedDepth()`, `getSearchSpeed()` | `Double`, or null when the box has no number. |
-| `getEnbDist()`, `getSafDist()`, `getUdl()`, `getLdl()`, `getSonarRange()`, `getMaxRd()` | `Float`, or null. |
+| `getEngmId()` | The selected ENGM id, or null. |
+| `getEnbDist()`, `getSafDist()`, `getUdl()`, `getLdl()`, `getSonarRange()`, `getMaxDist()` | `Float`, or null. |
 | `getAsh()`, `getAcousticHeadMode()`, `getAttackMode()`, `getWakeSensor()`, `getGuidanceMode()`, `getTargetType()` | The enum whose letters match the selected word, or null. |
 | `getSelectedName()` | The ENGM row. |

@@ -4,14 +4,12 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.LinkedList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.LookAndFeel;
 import javax.swing.UIManager;
@@ -34,11 +32,9 @@ public class EngagementView extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    private static final Color BLUE = new Color(46, 134, 222);
     private static final Color DARK = new Color(28, 28, 30);
     private static final int FORM_WIDTH = 640;
 
-    private final JLabel resultLabel = new JLabel(" ");
     private final CardLayout formCards = new CardLayout();
     private final JPanel formSlot = new JPanel(formCards);
     private final JPanel rightColumn = new JPanel(new BorderLayout(0, 4));
@@ -61,19 +57,6 @@ public class EngagementView extends JPanel {
         super(new BorderLayout(4, 0));
         setBackground(DARK);
         setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-
-        JPanel blue = new JPanel(new BorderLayout());
-        blue.setBackground(BLUE);
-        blue.setPreferredSize(new Dimension(100, 190));
-        resultLabel.setFont(new Font("Dialog", Font.PLAIN, 16));
-        resultLabel.setForeground(Color.WHITE);
-        resultLabel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        blue.add(resultLabel, BorderLayout.NORTH);
-
-        JPanel left = new JPanel(new BorderLayout(0, 4));
-        left.setOpaque(false);
-        left.add(plot, BorderLayout.CENTER);
-        left.add(blue, BorderLayout.SOUTH);
 
         LookAndFeel previous = UIManager.getLookAndFeel();
         try {
@@ -112,7 +95,7 @@ public class EngagementView extends JPanel {
         rightColumn.add(readout, BorderLayout.NORTH);
         rightColumn.add(formSlot, BorderLayout.CENTER);
 
-        add(left, BorderLayout.CENTER);
+        add(plot, BorderLayout.CENTER);
         add(rightColumn, BorderLayout.EAST);
     }
 
@@ -121,9 +104,25 @@ public class EngagementView extends JPanel {
         return plot;
     }
 
-    /** A line on the blue status block. */
+    /** Take the PPI off this view so wire guidance can show it. */
+    public GraphicsView detachPlot() {
+        remove(plot);
+        revalidate();
+        return plot;
+    }
+
+    /** Put the PPI back in the space beside the forms. */
+    public void attachPlot(GraphicsView next) {
+        if (next == null) {
+            return;
+        }
+        add(next, BorderLayout.CENTER);
+        revalidate();
+        repaint();
+    }
+
+    /** Kept so key and form listeners still compile. The PPI has no status strip. */
     public void setStatus(String text) {
-        resultLabel.setText(text);
     }
 
     /** Take COG/SOG off this view so the parent can place it on wire guidance. */
@@ -273,13 +272,14 @@ public class EngagementView extends JPanel {
                 showParameters();
             }
         });
-        listEngagementForm.addNameListener(new ActionListener() {
+        listEngagementForm.addEngmListener(new ActionListener() {
             /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
                 if (listEngagementForm.isFilling()) {
                     return;
                 }
-                Engagement selected = backend.findByName(listEngagementForm.getSelectedName());
+                Integer engmId = listEngagementForm.getEngmId();
+                Engagement selected = engmId == null ? null : backend.findByName(engmId.toString());
                 if (selected != null) {
                     listEngagementForm.apply(selected);
                 }
@@ -330,9 +330,10 @@ public class EngagementView extends JPanel {
     /** F5. List of engagements. Same form as Engagement Parameters, for display. */
     private void onF5() {
         String[] names = backend.names();
-        listEngagementForm.setNames(names);
+        listEngagementForm.setEngmIds(names);
         if (names.length > 0) {
-            Engagement selected = backend.findByName(listEngagementForm.getSelectedName());
+            Integer engmId = listEngagementForm.getEngmId();
+            Engagement selected = engmId == null ? null : backend.findByName(engmId.toString());
             if (selected != null) {
                 listEngagementForm.apply(selected);
             }
