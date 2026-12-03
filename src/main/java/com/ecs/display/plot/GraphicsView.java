@@ -126,7 +126,10 @@ public class GraphicsView extends JPanel {
         return scene.getCentre() == null ? null : scene.getCentre().copy();
     }
 
-    /** Half-span from centre to nearer edge, always nautical miles. */
+    /**
+     * Half-span from ownship centre to nearer edge, always nautical miles.
+     * Variable span for a future external range control; default is 45 Nm.
+     */
     public void setRangeNm(double rangeNm) {
         scene.setRangeNm(rangeNm);
         markDirty();
@@ -156,6 +159,29 @@ public class GraphicsView extends JPanel {
         return scene.getSpeedKnots();
     }
 
+    /** Replace all engagements in the scene snapshot and schedule a redraw. */
+    public void setEngagements(EngagementData[] engagements) {
+        scene.setEngagements(engagements);
+        markDirty();
+    }
+
+    public EngagementData[] getEngagements() {
+        return scene.getEngagements();
+    }
+
+    /**
+     * Ids of engagements considered visible.
+     * Stored for a later paint filter; not applied by layers yet.
+     */
+    public void setVisibleEngagementIds(String[] ids) {
+        scene.setVisibleEngagementIds(ids);
+        markDirty();
+    }
+
+    public String[] getVisibleEngagementIds() {
+        return scene.getVisibleEngagementIds();
+    }
+
     /** Target geographic position; null clears the target. */
     public void setTarget(LatLon target) {
         scene.setTarget(target);
@@ -167,13 +193,19 @@ public class GraphicsView extends JPanel {
         return t == null ? null : t.copy();
     }
 
-    /** Shrink lat/lon span by 10% (zoom in). */
+    /** First target position, course, and speed in one update. */
+    public void setTargetData(LatLon position, double courseDeg, double speedKnots) {
+        scene.setTargetData(position, courseDeg, speedKnots);
+        markDirty();
+    }
+
+    /** Shrink geographic span by 10% (zoom in). */
     public void zoomIn() {
         scene.zoomIn();
         markDirty();
     }
 
-    /** Grow lat/lon span by 10% (zoom out). */
+    /** Grow geographic span by 10% (zoom out). */
     public void zoomOut() {
         scene.zoomOut();
         markDirty();

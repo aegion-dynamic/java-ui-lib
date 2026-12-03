@@ -153,13 +153,16 @@ public final class SceneSimulator {
         }
     }
 
-    /** Hand the snapshot to the plot. The trail is the torpedo's path. */
+    /**
+     * Hand the snapshot to the plot. The trail is the torpedo's path.
+     * Starts from {@code getScene()} so an externally set rangeNm survives each tick.
+     */
     private void publish() {
         GraphicsSceneState scene = view.getScene();
         scene.setCentre(new LatLon(shipLat, shipLon));
         scene.setCourseDeg(shipCourse);
         scene.setSpeedKnots(shipKnots());
-        scene.setTarget(new LatLon(targetLat, targetLon));
+        scene.setTargetData(new LatLon(targetLat, targetLon), targetCourse, targetSpeed);
         scene.setTrailPoints(trailPoints());
         view.setScene(scene);
     }

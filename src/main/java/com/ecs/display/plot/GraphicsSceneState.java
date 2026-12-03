@@ -8,12 +8,15 @@ import com.ecs.display.plot.geo.ViewTransform;
 /**
  * Snapshot of PPI data drawn by the layers.
  * Range is always stored in nautical miles; {@link #displayUnit} only affects labels.
- * Zoom is the geographic span ({@link #rangeNm}).
+ * Zoom is the geographic span ({@link #rangeNm}), a variable half-span centred on ownship.
+ * Contacts live in {@link #engagements}; layers may still read the first target / trail
+ * through the legacy adapters.
  */
 public class GraphicsSceneState {
 
     private static final double MIN_RANGE_NM = 0.05;
     private static final double MAX_RANGE_NM = 500.0;
+    private static final double DEFAULT_RANGE_NM = 70.0;
     private static final double ZOOM_STEP = 0.1;
 
     /** Half-angle of each baffle wedge from dead astern (degrees). */
@@ -38,12 +41,12 @@ public class GraphicsSceneState {
     private double[] rangeRingsNm;
     private double dialInnerNm;
     private double dialOuterNm;
-    private LatLon[] trailPoints;
-    private LatLon target;
+    private EngagementData[] engagements;
+    private String[] visibleEngagementIds;
 
     public GraphicsSceneState() {
         centre = new LatLon(15.0, 70.0);
-        rangeNm = DIAL_OUTER_NM;
+        rangeNm = DEFAULT_RANGE_NM;
         courseDeg = 0.0;
         speedKnots = 12.0;
         displayUnit = DistanceUnit.NM;
@@ -51,8 +54,8 @@ public class GraphicsSceneState {
         rangeRingsNm = copyRings(RANGE_RING_NM);
         dialInnerNm = DIAL_INNER_NM;
         dialOuterNm = DIAL_OUTER_NM;
-        trailPoints = defaultTrail();
-        target = defaultTarget();
+        engagements = new EngagementData[] { defaultEngagement() };
+        visibleEngagementIds = new String[] { "1" };
     }
 
     private static double[] copyRings(double[] src) {
@@ -65,7 +68,7 @@ public class GraphicsSceneState {
     }
 
     /**
-     * Sample trail sized for the default 45 Nm span about (15°N, 70°E).
+     * Sample trail sized for a wide span about (15°N, 70°E).
      * Roughly 25–30 Nm of path with a clear Catmull-Rom bend.
      */
     private static LatLon[] defaultTrail() {
@@ -80,8 +83,24 @@ public class GraphicsSceneState {
     }
 
     /** Demo target NE of centre, beyond the sample trail tip. */
-    private static LatLon defaultTarget() {
+    private static LatLon defaultTargetPosition() {
         return new LatLon(15.45, 70.40);
+    }
+
+    private static EngagementData defaultEngagement() {
+        TargetData target = new TargetData();
+        target.setPosition(defaultTargetPosition());
+        target.setCourseDeg(0.0);
+        target.setSpeedKnots(0.0);
+
+        TorpedoData torpedo = new TorpedoData();
+        torpedo.setTrailPoints(defaultTrail());
+
+        EngagementData engagement = new EngagementData();
+        engagement.setId("1");
+        engagement.setTargets(new TargetData[] { target });
+        engagement.setTorpedos(new TorpedoData[] { torpedo });
+        return engagement;
     }
 
     public GraphicsSceneState copy() {
@@ -95,15 +114,8 @@ public class GraphicsSceneState {
         other.rangeRingsNm = copyRings(rangeRingsNm);
         other.dialInnerNm = dialInnerNm;
         other.dialOuterNm = dialOuterNm;
-        if (trailPoints == null) {
-            other.trailPoints = null;
-        } else {
-            other.trailPoints = new LatLon[trailPoints.length];
-            for (int i = 0; i < trailPoints.length; i++) {
-                other.trailPoints[i] = trailPoints[i] == null ? null : trailPoints[i].copy();
-            }
-        }
-        other.target = target == null ? null : target.copy();
+        other.engagements = copyEngagements(engagements);
+        other.visibleEngagementIds = copyIds(visibleEngagementIds);
         return other;
     }
 
@@ -115,6 +127,10 @@ public class GraphicsSceneState {
         this.centre = centre == null ? new LatLon(0, 0) : centre;
     }
 
+    /**
+     * Half-span from ownship centre to the nearer view edge, always nautical miles.
+     * Variable input for a future external range control; default is 45 Nm.
+     */
     public double getRangeNm() {
         return rangeNm;
     }
@@ -201,21 +217,71 @@ public class GraphicsSceneState {
         setDialOuterNm(dialRangeNm);
     }
 
+    /** All engagements in this snapshot (deep copies). */
+    public EngagementData[] getEngagements() {
+        return copyEngagements(engagements);
+    }
+
+    public void setEngagements(EngagementData[] engagements) {
+        this.engagements = copyEngagements(engagements);
+    }
+
+    /**
+     * Ids of engagements considered visible on the PPI.
+     * Stored for a later paint filter; not applied by layers yet.
+     */
+    public String[] getVisibleEngagementIds() {
+        return copyIds(visibleEngagementIds);
+    }
+
+    public void setVisibleEngagementIds(String[] ids) {
+        this.visibleEngagementIds = copyIds(ids);
+    }
+
+    /**
+     * First engagement's first torpedo trail (legacy adapter).
+     * Empty or missing trail returns null so existing layers skip paint.
+     */
     public LatLon[] getTrailPoints() {
-        return trailPoints;
+        TorpedoData torpedo = firstTorpedo();
+        if (torpedo == null) {
+            return null;
+        }
+        LatLon[] trail = torpedo.getTrailPoints();
+        if (trail == null || trail.length == 0) {
+            return null;
+        }
+        return TorpedoData.copyTrail(trail);
     }
 
     public void setTrailPoints(LatLon[] trailPoints) {
-        this.trailPoints = trailPoints;
+        ensureFirstTorpedo().setTrailPoints(TorpedoData.copyTrail(trailPoints));
     }
 
-    /** Target geographic position; null when unset. */
+    /**
+     * First engagement's first target position (legacy adapter); null when unset.
+     */
     public LatLon getTarget() {
-        return target;
+        TargetData target = firstTarget();
+        if (target == null || target.getPosition() == null) {
+            return null;
+        }
+        return target.getPosition().copy();
     }
 
     public void setTarget(LatLon target) {
-        this.target = target;
+        TargetData first = ensureFirstTarget();
+        first.setPosition(target == null ? null : target.copy());
+    }
+
+    /**
+     * Replace the first target's position, course, and speed in one call.
+     */
+    public void setTargetData(LatLon position, double courseDeg, double speedKnots) {
+        TargetData first = ensureFirstTarget();
+        first.setPosition(position == null ? null : position.copy());
+        first.setCourseDeg(courseDeg);
+        first.setSpeedKnots(speedKnots);
     }
 
     /** Shrink geographic span by 10% (zoom in). */
@@ -230,14 +296,14 @@ public class GraphicsSceneState {
 
     /**
      * Lat/lon window for the given view size.
-     * Uses the same transform the layers paint with.
+     * Derived from ownship centre and {@link #rangeNm}; not a separate window input.
      */
     public ViewTransform.LatLonBounds latLonBounds(int width, int height) {
         ViewTransform tx = new ViewTransform(centre, rangeNm, width, height);
         return tx.bounds();
     }
 
-    /** Half-span in degrees of latitude for the current range. */
+    /** Half-span in degrees of latitude for the current range (readout only). */
     public double latHalfSpanDeg() {
         return GeoMath.latHalfSpanDeg(rangeNm);
     }
@@ -246,6 +312,84 @@ public class GraphicsSceneState {
     public double lonHalfSpanDeg() {
         double lat = centre == null ? 0 : centre.getLatDeg();
         return GeoMath.lonHalfSpanDeg(rangeNm, lat);
+    }
+
+    private EngagementData ensureFirstEngagement() {
+        if (engagements == null || engagements.length == 0 || engagements[0] == null) {
+            EngagementData created = new EngagementData();
+            created.setId("1");
+            engagements = new EngagementData[] { created };
+            if (visibleEngagementIds == null || visibleEngagementIds.length == 0) {
+                visibleEngagementIds = new String[] { "1" };
+            }
+        }
+        return engagements[0];
+    }
+
+    private TargetData firstTarget() {
+        if (engagements == null || engagements.length == 0 || engagements[0] == null) {
+            return null;
+        }
+        TargetData[] targets = engagements[0].getTargets();
+        if (targets == null || targets.length == 0) {
+            return null;
+        }
+        return targets[0];
+    }
+
+    private TargetData ensureFirstTarget() {
+        EngagementData engagement = ensureFirstEngagement();
+        TargetData[] targets = engagement.getTargets();
+        if (targets == null || targets.length == 0 || targets[0] == null) {
+            TargetData created = new TargetData();
+            engagement.setTargets(new TargetData[] { created });
+            return created;
+        }
+        return targets[0];
+    }
+
+    private TorpedoData firstTorpedo() {
+        if (engagements == null || engagements.length == 0 || engagements[0] == null) {
+            return null;
+        }
+        TorpedoData[] torpedos = engagements[0].getTorpedos();
+        if (torpedos == null || torpedos.length == 0) {
+            return null;
+        }
+        return torpedos[0];
+    }
+
+    private TorpedoData ensureFirstTorpedo() {
+        EngagementData engagement = ensureFirstEngagement();
+        TorpedoData[] torpedos = engagement.getTorpedos();
+        if (torpedos == null || torpedos.length == 0 || torpedos[0] == null) {
+            TorpedoData created = new TorpedoData();
+            engagement.setTorpedos(new TorpedoData[] { created });
+            return created;
+        }
+        return torpedos[0];
+    }
+
+    private static EngagementData[] copyEngagements(EngagementData[] src) {
+        if (src == null) {
+            return new EngagementData[0];
+        }
+        EngagementData[] out = new EngagementData[src.length];
+        for (int i = 0; i < src.length; i++) {
+            out[i] = src[i] == null ? null : src[i].copy();
+        }
+        return out;
+    }
+
+    private static String[] copyIds(String[] src) {
+        if (src == null) {
+            return new String[0];
+        }
+        String[] out = new String[src.length];
+        for (int i = 0; i < src.length; i++) {
+            out[i] = src[i] == null ? "" : src[i];
+        }
+        return out;
     }
 
     private static double clampRange(double value) {
