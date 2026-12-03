@@ -1,0 +1,58 @@
+package com.ecs.display.plot;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.util.List;
+
+import com.ecs.display.plot.geo.LatLon;
+import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.geom.Geom;
+import com.ecs.display.plot.geom.ScreenPoint;
+
+/**
+ * Target mark: white crosshair inside a square box.
+ * Drawing is a pure static function of transform and lat/lon.
+ */
+public class TargetLayer implements Layer {
+
+    private static final Color MARK = Color.WHITE;
+    private static final int HALF_BOX = 10;
+    private static final int ARM = 14;
+
+    public String getId() {
+        return LayerVisibility.TARGET;
+    }
+
+    public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        LatLon target = scene.getTarget();
+        if (target == null) {
+            return;
+        }
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        Graphics2D local = (Graphics2D) g.create();
+        paintTarget(local, tx, scene.getCentre(), target);
+        local.dispose();
+    }
+
+    /**
+     * Pure: white crosshair and enclosing square at the target geographic position.
+     */
+    public static void paintTarget(Graphics2D g, ViewTransform tx, LatLon centre, LatLon target) {
+        if (g == null || tx == null || centre == null || target == null) {
+            return;
+        }
+        ScreenPoint p = Geom.latLonToScreen(tx, target, centre);
+        int x = p.getX();
+        int y = p.getY();
+        g.setColor(MARK);
+        g.setStroke(new BasicStroke(1.5f));
+        g.drawLine(x - ARM, y, x + ARM, y);
+        g.drawLine(x, y - ARM, x, y + ARM);
+        g.drawRect(x - HALF_BOX, y - HALF_BOX, HALF_BOX * 2, HALF_BOX * 2);
+    }
+
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+                                   int width, int height) {
+    }
+}

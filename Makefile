@@ -1,6 +1,6 @@
 .PHONY: all compile run clean
 
-MAIN := page.FunctionPage
+MAIN := com.ecs.display.EcsView
 JAR  := target/java-ui-1.0.jar
 
 # JDK 17+ rejects -source 1.6; prefer JDK 8 when present.
