@@ -14,4 +14,9 @@ final class PlotErrors {
     static void invalid(String where, String detail) {
         System.err.println("[plot] " + where + ": " + detail);
     }
+
+    /** Print a skip because a value the paint requires was null. */
+    static void requiredNull(String where, String name) {
+        System.err.println("[plot] " + where + ": required " + name + " is null");
+    }
 }
