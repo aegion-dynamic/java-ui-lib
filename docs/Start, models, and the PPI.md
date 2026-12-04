@@ -246,6 +246,8 @@ The hint text is the sentence in `docs/Weapon configuration.md`.
 
 ---
 
+How to fill one engagement, several engagements, and several torpedoes, and how the ASH lines are calculated, is in `docs/Passing data to the PPI.md`.
+
 ## How the PPI takes data
 
 The PPI is one `GraphicsView`. Eng builds it. The parent keeps that same object. On Eng it sits in the centre. On wire guidance, `placePlot` moves it into the left centre of `WgView`, and `takePlot` moves it back. The plot is not built a second time.

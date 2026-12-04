@@ -7,6 +7,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.MouseInfo;
@@ -80,9 +81,10 @@ public class CommonHeader extends JPanel {
             }
         });
 
-        rangeSlot = new JPanel();
+        rangeSlot = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         rangeSlot.setOpaque(false);
-        rangeSlot.setPreferredSize(new Dimension(118, 28));
+        rangeSlot.setPreferredSize(new Dimension(128, 28));
+        rangeSlot.add(new RangeScale());
 
         monit = chip("MONIT", YELLOW, Color.WHITE);
         monit.addMouseListener(new MouseAdapter() {
@@ -109,7 +111,7 @@ public class CommonHeader extends JPanel {
             "trail-15.png", "trail-30.png", "trail-60.png", "trail-4h.png"
         }));
         tools.add(cycle("dial", true, new String[] {"dial-green.png", "dial-red.png"}));
-        tools.add(cycle("grid", true, new String[] {"grid-light.png", "grid-blue.png"}));
+        tools.add(cycle("grid", true, new String[] {"grid-light.png", "grid-blue.png"}, 1));
         tools.add(cycle("baffle", true, new String[] {"baffle-blue.png", "baffle-gray.png"}));
         tools.add(mapButton());
         tools.add(cycle("rring", true, new String[] {"ring-blue.png", "ring-red.png"}));
@@ -144,20 +146,17 @@ public class CommonHeader extends JPanel {
         pageChip.setText(name);
     }
 
-    /**
-     * The empty slot between North and REL.
-     * The 0.125 Nm button goes here when it is ready. Add it to this panel.
-     */
+    /** The range scale between North and REL. */
     public JPanel getRangeSlot() {
         return rangeSlot;
     }
 
-    /** Remembered for the 0.125 Nm button. The slot stays empty until that button is added. */
+    /** The words on the range scale, such as "0.125 Nm". */
     public void setRangeText(String text) {
         rangeText = text == null ? "" : text;
     }
 
-    /** The stored range words. The slot itself stays empty. */
+    /** The words currently on the range scale. */
     public String getRangeText() {
         return rangeText;
     }
@@ -195,7 +194,7 @@ public class CommonHeader extends JPanel {
 
     /** The house. Hover opens the page list. */
     private JLabel homeButton() {
-        homeTool = new Tool("home", false, new ImageIcon[] {icon("home.png")}, false);
+        homeTool = new Tool("home", false, new ImageIcon[] {icon("home.png")}, false, 0);
         homeTool.addMouseListener(new MouseAdapter() {
             /** Tracks the pointer so the popup stays open while it is covered. */
             public void mouseEntered(MouseEvent event) {
@@ -311,18 +310,23 @@ public class CommonHeader extends JPanel {
         }
     }
 
-    /** An icon that steps through its pictures on each click. */
+    /** An icon that steps through its pictures on each click. It starts on the first picture. */
     private JLabel cycle(String name, boolean ppi, String[] files) {
+        return cycle(name, ppi, files, 0);
+    }
+
+    /** An icon that steps through its pictures. start is the picture showing when the window opens. */
+    private JLabel cycle(String name, boolean ppi, String[] files, int start) {
         ImageIcon[] frames = new ImageIcon[files.length];
         for (int i = 0; i < files.length; i++) {
             frames[i] = icon(files[i]);
         }
-        return new Tool(name, ppi, frames, true);
+        return new Tool(name, ppi, frames, true, start);
     }
 
     /** An icon that sends one command. */
     private JLabel plain(final String name, boolean ppi, String file) {
-        final Tool tool = new Tool(name, ppi, new ImageIcon[] {icon(file)}, false);
+        final Tool tool = new Tool(name, ppi, new ImageIcon[] {icon(file)}, false, 0);
         if ("clock".equals(name)) {
             tool.setExtra(new Runnable() {
                 /** Runs this icon's extra action. */
@@ -350,7 +354,7 @@ public class CommonHeader extends JPanel {
 
     /** Opens the map menu. */
     private JLabel mapButton() {
-        final Tool tool = new Tool("map", true, new ImageIcon[] {icon("diamond.png")}, false);
+        final Tool tool = new Tool("map", true, new ImageIcon[] {icon("diamond.png")}, false, 0);
         tool.setExtra(new Runnable() {
             /** Runs this icon's extra action. */
             public void run() {
@@ -619,6 +623,116 @@ public class CommonHeader extends JPanel {
         return new ImageIcon(scaled);
     }
 
+    /**
+     * The range scale. Right steps up, left steps down.
+     * 0.125 Nm is the bottom, so the left mark is gray there.
+     * 2048 Nm is the top, so the right mark is gray there.
+     * Each step is sent as range: plus the number plus :ppi.
+     */
+    private final class RangeScale extends JPanel {
+
+        private static final long serialVersionUID = 1L;
+
+        private final double[] steps = {
+            0.125, 0.25, 0.5, 1, 2, 3, 6, 12, 24, 36, 48, 64, 128, 256, 1024, 2048
+        };
+        private final String[] labels = {
+            "0.125", "0.250", "0.500", "1.0", "2.0", "3.0", "6.0",
+            "12", "24", "36", "48", "64", "128", "256", "1024", "2048"
+        };
+        private final Color armedColor = new Color(70, 160, 220);
+        private final Color idleColor = new Color(150, 150, 154);
+        private final Color ink = new Color(186, 214, 240);
+
+        private final Caret down = new Caret(true);
+        private final Caret up = new Caret(false);
+        private final JLabel value = new JLabel("", SwingConstants.CENTER);
+        private int index;
+
+        private RangeScale() {
+            super(new FlowLayout(FlowLayout.CENTER, 2, 2));
+            setOpaque(false);
+            value.setFont(new Font("Dialog", Font.PLAIN, 12));
+            value.setForeground(ink);
+            value.setOpaque(true);
+            value.setBackground(new Color(10, 16, 28));
+            value.setBorder(BorderFactory.createLineBorder(armedColor));
+            value.setPreferredSize(new Dimension(72, 22));
+            add(down);
+            add(value);
+            add(up);
+            showStep();
+        }
+
+        /** Paint the current step and tell the window, unless the mark is gray. */
+        private void step(int next) {
+            if (next < 0 || next >= steps.length || next == index) {
+                return;
+            }
+            index = next;
+            showStep();
+            tell("range:" + steps[index] + ":ppi");
+        }
+
+        /** The number, and which marks can still be clicked. */
+        private void showStep() {
+            String text = labels[index] + " Nm";
+            value.setText(text);
+            rangeText = text;
+            down.setArmed(index > 0);
+            up.setArmed(index < steps.length - 1);
+        }
+
+        /** One arrow. Gray means that direction is not available. */
+        private final class Caret extends JPanel {
+
+            private static final long serialVersionUID = 1L;
+
+            private final boolean left;
+            private boolean armed = true;
+
+            private Caret(final boolean left) {
+                this.left = left;
+                setOpaque(false);
+                setPreferredSize(new Dimension(16, 22));
+                addMouseListener(new MouseAdapter() {
+                    /** Steps the range when this mark is blue. */
+                    public void mousePressed(MouseEvent event) {
+                        if (!armed) {
+                            return;
+                        }
+                        step(left ? index - 1 : index + 1);
+                    }
+                });
+            }
+
+            /** Blue when the click will change the range, gray at the end of the list. */
+            private void setArmed(boolean armed) {
+                this.armed = armed;
+                setCursor(Cursor.getPredefinedCursor(armed
+                        ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+                repaint();
+            }
+
+            protected void paintComponent(Graphics graphics) {
+                int width = getWidth();
+                int height = getHeight();
+                int mid = height / 2;
+                int[] xs;
+                int[] ys;
+                if (left) {
+                    xs = new int[] {width - 3, 3, width - 3};
+                    ys = new int[] {3, mid, height - 3};
+                } else {
+                    xs = new int[] {3, width - 3, 3};
+                    ys = new int[] {3, mid, height - 3};
+                }
+                graphics.setColor(armed ? armedColor : idleColor);
+                graphics.fillPolygon(xs, ys, 3);
+            }
+        }
+    }
+
     private final class Tool extends JLabel {
 
         private static final long serialVersionUID = 1L;
@@ -630,12 +744,16 @@ public class CommonHeader extends JPanel {
         private int state;
         private Runnable extra;
 
-        private Tool(String name, boolean ppi, ImageIcon[] frames, boolean cycles) {
+        private Tool(String name, boolean ppi, ImageIcon[] frames, boolean cycles, int start) {
             this.name = name;
             this.ppi = ppi;
             this.frames = frames;
             this.cycles = cycles;
-            setIcon(frames[0]);
+            if (start < 0 || start >= frames.length) {
+                start = 0;
+            }
+            state = start;
+            setIcon(frames[state]);
             setPreferredSize(new Dimension(36, 36));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {

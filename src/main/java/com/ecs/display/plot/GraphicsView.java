@@ -166,6 +166,15 @@ public class GraphicsView extends JPanel {
         markDirty();
     }
 
+    /**
+     * Header range. Updates ring numbers only.
+     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     */
+    public void setDisplayRangeNm(double displayRangeNm) {
+        scene.setDisplayRangeNm(displayRangeNm);
+        markDirty();
+    }
+
     public double getRangeNm() {
         return scene.getRangeNm();
     }

@@ -60,6 +60,7 @@ public class WireGuidanceFormPanel extends JPanel {
     private JPanel trajectoryDeck;
     private JComboBox trajectoryTubes;
     private boolean choosingTube;
+    private boolean filling;
     private JComponent torpedoParametersBody;
     private final JTextField[] rt = new JTextField[TUBE_NAMES.length];
     private final JTextField[] maxRt = new JTextField[TUBE_NAMES.length];
@@ -175,6 +176,26 @@ public class WireGuidanceFormPanel extends JPanel {
         choosingTube = false;
     }
 
+    /** Runs when the user picks another tube. The command is not the tube. Call getSelectedTube. */
+    public void addTubeListener(ActionListener listener) {
+        trajectoryTubes.addActionListener(listener);
+    }
+
+    /** True while showTube or apply is writing the boxes. Listeners should return. */
+    public boolean isFilling() {
+        return filling || choosingTube;
+    }
+
+    /** Blank one tube. "02" and "2" are the same tube. The visible tube does not change. */
+    public void clearTrajectory(String tube) {
+        applyTrajectory(tube, new Trajectory());
+    }
+
+    /** Blank every torpedo-parameter cell. */
+    public void clearTorpedoParameters() {
+        applyTorpedoParameters(new TorpedoParameters());
+    }
+
     /** Drop the cached height so the column closes up around the open bars. */
     private void packOpenSections() {
         invalidate();
@@ -207,6 +228,7 @@ public class WireGuidanceFormPanel extends JPanel {
         if (index < 0 || value == null) {
             return;
         }
+        filling = true;
         text(rt[index], value.getRt());
         text(maxRt[index], value.getMaxRt());
         text(wtb[index], value.getWtb());
@@ -224,6 +246,7 @@ public class WireGuidanceFormPanel extends JPanel {
         text(wSp[index], value.getWSp());
         text(wDp[index], value.getWDp());
         select(tgtId[index], value.getTgtId());
+        filling = false;
     }
 
     /** The text now in that tube's boxes, or null when the tube is not 01 through 08. */
@@ -261,6 +284,7 @@ public class WireGuidanceFormPanel extends JPanel {
         if (value == null) {
             return;
         }
+        filling = true;
         text(enableDistOutput, value.getEnableDistOutput());
         text(enableDistInput, value.getEnableDistInput());
         text(saPatternOutput, value.getSaPatternOutput());
@@ -301,6 +325,7 @@ public class WireGuidanceFormPanel extends JPanel {
         text(binPressureInput, value.getBinPressureInput());
         text(acchmEchoOutput, value.getAcchmEchoOutput());
         text(acchmEchoInput, value.getAcchmEchoInput());
+        filling = false;
     }
 
     /** The text now in the torpedo-parameter cells. */

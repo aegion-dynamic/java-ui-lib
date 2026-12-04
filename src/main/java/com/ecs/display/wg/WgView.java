@@ -9,6 +9,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -368,6 +369,26 @@ public class WgView extends JPanel {
     /** The tube showing in the trajectory drop-down. 01 through 08. */
     public String getSelectedTube() {
         return forms.getSelectedTube();
+    }
+
+    /** Runs when the user picks another tube. Skip the call while isFilling is true. */
+    public void addTubeListener(ActionListener listener) {
+        forms.addTubeListener(listener);
+    }
+
+    /** True while a tube is being shown or a form is being filled from a record. */
+    public boolean isFilling() {
+        return forms.isFilling();
+    }
+
+    /** Blank one tube. The tube on screen stays as it is. */
+    public void clearTrajectory(String tube) {
+        forms.clearTrajectory(tube);
+    }
+
+    /** Blank the torpedo-parameter table. */
+    public void clearTorpedoParameters() {
+        forms.clearTorpedoParameters();
     }
 
     /**

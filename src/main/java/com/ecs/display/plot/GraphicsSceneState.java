@@ -53,8 +53,19 @@ public class GraphicsSceneState {
      */
     public static final double[] RANGE_RING_NM = new double[] {9, 18, 27};
 
+    /**
+     * The drawing is fixed at this many nautical miles.
+     * Ring numbers are the selected range spread across this length:
+     * 36 shows 0, 9, 18, 27, 36. 48 shows 0, 12, 24, 36, 48.
+     * TODO: length calculations (ship vector, trails, contacts) should use the
+     * selected range. Until then the picture stays drawn at this fixed length.
+     */
+    public static final double FIXED_DRAW_NM = 36.0;
+
     private OwnshipData ownship;
     private double rangeNm;
+    /** Header range. Changes ring numbers only. Does not resize the drawing. */
+    private double displayRangeNm = FIXED_DRAW_NM;
     private DistanceUnit displayUnit;
     private double gridStepDeg;
     private double[] rangeRingsNm;
@@ -119,6 +130,7 @@ public class GraphicsSceneState {
         GraphicsSceneState other = new GraphicsSceneState();
         other.ownship = ownship == null ? new OwnshipData() : ownship.copy();
         other.rangeNm = rangeNm;
+        other.displayRangeNm = displayRangeNm;
         other.displayUnit = displayUnit;
         other.gridStepDeg = gridStepDeg;
         other.rangeRingsNm = copyRings(rangeRingsNm);
@@ -165,6 +177,35 @@ public class GraphicsSceneState {
 
     public void setRangeNm(double rangeNm) {
         this.rangeNm = clampRange(rangeNm);
+    }
+
+    /**
+     * The range chosen on the header. Ring labels use it.
+     * The drawing length stays {@link #FIXED_DRAW_NM}.
+     */
+    public double getDisplayRangeNm() {
+        return displayRangeNm;
+    }
+
+    public void setDisplayRangeNm(double displayRangeNm) {
+        this.displayRangeNm = displayRangeNm < 0 ? 0 : displayRangeNm;
+    }
+
+    /** The number painted on a ring drawn at geometricNm, for the selected range. */
+    public static double ringNumber(double geometricNm, double displayRangeNm) {
+        if (FIXED_DRAW_NM <= 0) {
+            return geometricNm;
+        }
+        return displayRangeNm * geometricNm / FIXED_DRAW_NM;
+    }
+
+    /** A ring number without a trailing ".0". */
+    public static String ringText(double value) {
+        double scaled = Math.round(value * 1000.0) / 1000.0;
+        if (Math.abs(scaled - Math.round(scaled)) < 0.001) {
+            return String.valueOf((int) Math.round(scaled));
+        }
+        return Double.toString(scaled);
     }
 
     /** Own-ship course in degrees true (0 = north, clockwise). */

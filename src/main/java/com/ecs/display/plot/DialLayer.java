@@ -34,12 +34,13 @@ public class DialLayer implements Layer {
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
-        paintDial(local, tx, inner, outer);
+        paintDial(local, tx, inner, outer, scene.getDisplayRangeNm());
         local.dispose();
     }
 
-    /** Pure: draws the grey annulus and white cardinal markers via bearing↔Cartesian. */
-    public static void paintDial(Graphics2D g, ViewTransform tx, double innerNm, double outerNm) {
+    /** Pure: draws the grey annulus, cardinal markers, and the selected range on the inner ring. */
+    public static void paintDial(Graphics2D g, ViewTransform tx, double innerNm, double outerNm,
+            double displayRangeNm) {
         if (tx == null) {
             return;
         }
@@ -78,6 +79,8 @@ public class DialLayer implements Layer {
             ScreenPoint labelPos = Geom.toScreen(tx, labelNm, bearing);
             g.drawString(Integer.toString(bearing), labelPos.getX() - 6, labelPos.getY() + 4);
         }
+        ScreenPoint rangeAt = Geom.toScreen(tx, innerNm, 90);
+        g.drawString(GraphicsSceneState.ringText(displayRangeNm), rangeAt.getX() + 4, rangeAt.getY() - 4);
     }
 
     public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
