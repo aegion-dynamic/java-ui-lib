@@ -11,6 +11,37 @@ The page opens with tube `06` showing. Tubes `07` and `08` are in the drop-down.
 
 ---
 
+## Same shape as engagement and weapon config
+
+You build one record and call one apply method. The engagement form and the weapon-config form work that way. The wire-guidance forms do too. The extra piece on trajectory is the tube name.
+
+| Screen | How many records | Call |
+|---|---|---|
+| Engagement Parameters | One engagement on screen | `apply(engagement)` writes every box. `applyWeapon(config)` writes the weapon boxes. |
+| Weapon configuration | One config on the create or modify form | The panel takes one `WeaponConfig` and writes the boxes. OK checks the limits. |
+| Torpedo Parameters | One table for the whole page | `applyTorpedoParameters(value)` |
+| Torpedo Trajectory | One record per tube, `01` through `08` | `applyTrajectory("02", value)` |
+
+Torpedo parameters is one apply, the same as one engagement. Build a `TorpedoParameters`, set the strings, call apply once. A null property blanks that cell.
+
+Trajectory is the same apply, once per tube. `"02"` and `"2"` are the same tube. Writing tube 02 leaves tube 03 as it was, and it does not change which tube is showing. Call `showTube("02")` when that tube should be on screen. Load all eight in a loop, then show the one the operator should see.
+
+```java
+Trajectory value = new Trajectory();
+value.setRt(record.getRunTime());
+value.setMaxRt(Convert.text(record.getMaxRt()));
+value.setLat(Convert.text(record.getLat()));
+value.setLon(Convert.text(record.getLon()));
+value.setTgtId(record.getTargetId());
+wg.applyTrajectory(record.getTube(), value);
+```
+
+Every box is a string. `Convert.text` writes a number. `Convert.toFloat` reads it back. A drop-down word that is not already in the list is added, so the load still shows.
+
+`isFilling()`, `addTubeListener`, `readTrajectory`, and `clearTrajectory` match the engagement form: `isFilling()`, `addEngmListener`, the getters, and a clear. Inside the tube listener, return when `isFilling()` is true, then call `getSelectedTube()`.
+
+---
+
 ## The two kinds of cell
 
 Each trajectory row has a left cell and a right cell. The parameter table is the same idea: grey on the left of the value pair, white on the right.
