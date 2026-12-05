@@ -4,6 +4,8 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 
+import com.ecs.display.plot.log.PlotLog;
+
 /**
  * Shared PPI text label drawing next to a screen mark.
  */
@@ -12,6 +14,7 @@ public final class SceneLabel {
     private static final Font FONT = new Font("Dialog", Font.PLAIN, 12);
     private static final int DX = 12;
     private static final int DY = -10;
+    private static final String NULL_RETURN = "null value encountered; returning";
 
     private SceneLabel() {
     }
@@ -21,7 +24,19 @@ public final class SceneLabel {
      * Empty or null labels are skipped.
      */
     public static void draw(Graphics2D g, int x, int y, String label, Color color) {
-        if (g == null || label == null || label.length() == 0 || color == null) {
+        if (g == null) {
+            PlotLog.debug("g", g, NULL_RETURN);
+            return;
+        }
+        if (label == null) {
+            PlotLog.debug("label", label, NULL_RETURN);
+            return;
+        }
+        if (label.length() == 0) {
+            return;
+        }
+        if (color == null) {
+            PlotLog.debug("color", color, NULL_RETURN);
             return;
         }
         g.setFont(FONT);
@@ -34,7 +49,19 @@ public final class SceneLabel {
      */
     public static void drawOffset(Graphics2D g, int x, int y, String label, Color color,
                                   int extraDy) {
-        if (g == null || label == null || label.length() == 0 || color == null) {
+        if (g == null) {
+            PlotLog.debug("g", g, NULL_RETURN);
+            return;
+        }
+        if (label == null) {
+            PlotLog.debug("label", label, NULL_RETURN);
+            return;
+        }
+        if (label.length() == 0) {
+            return;
+        }
+        if (color == null) {
+            PlotLog.debug("color", color, NULL_RETURN);
             return;
         }
         g.setFont(FONT);

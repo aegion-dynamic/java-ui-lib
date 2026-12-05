@@ -126,6 +126,7 @@ public class GraphicsView extends JPanel {
     /** Replace all layer visibility flags and schedule a redraw. */
     public void setVisibility(LayerVisibility next) {
         if (next == null) {
+            PlotLog.debug("next", next, "null value encountered; returning");
             visibility = new LayerVisibility();
         } else {
             visibility = next.copy();

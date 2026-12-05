@@ -3,11 +3,15 @@ package com.ecs.display.plot.geo;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.ecs.display.plot.log.PlotLog;
+
 /**
  * Uniform Catmull-Rom spline through Cartesian control points.
  * Endpoints are duplicated so the curve reaches the first and last point.
  */
 public final class CatmullRom {
+
+    private static final String NULL_RETURN = "null value encountered; returning";
 
     private CatmullRom() {
     }
@@ -18,7 +22,11 @@ public final class CatmullRom {
      */
     public static List<Cartesian> sample(Cartesian[] controls, int samplesPerSegment) {
         List<Cartesian> out = new ArrayList<Cartesian>();
-        if (controls == null || controls.length < 2) {
+        if (controls == null) {
+            PlotLog.debug("controls", controls, NULL_RETURN);
+            return out;
+        }
+        if (controls.length < 2) {
             return out;
         }
         int steps = samplesPerSegment < 1 ? 1 : samplesPerSegment;

@@ -9,6 +9,7 @@ import com.ecs.display.plot.geo.GeoMath;
 import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.PolarMath;
 import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Pure position helpers: bearing/range and lat/lon to screen via Cartesian.
@@ -17,6 +18,7 @@ import com.ecs.display.plot.geo.ViewTransform;
 public final class Geom {
 
     private static final double METRES_PER_NM = 1852.0;
+    private static final String NULL_RETURN = "null value encountered; returning";
 
     private Geom() {
     }
@@ -27,7 +29,12 @@ public final class Geom {
     }
 
     public static ScreenPoint toScreen(ViewTransform tx, Cartesian c) {
-        if (tx == null || c == null) {
+        if (tx == null) {
+            PlotLog.debug("tx", tx, NULL_RETURN);
+            return new ScreenPoint(0, 0);
+        }
+        if (c == null) {
+            PlotLog.debug("c", c, NULL_RETURN);
             return new ScreenPoint(0, 0);
         }
         return new ScreenPoint(tx.toScreenX(c), tx.toScreenY(c));
@@ -43,9 +50,11 @@ public final class Geom {
 
     public static Cartesian add(Cartesian a, Cartesian b) {
         if (a == null) {
+            PlotLog.debug("a", a, NULL_RETURN);
             return b == null ? new Cartesian(0, 0) : b.copy();
         }
         if (b == null) {
+            PlotLog.debug("b", b, NULL_RETURN);
             return a.copy();
         }
         return new Cartesian(a.getXNm() + b.getXNm(), a.getYNm() + b.getYNm());
@@ -53,10 +62,12 @@ public final class Geom {
 
     public static Cartesian subtract(Cartesian a, Cartesian b) {
         if (a == null) {
+            PlotLog.debug("a", a, NULL_RETURN);
             return b == null ? new Cartesian(0, 0)
                     : new Cartesian(-b.getXNm(), -b.getYNm());
         }
         if (b == null) {
+            PlotLog.debug("b", b, NULL_RETURN);
             return a.copy();
         }
         return new Cartesian(a.getXNm() - b.getXNm(), a.getYNm() - b.getYNm());
@@ -164,7 +175,15 @@ public final class Geom {
      * Catmull-Rom samples in local Cartesian for a lat/lon control polyline.
      */
     public static Cartesian[] trailSamples(LatLon[] controls, LatLon centre, int samplesPerSeg) {
-        if (controls == null || controls.length < 2 || centre == null) {
+        if (controls == null) {
+            PlotLog.debug("controls", controls, NULL_RETURN);
+            return new Cartesian[0];
+        }
+        if (centre == null) {
+            PlotLog.debug("centre", centre, NULL_RETURN);
+            return new Cartesian[0];
+        }
+        if (controls.length < 2) {
             return new Cartesian[0];
         }
         Cartesian[] local = new Cartesian[controls.length];
@@ -202,7 +221,19 @@ public final class Geom {
      */
     public static void appendCircularArcBezier(Path2D.Double path, ViewTransform tx,
             Cartesian origin, double rangeNm, double startBearingDeg, double endBearingDeg) {
-        if (path == null || tx == null || origin == null || rangeNm <= 0) {
+        if (path == null) {
+            PlotLog.debug("path", path, NULL_RETURN);
+            return;
+        }
+        if (tx == null) {
+            PlotLog.debug("tx", tx, NULL_RETURN);
+            return;
+        }
+        if (origin == null) {
+            PlotLog.debug("origin", origin, NULL_RETURN);
+            return;
+        }
+        if (rangeNm <= 0) {
             return;
         }
         double delta = endBearingDeg - startBearingDeg;

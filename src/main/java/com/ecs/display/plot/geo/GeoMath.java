@@ -1,5 +1,7 @@
 package com.ecs.display.plot.geo;
 
+import com.ecs.display.plot.log.PlotLog;
+
 /**
  * Global lat/lon ↔ local Cartesian about a reference (view centre).
  * Small-area equirectangular: 1° lat ≈ 60 Nm; 1° lon ≈ 60·cos(lat) Nm.
@@ -7,13 +9,19 @@ package com.ecs.display.plot.geo;
 public final class GeoMath {
 
     private static final double NM_PER_DEG = 60.0;
+    private static final String NULL_RETURN = "null value encountered; returning";
 
     private GeoMath() {
     }
 
     /** Lat/lon to local Cartesian (Nm east/north of centre). */
     public static Cartesian toCartesian(LatLon point, LatLon centre) {
-        if (point == null || centre == null) {
+        if (point == null) {
+            PlotLog.debug("point", point, NULL_RETURN);
+            return new Cartesian(0, 0);
+        }
+        if (centre == null) {
+            PlotLog.debug("centre", centre, NULL_RETURN);
             return new Cartesian(0, 0);
         }
         double cosLat = Math.cos(Math.toRadians(centre.getLatDeg()));
@@ -24,7 +32,12 @@ public final class GeoMath {
 
     /** Local Cartesian (Nm) to lat/lon about centre. */
     public static LatLon toLatLon(Cartesian local, LatLon centre) {
-        if (local == null || centre == null) {
+        if (local == null) {
+            PlotLog.debug("local", local, NULL_RETURN);
+            return new LatLon(0, 0);
+        }
+        if (centre == null) {
+            PlotLog.debug("centre", centre, NULL_RETURN);
             return new LatLon(0, 0);
         }
         double cosLat = Math.cos(Math.toRadians(centre.getLatDeg()));

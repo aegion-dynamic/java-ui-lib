@@ -24,6 +24,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 import com.ecs.display.form.Mono;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Depth Window curve. Nothing is drawn until data arrives.
@@ -104,7 +105,15 @@ public class DepthGraph extends JPanel {
      * The cross stays where the mouse left it.
      */
     public void setBulk(double[] x, double[] y) {
-        if (x == null || y == null || x.length != y.length) {
+        if (x == null) {
+            PlotLog.debug("x", x, "null value encountered; returning");
+            return;
+        }
+        if (y == null) {
+            PlotLog.debug("y", y, "null value encountered; returning");
+            return;
+        }
+        if (x.length != y.length) {
             return;
         }
         timeIndexes.clear();
@@ -187,7 +196,20 @@ public class DepthGraph extends JPanel {
         Double nextXMax = read(xMaxField);
         Double nextYMin = read(yMinField);
         Double nextYMax = read(yMaxField);
-        if (nextXMin == null || nextXMax == null || nextYMin == null || nextYMax == null) {
+        if (nextXMin == null) {
+            PlotLog.debug("nextXMin", nextXMin, "null value encountered; returning");
+            return;
+        }
+        if (nextXMax == null) {
+            PlotLog.debug("nextXMax", nextXMax, "null value encountered; returning");
+            return;
+        }
+        if (nextYMin == null) {
+            PlotLog.debug("nextYMin", nextYMin, "null value encountered; returning");
+            return;
+        }
+        if (nextYMax == null) {
+            PlotLog.debug("nextYMax", nextYMax, "null value encountered; returning");
             return;
         }
         if (nextXMax.doubleValue() <= nextXMin.doubleValue()) {
@@ -295,6 +317,7 @@ public class DepthGraph extends JPanel {
             markerX = timeIndexMin + (px - left) * (timeIndexMax - timeIndexMin) / plotW;
             Double onCurve = yOnGraph(markerX);
             if (onCurve == null) {
+                PlotLog.debug("onCurve", onCurve, "null value encountered; returning");
                 markerOn = false;
                 repaint();
                 return;

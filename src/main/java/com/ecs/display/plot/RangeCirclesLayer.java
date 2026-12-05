@@ -36,7 +36,11 @@ public class RangeCirclesLayer implements Layer {
             return;
         }
         double[] rings = scene.getRangeRingsNm();
-        if (rings == null || rings.length == 0) {
+        if (rings == null) {
+            PlotLog.missing("RangeCirclesLayer", "rangeRingsNm", PlotFields.scene(scene));
+            return;
+        }
+        if (rings.length == 0) {
             PlotLog.invalid("RangeCirclesLayer", "rangeRingsNm missing or empty",
                     PlotFields.scene(scene));
             return;

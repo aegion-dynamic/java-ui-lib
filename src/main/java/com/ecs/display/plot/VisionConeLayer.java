@@ -121,6 +121,7 @@ public class VisionConeLayer implements Layer {
 
     private static WeaponTrailPoint lastTrailPoint(WeaponTrailPoint[] trail) {
         if (trail == null) {
+            PlotLog.debug("trail", trail, "null value encountered; returning");
             return null;
         }
         for (int i = trail.length - 1; i >= 0; i--) {

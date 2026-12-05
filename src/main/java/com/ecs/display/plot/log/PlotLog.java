@@ -32,9 +32,12 @@ public final class PlotLog {
 
     /**
      * Required paint input is absent — this plot point does not have the data.
+     * Also emits {@link #debug(String, Object, String)} so the call site shows
+     * {@code null value encountered; returning}.
      * Example: {@code [plot] TargetLayer: plot does not have data: target.position}
      */
     public static void missing(String where, String field) {
+        debug(field, null, "null value encountered; returning");
         emit(where, "plot does not have data: " + field);
     }
 
@@ -47,6 +50,7 @@ public final class PlotLog {
             missing(where, field);
             return;
         }
+        debug(field, null, "null value encountered; returning");
         emit(where, "plot does not have data: " + field + "; " + fieldsDetail);
     }
 

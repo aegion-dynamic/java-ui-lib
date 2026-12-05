@@ -103,6 +103,7 @@ public class WeaponTargetBoxLayer implements Layer {
         }
         WeaponTargetBoxState state = weapon.getTargetBoxState();
         if (state == null) {
+            PlotLog.debug("targetBoxState", state, "null value encountered; using default");
             state = WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN;
         }
         ScreenPoint p = Geom.latLonToScreen(tx, box, centre);
