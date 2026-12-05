@@ -1,0 +1,155 @@
+package com.ecs.display.plot;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.util.List;
+
+import com.ecs.display.plot.geo.Cartesian;
+import com.ecs.display.plot.geo.GeoMath;
+import com.ecs.display.plot.geo.LatLon;
+import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.geom.Geom;
+import com.ecs.display.plot.geom.ScreenPoint;
+
+/**
+ * Engagement target mark: blue square box with a yellow course/speed arrow.
+ * Draws every non-null TargetData under the scene's engagements, with labels.
+ */
+public class TargetLayer implements Layer {
+
+    private static final Color ARROW = new Color(0xF5, 0xC5, 0x18);
+    private static final Color BOX = new Color(0x3A, 0x7A, 0xD6);
+    private static final Color ENGAGEMENT_LABEL = new Color(180, 200, 220);
+    private static final int HALF_BOX = 10;
+
+    public String getId() {
+        return LayerVisibility.TARGET;
+    }
+
+    public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("TargetLayer", "scene");
+            return;
+        }
+        LatLon centre = scene.getCentre();
+        EngagementData[] engagements = scene.getEngagements();
+        if (centre == null) {
+            PlotErrors.requiredNull("TargetLayer", "centre");
+            return;
+        }
+        if (engagements == null) {
+            PlotErrors.requiredNull("TargetLayer", "engagements");
+            return;
+        }
+        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        Graphics2D local = (Graphics2D) g.create();
+        for (int i = 0; i < engagements.length; i++) {
+            EngagementData engagement = engagements[i];
+            if (engagement == null) {
+                PlotErrors.requiredNull("TargetLayer", "engagements[" + i + "]");
+                continue;
+            }
+            TargetData[] targets = engagement.getTargets();
+            if (targets == null) {
+                PlotErrors.requiredNull("TargetLayer",
+                        "targets for engagement=" + engagement.getId());
+                continue;
+            }
+            boolean engagementLabelDrawn = false;
+            for (int t = 0; t < targets.length; t++) {
+                TargetData target = targets[t];
+                if (target == null) {
+                    PlotErrors.requiredNull("TargetLayer",
+                            "targets[" + t + "] engagement=" + engagement.getId());
+                    continue;
+                }
+                if (target.getPosition() == null) {
+                    PlotErrors.requiredNull("TargetLayer",
+                            "target position engagement=" + engagement.getId());
+                    continue;
+                }
+                ScreenPoint p = paintTarget(local, tx, centre, target);
+                if (p != null) {
+                    SceneLabel.draw(local, p.getX(), p.getY(), target.getLabel(), ARROW);
+                    if (!engagementLabelDrawn) {
+                        SceneLabel.drawOffset(local, p.getX(), p.getY(),
+                                engagement.getLabel(), ENGAGEMENT_LABEL, -14);
+                        engagementLabelDrawn = true;
+                    }
+                }
+            }
+        }
+        local.dispose();
+    }
+
+    /**
+     * Pure: blue square at the target position plus a yellow course vector
+     * (length = speed knots as Nm) with a larger arrowhead.
+     * @return screen point of the mark, or null when skipped
+     */
+    public static ScreenPoint paintTarget(Graphics2D g, ViewTransform tx, LatLon centre,
+                                          TargetData target) {
+        if (g == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "g");
+            return null;
+        }
+        if (tx == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "tx");
+            return null;
+        }
+        if (centre == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "centre");
+            return null;
+        }
+        if (target == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "target");
+            return null;
+        }
+        if (target.getPosition() == null) {
+            PlotErrors.requiredNull("TargetLayer.paintTarget", "target.position");
+            return null;
+        }
+        Cartesian origin = GeoMath.toCartesian(target.getPosition(), centre);
+        ScreenPoint p = Geom.toScreen(tx, origin);
+        int x = p.getX();
+        int y = p.getY();
+
+        g.setColor(BOX);
+        g.setStroke(new BasicStroke(1.5f));
+        g.drawRect(x - HALF_BOX, y - HALF_BOX, HALF_BOX * 2, HALF_BOX * 2);
+
+        double speedKnots = target.getSpeedKnots();
+        if (speedKnots > 0) {
+            double courseDeg = target.getCourseDeg();
+            ScreenPoint tip = Geom.toScreenFrom(tx, origin, speedKnots, courseDeg);
+            g.setColor(ARROW);
+            g.setStroke(new BasicStroke(2f));
+            g.drawLine(x, y, tip.getX(), tip.getY());
+            double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
+            ScreenPoint[] head = arrowHeadFrom(tx, origin, speedKnots, courseDeg, headNm);
+            g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
+        }
+        return p;
+    }
+
+    /**
+     * Arrowhead at the tip of a course vector starting from {@code origin}
+     * (same geometry as {@link Geom#arrowHead}, offset from an arbitrary point).
+     */
+    private static ScreenPoint[] arrowHeadFrom(ViewTransform tx, Cartesian origin,
+            double tipNm, double courseDeg, double headNm) {
+        Cartesian tip = Geom.offsetFrom(origin, tipNm, courseDeg);
+        Cartesian left = Geom.offsetFrom(tip, headNm, courseDeg + 155.0);
+        Cartesian right = Geom.offsetFrom(tip, headNm, courseDeg - 155.0);
+        ScreenPoint[] pts = new ScreenPoint[3];
+        pts[0] = Geom.toScreen(tx, tip);
+        pts[1] = Geom.toScreen(tx, left);
+        pts[2] = Geom.toScreen(tx, right);
+        return pts;
+    }
+
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+                                   int width, int height) {
+    }
+}

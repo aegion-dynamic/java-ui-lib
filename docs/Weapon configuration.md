@@ -40,10 +40,13 @@ Create uses a text box, so you type a new name. Modify, List, and Delete use a d
 ```text
 getAllWc()
     takenFrom    copy every model into a new LinkedList
+    unique       drop a later row with the same weapon type and name
     filter       keep the selected weapon type
     names        the config-name strings
     setNames     those strings become the rows
 ```
+
+`takenFrom` calls `unique` before it returns. The same weapon type and the same config name keep the first model. A later `getAllWc()` copies again and drops those repeats, so the drop-down does not grow a second copy. WAR and EXE with the same name both stay. Nothing is removed from their map.
 
 `WeaponConfigService.modelCollection` is the sample collection. Their store is a map. `getAllWc()` returns the models, not the map. If you were given the map, pass `map.values()`.
 
@@ -102,3 +105,27 @@ A bad value blanks that one control.
 | Comments | The area text. |
 
 `getWeaponState()` is the radio. `getConfigName()` is the typed name or the selected row. `isFilling()` is true while `setNames` or `apply` is rebuilding the form.
+
+---
+
+## Hints and limits
+
+Create and Modify show a hint line under Cancel and OK. Focusing a box writes that box's hint. The numbers in the hint are the limits. OK calls `withinLimits()` before it saves. The first box outside its limit turns the hint border red and the form stays open.
+
+| Box | Hint | Limit |
+|---|---|---|
+| Config name | Weapon Config Name Cannot Be Empty | The name has to contain something. |
+| Initial Speed | Set Initial Order Spd (kts) | A speed row has to be selected. The rows are 24 to 50. |
+| Ordered Speed | Set Approach Spd (kts): 24-50 | 24 through 50 knots. |
+| Ordered Depth | Set Approach Depth (m): 0-600 | 0 through 600 metres. |
+| Search Speed | Set Search Speed (kts): 24-50 | 24 through 50 knots. |
+| UDL | Set Upper Dopth Limit (m): 0-600 | 0 through 600 metres. |
+| LDL | Set Lower Dopth Limit (m): 0-600 | 0 through 600 metres, and the number has to be greater than UDL. |
+| LDL above UDL | LDL must be greater than UDL. | Shown when both depths are in range and LDL is not greater. |
+| ASH | Set Anti-Self-Homing State | A row has to be selected. |
+| Acoustic Head Mode | Set ACC Head Mode | A row has to be selected. |
+| Attack Mode | Set Attack Mode | A row has to be selected. |
+| Wake Guidance, Guidance Mode | Set Guidance Mode | A row has to be selected. |
+| Homing Mode | Set Homing Mode | A row has to be selected. |
+
+Enb Dist, Max RD, Sonar Range, and the comments have no limit in that line. A blank speed or depth fails its range. `24`, `24.5`, and `24 kn` all count as the number 24.

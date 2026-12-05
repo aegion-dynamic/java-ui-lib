@@ -1,0 +1,117 @@
+package com.ecs.display.plot;
+
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.util.List;
+
+import com.ecs.display.plot.geo.LatLon;
+import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.geom.Geom;
+import com.ecs.display.plot.geom.ScreenPoint;
+
+/**
+ * Weapon target box: colored + (H/V from {@link WeaponTargetBoxState})
+ * inside a light-gray square, distinct from the white engagement target mark.
+ */
+public class WeaponTargetBoxLayer implements Layer {
+
+    private static final Color GREEN = new Color(0x2E, 0xA8, 0x4A);
+    private static final Color RED = new Color(0xE5, 0x39, 0x35);
+    private static final Color BOX = new Color(0xB0, 0xB0, 0xB0);
+    private static final Color LABEL = new Color(0xDC, 0xDC, 0xDC);
+    private static final int HALF_BOX = 10;
+    private static final int ARM = 14;
+
+    public String getId() {
+        return LayerVisibility.WEAPON_TARGET_BOX;
+    }
+
+    public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer", "scene");
+            return;
+        }
+        LatLon centre = scene.getCentre();
+        EngagementData[] engagements = scene.getEngagements();
+        if (centre == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer", "centre");
+            return;
+        }
+        if (engagements == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer", "engagements");
+            return;
+        }
+        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        Graphics2D local = (Graphics2D) g.create();
+        for (int i = 0; i < engagements.length; i++) {
+            EngagementData engagement = engagements[i];
+            if (engagement == null) {
+                PlotErrors.requiredNull("WeaponTargetBoxLayer", "engagements[" + i + "]");
+                continue;
+            }
+            WeaponData[] weapons = engagement.getWeapons();
+            if (weapons == null) {
+                PlotErrors.requiredNull("WeaponTargetBoxLayer",
+                        "weapons for engagement=" + engagement.getId());
+                continue;
+            }
+            for (int w = 0; w < weapons.length; w++) {
+                if (weapons[w] == null) {
+                    PlotErrors.requiredNull("WeaponTargetBoxLayer",
+                            "weapons[" + w + "] engagement=" + engagement.getId());
+                    continue;
+                }
+                paintBox(local, tx, centre, weapons[w]);
+            }
+        }
+        local.dispose();
+    }
+
+    /**
+     * Pure: colored cross and enclosing square at the weapon target-box position.
+     */
+    public static void paintBox(Graphics2D g, ViewTransform tx, LatLon centre, WeaponData weapon) {
+        if (g == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "g");
+            return;
+        }
+        if (tx == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "tx");
+            return;
+        }
+        if (centre == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "centre");
+            return;
+        }
+        if (weapon == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "weapon");
+            return;
+        }
+        LatLon box = weapon.getTargetBoxPosition();
+        if (box == null) {
+            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox",
+                    "targetBoxPosition weapon=" + weapon.getLabel());
+            return;
+        }
+        WeaponTargetBoxState state = weapon.getTargetBoxState();
+        if (state == null) {
+            state = WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN;
+        }
+        ScreenPoint p = Geom.latLonToScreen(tx, box, centre);
+        int x = p.getX();
+        int y = p.getY();
+        g.setStroke(new BasicStroke(1.5f));
+        g.setColor(state.isHorizontalGreen() ? GREEN : RED);
+        g.drawLine(x - ARM, y, x + ARM, y);
+        g.setColor(state.isVerticalGreen() ? GREEN : RED);
+        g.drawLine(x, y - ARM, x, y + ARM);
+        g.setColor(BOX);
+        g.drawRect(x - HALF_BOX, y - HALF_BOX, HALF_BOX * 2, HALF_BOX * 2);
+        SceneLabel.draw(g, x, y, weapon.getLabel(), LABEL);
+    }
+
+    public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,
+                                   int width, int height) {
+    }
+}

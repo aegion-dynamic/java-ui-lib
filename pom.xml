@@ -31,7 +31,7 @@
         <configuration>
           <archive>
             <manifest>
-              <mainClass>page.FunctionPage</mainClass>
+              <mainClass>com.ecs.display.EcsView</mainClass>
             </manifest>
           </archive>
         </configuration>

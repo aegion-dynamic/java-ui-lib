@@ -73,7 +73,22 @@ WC starts as:
 | F11 | -------- |
 | F12 | Stop |
 
-F7 on WC swaps that row for the tube row: Tube 1, LL Tube 2, Tube 3, Tube 4, Tube 5, Tube 6, TORPS, then the same F8–F12 words. Pressing F7 again restores the first WC row. Eng has one row and does not swap.
+F7 on WC swaps that row for the tube row. Pressing F7 again restores the first WC row. Eng has one row and does not swap.
+
+| Key | Words on the tube row | What the key does |
+|---|---|---|
+| F1 | Tube 1 | Shows tube 01 |
+| F2 | LL Tube 2 | Shows tube 02 |
+| F3 | Tube 3 | Shows tube 03 |
+| F4 | Tube 4 | Shows tube 04 |
+| F5 | Tube 5 | Shows tube 05 |
+| F6 | Tube 6 | Shows tube 06 |
+| F7 | TORPS | Swaps back to the first WC row |
+| F8 | Tube 7 | Shows tube 07 |
+| F9 | Tube 8 | Shows tube 08 |
+| F10 | LLCHM | The words only. This key does not change the tube. |
+| F11 | -------- | The words only. |
+| F12 | Stop | The words only. |
 
 There is no second footer class for Eng and another for WC. Both rows are `setLabels` on this bar.
 

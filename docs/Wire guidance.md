@@ -1,8 +1,10 @@
 # Wire guidance
 
-Class: `WcPage`. This is the centre of the window while the green chip says WC. The header and the footer stay on the window. This page leaves them there. See `docs/Footer.md` for why that bar is built once.
+Class: `WgView`. This is the centre of the window while wire guidance is showing. The header and the footer stay on the window. This page leaves them there. See `docs/Footer.md` for why that bar is built once.
 
 COG/SOG is one `MotionReadout`. The window calls `placeReadout` to put that strip at the top of this page, and `takeReadout` to take the same strip back to Eng.
+
+The PPI is the same `GraphicsView` Eng uses. The window calls `placePlot` to put it in the left centre, where the note used to sit, and `takePlot` to put it back beside the Eng forms. The Depth Window stays under that plot.
 
 ---
 
@@ -12,7 +14,7 @@ The left side is a note and the Depth Window. The right side is a column of sect
 
 | Piece | What you see | How to replace it |
 |---|---|---|
-| Note | The purple card at the top left. | `setNote` |
+| PPI | The plot in the left centre. | `placePlot` / `takePlot` on the window. `setNote` still replaces that centre. |
 | Depth Window | The dark plot under the note. | `setDepthWindow` replaces the panel. Depth data still goes through the methods below. |
 | Gauges | The coloured meters. | `setGauges` |
 | Trajectory | The tube drop-down and the trajectory fields. `showTube` sets the tube, for example `"02"`. | `setTrajectory` |
@@ -25,7 +27,7 @@ The left side is a note and the Depth Window. The right side is a column of sect
 
 ## Depth Window
 
-The Depth Window is the dark plot titled **Depth Window**. The class that draws it is `DepthGraph`. `WcPage` builds one graph and keeps it. Send samples to the page. The page forwards them to that graph.
+The Depth Window is the dark plot titled **Depth Window**. The class that draws it is `DepthGraph`. `WgView` builds one graph and keeps it. Send samples to the page. The page forwards them to that graph.
 
 When WC opens you see the axes, the title, and four boxes along the bottom: X min, X max, Y min, Y max. They start at 0, 40, 0, and 10. Those boxes only change how much of the line is on screen. They do not change the samples.
 
@@ -41,7 +43,7 @@ The cross is drawn only while the pointer is over the plot and the curve passes 
 
 The axes are there as soon as the page opens. A line appears after you give at least two points. One point is stored and draws nothing, because a line needs a start and an end. The line connects the points in the order you gave them.
 
-Call these on the `WcPage` you are showing:
+Call these on the `WgView` you are showing:
 
 | Call | What you pass | What the plot does |
 |---|---|---|
@@ -68,6 +70,47 @@ Points outside the axis boxes are still stored. Widen X max or Y max, or type a 
 ### The sample line
 
 `loadDummyDepth` runs when the Depth Window is built. It puts a 70-point curve on the graph so the cross has something to follow. Delete that call when your own samples are wired. The axes still show, and the cross still follows the mouse once your line has two points.
+
+## Loading and reading the forms
+
+Torpedo Trajectory and Torpedo Parameters keep their boxes, the same way Engagement Parameters keeps its fields. `apply` writes a plain object onto the boxes. `read` copies the boxes back into a new object. The text stays text. `Convert` turns a number into that text, and the text back into a number.
+
+Each tube has its own trajectory. Loading tube 02 does not change the tube on screen. `getSelectedTube` is the tube the drop-down is showing. `showTube` still changes that.
+
+| Call | What it does |
+|---|---|
+| `applyTrajectory(tube, value)` | Writes that tube. `"02"` and `"2"` are the same tube. A tube outside 01–08, or a null value, leaves the form as it is. |
+| `readTrajectory(tube)` | The text now in that tube's boxes. Null when the tube is not 01–08. |
+| `applyTorpedoParameters(value)` | Writes every output and input. A null value leaves the table as it is. A null property blanks that one cell. |
+| `readTorpedoParameters()` | The text now in those cells. |
+| `getSelectedTube()` | `"01"` through `"08"`. |
+
+A walk-through of these calls, the eight tubes, and `Convert` is in `docs/Wire guidance forms.md`.
+
+Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. The words `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send control and has no value.
+
+```java
+Trajectory tube = new Trajectory();
+tube.setRt("0:1:12");
+tube.setMaxRt(Convert.text(26.5f));
+tube.setTgtId("T3");
+wc.applyTrajectory("02", tube);
+
+Trajectory loaded = wc.readTrajectory("02");
+Float maxRt = Convert.toFloat(loaded.getMaxRt());
+
+TorpedoParameters rows = new TorpedoParameters();
+rows.setEnableDistOutput(Convert.text(500f));
+rows.setSaPatternInput("SP2");
+wc.applyTorpedoParameters(rows);
+
+TorpedoParameters back = wc.readTorpedoParameters();
+String pattern = back.getSaPatternInput();
+```
+
+A drop-down selects the row whose text matches. A word that is not in the list is added, so the loaded value still shows. A blank property clears the selection.
+
+`setTrajectory` and `setTorpedoParameters` replace the panel on screen. `apply` and `read` keep using the boxes this page built.
 
 ### Replacing the panel
 
