@@ -309,6 +309,61 @@ public class GraphicsSceneState {
         this.engagements = copyEngagements(engagements);
     }
 
+    /** Append one engagement. A null value is skipped. */
+    public void addEngagement(EngagementData engagement) {
+        if (engagement == null) {
+            return;
+        }
+        EngagementData copy = engagement.copy();
+        int count = engagements == null ? 0 : engagements.length;
+        EngagementData[] next = new EngagementData[count + 1];
+        if (count > 0) {
+            System.arraycopy(engagements, 0, next, 0, count);
+        }
+        next[count] = copy;
+        engagements = next;
+        rememberVisible(copy.getId());
+    }
+
+    /**
+     * Replace the targets on the engagement with this id.
+     * A null array leaves the targets already drawn. An empty array clears them.
+     * The engagement is created when the id is new.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        if (targets == null) {
+            return;
+        }
+        ensureEngagement(engagementId).setTargets(EngagementData.copyTargets(targets));
+    }
+
+    /** Append one target on that engagement. A null target is skipped. */
+    public void addTarget(String engagementId, TargetData target) {
+        if (target == null) {
+            return;
+        }
+        ensureEngagement(engagementId).addTarget(target.copy());
+    }
+
+    /**
+     * Replace the weapons on the engagement with this id.
+     * A null array leaves the weapons already drawn. An empty array clears them.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        if (weapons == null) {
+            return;
+        }
+        ensureEngagement(engagementId).setWeapons(EngagementData.copyWeapons(weapons));
+    }
+
+    /** Append one weapon on that engagement. A null weapon is skipped. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        if (weapon == null) {
+            return;
+        }
+        ensureEngagement(engagementId).addWeapon(weapon.copy());
+    }
+
     /**
      * Ids of engagements considered visible on the PPI.
      * Stored for a later paint filter; not applied by layers yet.
@@ -416,6 +471,40 @@ public class GraphicsSceneState {
         LatLon centre = getCentre();
         double lat = centre == null ? 0 : centre.getLatDeg();
         return GeoMath.lonHalfSpanDeg(rangeNm, lat);
+    }
+
+    private EngagementData ensureEngagement(String engagementId) {
+        String id = engagementId == null ? "" : engagementId;
+        if (engagements != null) {
+            for (int i = 0; i < engagements.length; i++) {
+                if (engagements[i] != null && id.equals(engagements[i].getId())) {
+                    return engagements[i];
+                }
+            }
+        }
+        EngagementData created = new EngagementData();
+        created.setId(id);
+        created.setLabel(id);
+        addEngagement(created);
+        return engagements[engagements.length - 1];
+    }
+
+    private void rememberVisible(String id) {
+        String name = id == null ? "" : id;
+        if (visibleEngagementIds != null) {
+            for (int i = 0; i < visibleEngagementIds.length; i++) {
+                if (name.equals(visibleEngagementIds[i])) {
+                    return;
+                }
+            }
+        }
+        int count = visibleEngagementIds == null ? 0 : visibleEngagementIds.length;
+        String[] next = new String[count + 1];
+        if (count > 0) {
+            System.arraycopy(visibleEngagementIds, 0, next, 0, count);
+        }
+        next[count] = name;
+        visibleEngagementIds = next;
     }
 
     private EngagementData ensureFirstEngagement() {
