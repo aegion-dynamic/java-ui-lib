@@ -6,6 +6,8 @@ import java.awt.Graphics2D;
 import java.util.List;
 
 import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Dark blue safety circle around ownship with radius {@link GraphicsSceneState#getSafetyNm()}.
@@ -19,17 +21,17 @@ public class SafetyCircleLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("SafetyCircleLayer", "scene");
+        if (!PlotLog.requireNonNull("SafetyCircleLayer", "scene", scene)) {
             return;
         }
         if (scene.getCentre() == null) {
-            PlotErrors.requiredNull("SafetyCircleLayer", "centre");
+            PlotLog.missing("SafetyCircleLayer", "centre", PlotFields.scene(scene));
             return;
         }
         double radiusNm = scene.getSafetyNm();
         if (radiusNm <= 0) {
-            PlotErrors.invalid("SafetyCircleLayer", "invalid safetyNm=" + radiusNm);
+            PlotLog.invalid("SafetyCircleLayer", "safetyNm=" + radiusNm,
+                    PlotFields.ownship(scene.getOwnship()));
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -39,11 +41,12 @@ public class SafetyCircleLayer implements Layer {
     }
 
     public static void paintSafety(Graphics2D g, ViewTransform tx, double radiusNm) {
-        if (g == null || tx == null) {
+        if (!PlotLog.requireNonNull("SafetyCircleLayer.paintSafety", "g", g)
+                || !PlotLog.requireNonNull("SafetyCircleLayer.paintSafety", "tx", tx)) {
             return;
         }
         if (radiusNm <= 0) {
-            PlotErrors.invalid("SafetyCircleLayer.paintSafety", "invalid radiusNm=" + radiusNm);
+            PlotLog.invalid("SafetyCircleLayer.paintSafety", "radiusNm=" + radiusNm);
             return;
         }
         int r = (int) Math.round(radiusNm * tx.getPixelsPerNm());

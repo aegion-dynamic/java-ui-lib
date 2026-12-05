@@ -9,6 +9,8 @@ import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Weapon target box: colored + (H/V from {@link WeaponTargetBoxState})
@@ -28,38 +30,37 @@ public class WeaponTargetBoxLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer", "scene");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer", "scene", scene)) {
             return;
         }
         LatLon centre = scene.getCentre();
         EngagementData[] engagements = scene.getEngagements();
-        if (centre == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer", "centre");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer", "centre", centre,
+                PlotFields.scene(scene))) {
             return;
         }
-        if (engagements == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer", "engagements");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer", "engagements", engagements,
+                PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
-            if (engagement == null) {
-                PlotErrors.requiredNull("WeaponTargetBoxLayer", "engagements[" + i + "]");
+            if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
+                    "engagements[" + i + "]", engagement)) {
                 continue;
             }
             WeaponData[] weapons = engagement.getWeapons();
-            if (weapons == null) {
-                PlotErrors.requiredNull("WeaponTargetBoxLayer",
-                        "weapons for engagement=" + engagement.getId());
+            if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
+                    "weapons for engagement=" + engagement.getId(), weapons,
+                    PlotFields.engagement(engagement))) {
                 continue;
             }
             for (int w = 0; w < weapons.length; w++) {
-                if (weapons[w] == null) {
-                    PlotErrors.requiredNull("WeaponTargetBoxLayer",
-                            "weapons[" + w + "] engagement=" + engagement.getId());
+                if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
+                        "weapons[" + w + "] engagement=" + engagement.getId(), weapons[w],
+                        PlotFields.engagement(engagement))) {
                     continue;
                 }
                 paintBox(local, tx, centre, weapons[w]);
@@ -72,26 +73,23 @@ public class WeaponTargetBoxLayer implements Layer {
      * Pure: colored cross and enclosing square at the weapon target-box position.
      */
     public static void paintBox(Graphics2D g, ViewTransform tx, LatLon centre, WeaponData weapon) {
-        if (g == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "g");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer.paintBox", "g", g)) {
             return;
         }
-        if (tx == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "tx");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer.paintBox", "tx", tx)) {
             return;
         }
-        if (centre == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "centre");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer.paintBox", "centre", centre)) {
             return;
         }
-        if (weapon == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox", "weapon");
+        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer.paintBox", "weapon", weapon)) {
             return;
         }
         LatLon box = weapon.getTargetBoxPosition();
         if (box == null) {
-            PlotErrors.requiredNull("WeaponTargetBoxLayer.paintBox",
-                    "targetBoxPosition weapon=" + weapon.getLabel());
+            PlotLog.missing("WeaponTargetBoxLayer.paintBox",
+                    "targetBoxPosition weapon=" + weapon.getLabel(),
+                    PlotFields.weapon(weapon));
             return;
         }
         WeaponTargetBoxState state = weapon.getTargetBoxState();

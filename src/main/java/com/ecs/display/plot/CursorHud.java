@@ -11,6 +11,8 @@ import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.PolarMath;
 import com.ecs.display.plot.geo.RangeBearing;
 import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Bottom-right cursor readout: lat, long, range, bearing under the pointer.
@@ -33,20 +35,18 @@ public final class CursorHud {
      */
     public static void paint(Graphics2D g, int width, int height, GraphicsSceneState scene,
                              int px, int py) {
-        if (g == null) {
-            PlotErrors.requiredNull("CursorHud", "g");
+        if (!PlotLog.requireNonNull("CursorHud", "g", g)) {
             return;
         }
-        if (scene == null) {
-            PlotErrors.requiredNull("CursorHud", "scene");
+        if (!PlotLog.requireNonNull("CursorHud", "scene", scene)) {
             return;
         }
         if (scene.getCentre() == null) {
-            PlotErrors.requiredNull("CursorHud", "centre");
+            PlotLog.missing("CursorHud", "centre", PlotFields.scene(scene));
             return;
         }
         if (width < 40 || height < 40) {
-            PlotErrors.invalid("CursorHud",
+            PlotLog.invalid("CursorHud",
                     "view too small width=" + width + " height=" + height);
             return;
         }

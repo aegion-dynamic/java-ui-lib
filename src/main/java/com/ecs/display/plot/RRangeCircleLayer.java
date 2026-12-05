@@ -9,6 +9,8 @@ import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Light blue RRange circle around each engagement target.
@@ -22,37 +24,58 @@ public class RRangeCircleLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
+        if (!PlotLog.requireNonNull("RRangeCircleLayer", "scene", scene)) {
             return;
         }
         LatLon centre = scene.getCentre();
         EngagementData[] engagements = scene.getEngagements();
-        if (centre == null || engagements == null) {
+        if (!PlotLog.requireNonNull("RRangeCircleLayer", "centre", centre,
+                PlotFields.scene(scene))) {
+            return;
+        }
+        if (!PlotLog.requireNonNull("RRangeCircleLayer", "engagements", engagements,
+                PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
-            if (engagement == null) {
+            if (!PlotLog.requireNonNull("RRangeCircleLayer",
+                    "engagements[" + i + "]", engagement)) {
                 continue;
             }
             double radiusNm = engagement.getRRangeNm();
             if (radiusNm <= 0) {
-                PlotErrors.invalid("RRangeCircleLayer",
-                        "invalid rRangeNm=" + radiusNm
-                                + " engagement=" + engagement.getId());
+                PlotLog.invalid("RRangeCircleLayer",
+                        "rRangeNm=" + radiusNm + " engagement=" + engagement.getId(),
+                        PlotFields.engagement(engagement));
                 continue;
             }
             TargetData[] targets = engagement.getTargets();
-            if (targets == null) {
+            if (!PlotLog.requireNonNull("RRangeCircleLayer",
+                    "targets for engagement=" + engagement.getId(), targets,
+                    PlotFields.engagement(engagement))) {
                 continue;
             }
             for (int t = 0; t < targets.length; t++) {
-                if (targets[t] == null || targets[t].getPosition() == null) {
+                TargetData target = targets[t];
+                if (target == null) {
+                    PlotLog.missing("RRangeCircleLayer",
+                            "targets[" + t + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
                     continue;
                 }
-                paintRRange(local, tx, centre, targets[t].getPosition(), radiusNm);
+                if (target.getPosition() == null) {
+                    PlotLog.missing("RRangeCircleLayer",
+                            "target.position engagement=" + engagement.getId(),
+                            PlotFields.join(new String[] {
+                                    PlotFields.engagement(engagement),
+                                    "target={" + PlotFields.target(target) + "}"
+                            }));
+                    continue;
+                }
+                paintRRange(local, tx, centre, target.getPosition(), radiusNm);
             }
         }
         local.dispose();
@@ -60,11 +83,15 @@ public class RRangeCircleLayer implements Layer {
 
     public static void paintRRange(Graphics2D g, ViewTransform tx, LatLon centre,
             LatLon target, double radiusNm) {
-        if (g == null || tx == null || centre == null || target == null) {
+        if (!PlotLog.requireNonNull("RRangeCircleLayer.paintRRange", "g", g)
+                || !PlotLog.requireNonNull("RRangeCircleLayer.paintRRange", "tx", tx)
+                || !PlotLog.requireNonNull("RRangeCircleLayer.paintRRange", "centre", centre)
+                || !PlotLog.requireNonNull("RRangeCircleLayer.paintRRange", "target", target)) {
             return;
         }
         if (radiusNm <= 0) {
-            PlotErrors.invalid("RRangeCircleLayer.paintRRange", "invalid radiusNm=" + radiusNm);
+            PlotLog.invalid("RRangeCircleLayer.paintRRange", "radiusNm=" + radiusNm,
+                    "target={" + PlotFields.latLon(target) + "}");
             return;
         }
         ScreenPoint p = Geom.latLonToScreen(tx, target, centre);

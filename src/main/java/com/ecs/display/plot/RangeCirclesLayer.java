@@ -10,6 +10,8 @@ import com.ecs.display.plot.geo.Cartesian;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Range-rings layer. Drawing is a pure static function of transform and ring radii (Nm).
@@ -26,17 +28,17 @@ public class RangeCirclesLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("RangeCirclesLayer", "scene");
+        if (!PlotLog.requireNonNull("RangeCirclesLayer", "scene", scene)) {
             return;
         }
         if (scene.getCentre() == null) {
-            PlotErrors.requiredNull("RangeCirclesLayer", "centre");
+            PlotLog.missing("RangeCirclesLayer", "centre", PlotFields.scene(scene));
             return;
         }
         double[] rings = scene.getRangeRingsNm();
         if (rings == null || rings.length == 0) {
-            PlotErrors.invalid("RangeCirclesLayer", "rangeRingsNm missing or empty");
+            PlotLog.invalid("RangeCirclesLayer", "rangeRingsNm missing or empty",
+                    PlotFields.scene(scene));
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -52,7 +54,9 @@ public class RangeCirclesLayer implements Layer {
      */
     public static void paintRangeRings(Graphics2D g, ViewTransform tx, double[] ringsNm,
             double displayRangeNm) {
-        if (tx == null || ringsNm == null) {
+        if (!PlotLog.requireNonNull("RangeCirclesLayer.paintRangeRings", "tx", tx)
+                || !PlotLog.requireNonNull("RangeCirclesLayer.paintRangeRings", "ringsNm",
+                        ringsNm)) {
             return;
         }
         int cx = tx.centreX();

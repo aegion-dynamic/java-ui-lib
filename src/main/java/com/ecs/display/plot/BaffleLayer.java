@@ -7,6 +7,8 @@ import java.util.List;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Baffle layer. Drawing is a pure static function of course, delta, and radius (Nm).
@@ -24,17 +26,17 @@ public class BaffleLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("BaffleLayer", "scene");
+        if (!PlotLog.requireNonNull("BaffleLayer", "scene", scene)) {
             return;
         }
         if (scene.getCentre() == null) {
-            PlotErrors.requiredNull("BaffleLayer", "centre");
+            PlotLog.missing("BaffleLayer", "centre", PlotFields.scene(scene));
             return;
         }
         double deltaDeg = scene.getBaffleDeltaDeg();
         if (deltaDeg <= 0) {
-            PlotErrors.invalid("BaffleLayer", "invalid baffleDeltaDeg=" + deltaDeg);
+            PlotLog.invalid("BaffleLayer", "baffleDeltaDeg=" + deltaDeg,
+                    PlotFields.scene(scene));
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -50,11 +52,11 @@ public class BaffleLayer implements Layer {
      */
     public static void paintBaffle(Graphics2D g, ViewTransform tx, double courseDeg,
             double deltaDeg, double radiusNm) {
-        if (tx == null) {
+        if (!PlotLog.requireNonNull("BaffleLayer.paintBaffle", "tx", tx)) {
             return;
         }
         if (radiusNm <= 0) {
-            PlotErrors.invalid("BaffleLayer.paintBaffle", "invalid radiusNm=" + radiusNm);
+            PlotLog.invalid("BaffleLayer.paintBaffle", "radiusNm=" + radiusNm);
             return;
         }
         double stern = courseDeg + 180.0;

@@ -9,6 +9,8 @@ import com.ecs.display.plot.EngagementData;
 import com.ecs.display.plot.GraphicsSceneState;
 import com.ecs.display.plot.GraphicsView;
 import com.ecs.display.plot.OwnshipData;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 import com.ecs.display.wg.WgView;
 
 /**
@@ -117,7 +119,16 @@ public final class SystemBackendAdapter {
     private void publish() {
         GraphicsSceneState scene = view.getScene();
 
+        PlotLog.fields("SystemBackendAdapter.publish", PlotFields.join(new String[] {
+                "pulledOwnship={" + PlotFields.ownship(pulledOwnship) + "}",
+                PlotFields.engagements(pulledEngagements),
+                PlotFields.pair("visibleEngagementIds",
+                        formatIds(pulledVisibleEngagementIds))
+        }));
+
         if (pulledOwnship == null) {
+            PlotLog.missing("SystemBackendAdapter.publish", "ownship",
+                    "producer returned null ownship");
             OwnshipData unset = new OwnshipData();
             unset.setLabel(null);
             unset.setPosition(null);
@@ -129,8 +140,37 @@ public final class SystemBackendAdapter {
             scene.setOwnship(pulledOwnship);
         }
 
+        if (pulledEngagements == null) {
+            PlotLog.missing("SystemBackendAdapter.publish", "engagements",
+                    "producer returned null engagements");
+        }
         scene.setEngagements(pulledEngagements);
         scene.setVisibleEngagementIds(pulledVisibleEngagementIds);
+
+        PlotLog.fields("SystemBackendAdapter.publish.scene",
+                PlotFields.join(new String[] {
+                        PlotFields.scene(scene),
+                        PlotFields.engagements(scene.getEngagements())
+                }));
         view.setScene(scene);
+    }
+
+    private static String formatIds(String[] ids) {
+        if (ids == null) {
+            return "null";
+        }
+        if (ids.length == 0) {
+            return "[]";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append('[');
+        for (int i = 0; i < ids.length; i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(ids[i] == null ? "null" : ids[i]);
+        }
+        sb.append(']');
+        return sb.toString();
     }
 }

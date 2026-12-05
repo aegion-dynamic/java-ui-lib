@@ -17,6 +17,8 @@ import javax.swing.Timer;
 import com.ecs.display.plot.geo.DistanceUnit;
 import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * PPI graphics surface for the Eng dark area.
@@ -108,6 +110,8 @@ public class GraphicsView extends JPanel {
     /** Replace the scene snapshot and schedule a redraw. */
     public void setScene(GraphicsSceneState state) {
         if (state == null) {
+            PlotLog.missing("GraphicsView.setScene", "state",
+                    "incoming scene was null; using empty default");
             scene = new GraphicsSceneState();
         } else {
             scene = state.copy();
@@ -297,6 +301,15 @@ public class GraphicsView extends JPanel {
         int height = getHeight();
         graphics.setColor(BASE);
         graphics.fillRect(0, 0, width, height);
+
+        if (scene == null) {
+            PlotLog.missing("GraphicsView.paintComponent", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotLog.missing("GraphicsView.paintComponent", "centre",
+                    PlotFields.scene(scene));
+        }
 
         Graphics2D g = (Graphics2D) graphics.create();
         List<Selectable> picks = new ArrayList<Selectable>();
