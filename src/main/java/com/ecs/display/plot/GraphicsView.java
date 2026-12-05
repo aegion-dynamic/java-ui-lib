@@ -17,6 +17,8 @@ import javax.swing.Timer;
 import com.ecs.display.plot.geo.DistanceUnit;
 import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * PPI graphics surface for the Eng dark area.
@@ -108,6 +110,8 @@ public class GraphicsView extends JPanel {
     /** Replace the scene snapshot and schedule a redraw. */
     public void setScene(GraphicsSceneState state) {
         if (state == null) {
+            PlotLog.missing("GraphicsView.setScene", "state",
+                    "incoming scene was null; using empty default");
             scene = new GraphicsSceneState();
         } else {
             scene = state.copy();
@@ -225,8 +229,64 @@ public class GraphicsView extends JPanel {
         markDirty();
     }
 
+    /** Append one engagement and schedule a redraw. A null value is skipped. */
+    public void addEngagement(EngagementData engagement) {
+        scene.addEngagement(engagement);
+        markDirty();
+    }
+
+    /**
+     * Replace the targets on one engagement and schedule a redraw.
+     * A null array leaves the targets already drawn.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        scene.setTargets(engagementId, targets);
+        markDirty();
+    }
+
+    /** Append one target on that engagement and schedule a redraw. */
+    public void addTarget(String engagementId, TargetData target) {
+        scene.addTarget(engagementId, target);
+        markDirty();
+    }
+
+    /**
+     * Replace the weapons on one engagement and schedule a redraw.
+     * A null array leaves the weapons already drawn.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        scene.setWeapons(engagementId, weapons);
+        markDirty();
+    }
+
+    /** Append one weapon on that engagement and schedule a redraw. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        scene.addWeapon(engagementId, weapon);
+        markDirty();
+    }
+
     public EngagementData[] getEngagements() {
         return scene.getEngagements();
+    }
+
+    /** Replace all targets in the scene snapshot and schedule a redraw. */
+    public void setTargets(TargetData[] targets) {
+        scene.setTargets(targets);
+        markDirty();
+    }
+
+    public TargetData[] getTargets() {
+        return scene.getTargets();
+    }
+
+    /** Replace all weapons in the scene snapshot and schedule a redraw. */
+    public void setWeapons(WeaponData[] weapons) {
+        scene.setWeapons(weapons);
+        markDirty();
+    }
+
+    public WeaponData[] getWeapons() {
+        return scene.getWeapons();
     }
 
     /**
@@ -297,6 +357,15 @@ public class GraphicsView extends JPanel {
         int height = getHeight();
         graphics.setColor(BASE);
         graphics.fillRect(0, 0, width, height);
+
+        if (scene == null) {
+            PlotLog.missing("GraphicsView.paintComponent", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotLog.missing("GraphicsView.paintComponent", "centre",
+                    PlotFields.scene(scene));
+        }
 
         Graphics2D g = (Graphics2D) graphics.create();
         List<Selectable> picks = new ArrayList<Selectable>();

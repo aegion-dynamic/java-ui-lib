@@ -3,26 +3,12 @@ package com.ecs.display.plot;
 import com.ecs.display.plot.geo.LatLon;
 
 /**
- * One weapon on the PPI: trail points plus ASH and vision parameters.
+ * One weapon on the PPI: opaque id, trail points plus ASH and vision parameters.
+ * Relationships to engagements are soft-linked by id on the scene, not nested here.
  */
 public class WeaponData {
 
-    /** Nominal ASH offset: 4 Nm (stored as metres). */
-    public static final double DEFAULT_ASH_NOMINAL_M = 4.0 * 1852.0;
-    /** Critical ASH offset: 3 Nm (stored as metres). */
-    public static final double DEFAULT_ASH_CRITICAL_M = 3.0 * 1852.0;
-    /** Shared relative ASH bearing (weapon bearing + this); critical and nominal use the same value. */
-    public static final double DEFAULT_ASH_BEARING_DEG = 0.0;
-    public static final double DEFAULT_ASH_CRITICAL_BEARING_DEG = DEFAULT_ASH_BEARING_DEG;
-    public static final double DEFAULT_ASH_NOMINAL_BEARING_DEG = DEFAULT_ASH_BEARING_DEG;
-    /** Both ASH chords use the same perpendicular length. */
-    public static final double DEFAULT_ASH_CHORD_WIDTH_NM = 48.0;
-    public static final double DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
-    public static final double DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
-    public static final double DEFAULT_VISION_ANGLE_DEG = 55.0;
-    /** Vision range default in nautical miles (producer seed only). */
-    public static final double DEFAULT_VISION_RANGE_NM = 10.0;
-
+    private String id;
     private String label;
     private WeaponTrailPoint[] trailPoints;
     private LatLon targetBoxPosition;
@@ -37,18 +23,28 @@ public class WeaponData {
     private double visionRangeNm;
 
     public WeaponData() {
+        id = "";
         label = "";
         trailPoints = new WeaponTrailPoint[0];
         targetBoxPosition = null;
         targetBoxState = WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN;
-        ashCriticalDistanceM = DEFAULT_ASH_CRITICAL_M;
-        ashNominalDistanceM = DEFAULT_ASH_NOMINAL_M;
-        ashCriticalBearingDeg = DEFAULT_ASH_CRITICAL_BEARING_DEG;
-        ashNominalBearingDeg = DEFAULT_ASH_NOMINAL_BEARING_DEG;
-        ashCriticalChordWidthNm = DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM;
-        ashNominalChordWidthNm = DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM;
-        visionAngleDeg = DEFAULT_VISION_ANGLE_DEG;
-        visionRangeNm = DEFAULT_VISION_RANGE_NM;
+        ashCriticalDistanceM = 0.0;
+        ashNominalDistanceM = 0.0;
+        ashCriticalBearingDeg = 0.0;
+        ashNominalBearingDeg = 0.0;
+        ashCriticalChordWidthNm = 0.0;
+        ashNominalChordWidthNm = 0.0;
+        visionAngleDeg = 0.0;
+        visionRangeNm = 0.0;
+    }
+
+    /** Opaque publisher id; never null (empty when unset). */
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id == null ? "" : id;
     }
 
     /** Display label; never null. */
@@ -189,6 +185,7 @@ public class WeaponData {
     /** Deep copy of this weapon, including each trail point. */
     public WeaponData copy() {
         WeaponData other = new WeaponData();
+        other.id = id;
         other.label = label;
         other.trailPoints = copyTrail(trailPoints);
         other.targetBoxPosition = targetBoxPosition == null ? null : targetBoxPosition.copy();

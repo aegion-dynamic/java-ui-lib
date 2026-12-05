@@ -11,10 +11,12 @@ import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Engagement target mark: blue square box with a yellow course/speed arrow.
- * Draws every non-null TargetData under the scene's engagements, with labels.
+ * Resolves each engagement's soft-linked target ids against the scene bag.
  */
 public class TargetLayer implements Layer {
 
@@ -28,45 +30,56 @@ public class TargetLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("TargetLayer", "scene");
+        if (!PlotLog.requireNonNull("TargetLayer", "scene", scene)) {
             return;
         }
         LatLon centre = scene.getCentre();
         EngagementData[] engagements = scene.getEngagements();
-        if (centre == null) {
-            PlotErrors.requiredNull("TargetLayer", "centre");
+        if (!PlotLog.requireNonNull("TargetLayer", "centre", centre,
+                PlotFields.scene(scene))) {
             return;
         }
-        if (engagements == null) {
-            PlotErrors.requiredNull("TargetLayer", "engagements");
+        if (!PlotLog.requireNonNull("TargetLayer", "engagements", engagements,
+                PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
-            if (engagement == null) {
-                PlotErrors.requiredNull("TargetLayer", "engagements[" + i + "]");
+            if (!PlotLog.requireNonNull("TargetLayer", "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            TargetData[] targets = engagement.getTargets();
-            if (targets == null) {
-                PlotErrors.requiredNull("TargetLayer",
-                        "targets for engagement=" + engagement.getId());
+            String[] targetIds = engagement.getTargetIds();
+            if (!PlotLog.requireNonNull("TargetLayer",
+                    "targetIds for engagement=" + engagement.getId(), targetIds,
+                    PlotFields.engagement(engagement))) {
                 continue;
             }
             boolean engagementLabelDrawn = false;
-            for (int t = 0; t < targets.length; t++) {
-                TargetData target = targets[t];
+            for (int t = 0; t < targetIds.length; t++) {
+                String targetId = targetIds[t];
+                if (targetId == null || targetId.length() == 0) {
+                    PlotLog.missing("TargetLayer",
+                            "targetIds[" + t + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                TargetData target = scene.findTargetById(targetId);
                 if (target == null) {
-                    PlotErrors.requiredNull("TargetLayer",
-                            "targets[" + t + "] engagement=" + engagement.getId());
+                    PlotLog.missing("TargetLayer",
+                            "target id=" + targetId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
                     continue;
                 }
                 if (target.getPosition() == null) {
-                    PlotErrors.requiredNull("TargetLayer",
-                            "target position engagement=" + engagement.getId());
+                    PlotLog.missing("TargetLayer",
+                            "target.position id=" + targetId
+                                    + " engagement=" + engagement.getId(),
+                            PlotFields.join(new String[] {
+                                    PlotFields.engagement(engagement),
+                                    "target={" + PlotFields.target(target) + "}"
+                            }));
                     continue;
                 }
                 ScreenPoint p = paintTarget(local, tx, centre, target);
@@ -90,24 +103,21 @@ public class TargetLayer implements Layer {
      */
     public static ScreenPoint paintTarget(Graphics2D g, ViewTransform tx, LatLon centre,
                                           TargetData target) {
-        if (g == null) {
-            PlotErrors.requiredNull("TargetLayer.paintTarget", "g");
+        if (!PlotLog.requireNonNull("TargetLayer.paintTarget", "g", g)) {
             return null;
         }
-        if (tx == null) {
-            PlotErrors.requiredNull("TargetLayer.paintTarget", "tx");
+        if (!PlotLog.requireNonNull("TargetLayer.paintTarget", "tx", tx)) {
             return null;
         }
-        if (centre == null) {
-            PlotErrors.requiredNull("TargetLayer.paintTarget", "centre");
+        if (!PlotLog.requireNonNull("TargetLayer.paintTarget", "centre", centre)) {
             return null;
         }
-        if (target == null) {
-            PlotErrors.requiredNull("TargetLayer.paintTarget", "target");
+        if (!PlotLog.requireNonNull("TargetLayer.paintTarget", "target", target)) {
             return null;
         }
         if (target.getPosition() == null) {
-            PlotErrors.requiredNull("TargetLayer.paintTarget", "target.position");
+            PlotLog.missing("TargetLayer.paintTarget", "target.position",
+                    PlotFields.target(target));
             return null;
         }
         Cartesian origin = GeoMath.toCartesian(target.getPosition(), centre);

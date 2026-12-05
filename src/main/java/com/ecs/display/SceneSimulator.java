@@ -38,6 +38,14 @@ public final class SceneSimulator {
     private static final double HIT_NM = 0.6;
     private static final double SAFETY_NM = 2.0;
     private static final double R_RANGE_NM = 5.0;
+    /** Nominal ASH offset: 4 Nm (stored as metres). */
+    private static final double ASH_NOMINAL_M = 4.0 * 1852.0;
+    /** Critical ASH offset: 3 Nm (stored as metres). */
+    private static final double ASH_CRITICAL_M = 3.0 * 1852.0;
+    private static final double ASH_BEARING_DEG = 0.0;
+    private static final double ASH_CHORD_WIDTH_NM = 48.0;
+    private static final double VISION_ANGLE_DEG = 55.0;
+    private static final double VISION_RANGE_NM = 10.0;
     /** Weapon box lags the engagement target so the chase is visible. */
     private static final double WEAPON_BOX_KNOTS = 12.0;
     private static final double WEAPON_BOX_TURN_DEG = 8.0;
@@ -253,8 +261,10 @@ public final class SceneSimulator {
         }
         engagement.setLabel("E1");
         engagement.setRRangeNm(R_RANGE_NM);
+        engagement.setTargetIds(new String[] { "T1" });
+        engagement.setWeaponIds(new String[] { "W1" });
 
-        TargetData[] targets = engagement.getTargets();
+        TargetData[] targets = scene.getTargets();
         TargetData target;
         if (targets != null && targets.length > 0 && targets[0] != null) {
             target = targets[0];
@@ -262,13 +272,13 @@ public final class SceneSimulator {
             target = new TargetData();
             targets = new TargetData[] { target };
         }
+        target.setId("T1");
         target.setLabel("T1");
         target.setPosition(new LatLon(targetLatDeg, targetLonDeg));
         target.setCourseDeg(targetCourseDeg);
         target.setSpeedKnots(targetSpeedKnots);
-        engagement.setTargets(targets);
 
-        WeaponData[] weapons = engagement.getWeapons();
+        WeaponData[] weapons = scene.getWeapons();
         WeaponData weapon;
         if (weapons != null && weapons.length > 0 && weapons[0] != null) {
             weapon = weapons[0];
@@ -276,14 +286,86 @@ public final class SceneSimulator {
             weapon = new WeaponData();
             weapons = new WeaponData[] { weapon };
         }
+        weapon.setId("W1");
         weapon.setLabel("W1");
         weapon.setTrailPoints(trailPoints);
         weapon.setTargetBoxPosition(new LatLon(weaponBoxLatDeg, weaponBoxLonDeg));
         weapon.setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
-        engagement.setWeapons(weapons);
+        weapon.setAshCriticalDistanceM(ASH_CRITICAL_M);
+        weapon.setAshNominalDistanceM(ASH_NOMINAL_M);
+        weapon.setAshBearingDeg(ASH_BEARING_DEG);
+        weapon.setAshCriticalChordWidthNm(ASH_CHORD_WIDTH_NM);
+        weapon.setAshNominalChordWidthNm(ASH_CHORD_WIDTH_NM);
+        weapon.setVisionAngleDeg(VISION_ANGLE_DEG);
+        weapon.setVisionRangeNm(VISION_RANGE_NM);
 
         scene.setEngagements(engagements);
+        scene.setTargets(targets);
+        scene.setWeapons(weapons);
         view.setScene(scene);
+    }
+
+    /**
+     * Draw every track in a backend list on one engagement.
+     * A null list does nothing, so a tick that runs before the list arrives keeps the last picture.
+     * Call {@link #stop()} before using this for real tracks. The demo tick still replaces the first target.
+     */
+    public void publishTracks(String engagementId, List tracks) {
+        view.setTargets(engagementId, asTargets(tracks));
+    }
+
+    /**
+     * Draw every weapon in a backend list on one engagement.
+     * A null list does nothing.
+     */
+    public void publishWeapons(String engagementId, List weapons) {
+        view.setWeapons(engagementId, asWeapons(weapons));
+    }
+
+    /** TargetData rows from the list. A null list stays null so the plot keeps the old tracks. */
+    private static TargetData[] asTargets(List tracks) {
+        if (tracks == null) {
+            return null;
+        }
+        int count = 0;
+        for (int i = 0; i < tracks.size(); i++) {
+            if (tracks.get(i) instanceof TargetData) {
+                count = count + 1;
+            }
+        }
+        TargetData[] targets = new TargetData[count];
+        int next = 0;
+        for (int i = 0; i < tracks.size(); i++) {
+            Object item = tracks.get(i);
+            if (item instanceof TargetData) {
+                targets[next] = (TargetData) item;
+                next = next + 1;
+            }
+        }
+        return targets;
+    }
+
+    /** WeaponData rows from the list. A null list stays null. */
+    private static WeaponData[] asWeapons(List weapons) {
+        if (weapons == null) {
+            return null;
+        }
+        int count = 0;
+        for (int i = 0; i < weapons.size(); i++) {
+            if (weapons.get(i) instanceof WeaponData) {
+                count = count + 1;
+            }
+        }
+        WeaponData[] copy = new WeaponData[count];
+        int next = 0;
+        for (int i = 0; i < weapons.size(); i++) {
+            Object item = weapons.get(i);
+            if (item instanceof WeaponData) {
+                copy[next] = (WeaponData) item;
+                next = next + 1;
+            }
+        }
+        return copy;
     }
 
     /**

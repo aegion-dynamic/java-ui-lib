@@ -8,6 +8,8 @@ import java.util.List;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 
 /**
@@ -25,8 +27,11 @@ public class ShipVectorLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("ShipVectorLayer", "scene");
+        if (!PlotLog.requireNonNull("ShipVectorLayer", "scene", scene)) {
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotLog.missing("ShipVectorLayer", "centre", PlotFields.scene(scene));
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -34,7 +39,7 @@ public class ShipVectorLayer implements Layer {
         paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(), scene.getRangeNm());
         OwnshipData ownship = scene.getOwnship();
         if (ownship == null) {
-            PlotErrors.requiredNull("ShipVectorLayer", "ownship");
+            PlotLog.missing("ShipVectorLayer", "ownship", PlotFields.scene(scene));
         } else {
             SceneLabel.draw(local, tx.centreX(), tx.centreY(), ownship.getLabel(), SHIP);
         }
@@ -46,8 +51,7 @@ public class ShipVectorLayer implements Layer {
      */
     public static void paintShip(Graphics2D g, ViewTransform tx, double courseDeg,
             double speedKnots, double rangeNm) {
-        if (tx == null) {
-            PlotErrors.requiredNull("ShipVectorLayer.paintShip", "tx");
+        if (!PlotLog.requireNonNull("ShipVectorLayer.paintShip", "tx", tx)) {
             return;
         }
 

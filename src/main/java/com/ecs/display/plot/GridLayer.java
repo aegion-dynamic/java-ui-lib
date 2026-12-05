@@ -9,6 +9,8 @@ import com.ecs.display.plot.geo.Cartesian;
 import com.ecs.display.plot.geo.GeoMath;
 import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Lat/lon grid layer. Drawing is a pure static function of transform and geographic inputs.
@@ -24,8 +26,11 @@ public class GridLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("GridLayer", "scene");
+        if (!PlotLog.requireNonNull("GridLayer", "scene", scene)) {
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotLog.missing("GridLayer", "centre", PlotFields.scene(scene));
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -37,12 +42,10 @@ public class GridLayer implements Layer {
     /** Pure: draws lat/lon lines and decimal-degree labels. */
     public static void paintGrid(Graphics2D g, ViewTransform tx, LatLon centre,
             double gridStepDeg, int width, int height) {
-        if (tx == null) {
-            PlotErrors.requiredNull("GridLayer.paintGrid", "tx");
+        if (!PlotLog.requireNonNull("GridLayer.paintGrid", "tx", tx)) {
             return;
         }
-        if (centre == null) {
-            PlotErrors.requiredNull("GridLayer.paintGrid", "centre");
+        if (!PlotLog.requireNonNull("GridLayer.paintGrid", "centre", centre)) {
             return;
         }
         double step = gridStepDeg <= 0 ? 0.25 : gridStepDeg;

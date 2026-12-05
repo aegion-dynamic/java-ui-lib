@@ -1,22 +1,27 @@
 package com.ecs.display.plot;
 
+import com.ecs.display.plot.log.PlotLog;
+
 /**
- * Error printing for invalid PPI snapshot / paint inputs.
- * Use for bad radii, angles, and other values that should have been set by the producer.
- * Do not use for absent optional data (null trail, empty engagements).
+ * Package-local aliases for {@link PlotLog}.
+ * Prefer {@link PlotLog} / {@link com.ecs.display.plot.log.PlotFields} from new call sites
+ * so the same helpers stay usable outside this package.
  */
 final class PlotErrors {
 
     private PlotErrors() {
     }
 
-    /** Print an invalid-input skip to {@link System#err}. */
+    /** Print an invalid-input skip via {@link PlotLog#invalid(String, String)}. */
     static void invalid(String where, String detail) {
-        System.err.println("[plot] " + where + ": " + detail);
+        PlotLog.invalid(where, detail);
     }
 
-    /** Print a skip because a value the paint requires was null. */
+    /**
+     * Print a missing required value via {@link PlotLog#missing(String, String)}
+     * ("plot does not have data: …").
+     */
     static void requiredNull(String where, String name) {
-        System.err.println("[plot] " + where + ": required " + name + " is null");
+        PlotLog.missing(where, name);
     }
 }

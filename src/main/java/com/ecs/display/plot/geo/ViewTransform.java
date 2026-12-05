@@ -14,7 +14,7 @@ public class ViewTransform {
     private final double pixelsPerNm;
 
     public ViewTransform(LatLon centre, double rangeNm, int width, int height) {
-        this.centre = centre == null ? new LatLon(0, 0) : centre;
+        this.centre = centre;
         this.rangeNm = rangeNm <= 0 ? 1.0 : rangeNm;
         this.width = width < 1 ? 1 : width;
         this.height = height < 1 ? 1 : height;

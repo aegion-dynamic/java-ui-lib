@@ -9,7 +9,9 @@ import com.ecs.display.plot.geo.ViewTransform;
  * Snapshot of PPI data drawn by the layers.
  * Range is always stored in nautical miles; {@link #displayUnit} only affects labels.
  * Zoom is the geographic span ({@link #rangeNm}), a variable half-span centred on ownship.
- * Ownship lives in {@link #ownship}; contacts live in {@link #engagements}.
+ * Ownship lives in {@link #ownship}. Targets and weapons are flat bags; engagements
+ * soft-link them by opaque publisher ids ({@link EngagementData#getTargetIds()} /
+ * {@link EngagementData#getWeaponIds()}).
  * Layers may still read centre / course / speed and the first target / trail through adapters.
  */
 public class GraphicsSceneState {
@@ -74,6 +76,8 @@ public class GraphicsSceneState {
     /** Half-angle of each baffle wedge from dead astern (degrees). */
     private double baffleDeltaDeg;
     private EngagementData[] engagements;
+    private TargetData[] targets;
+    private WeaponData[] weapons;
     private String[] visibleEngagementIds;
 
     public GraphicsSceneState() {
@@ -86,7 +90,7 @@ public class GraphicsSceneState {
         dialInnerNm = DIAL_INNER_NM;
         dialOuterNm = DIAL_OUTER_NM;
         baffleDeltaDeg = BAFFLE_DELTA_DEG;
-        engagements = new EngagementData[] { defaultEngagement() };
+        seedDefaults();
         visibleEngagementIds = new String[] { "1" };
     }
 
@@ -99,19 +103,17 @@ public class GraphicsSceneState {
         return out;
     }
 
-    /** Demo target NE of centre. */
-    private static LatLon defaultTargetPosition() {
-        return new LatLon(15.45, 70.40);
-    }
-
-    private static EngagementData defaultEngagement() {
+    /** Local demo seed with fixed opaque ids; publishers replace these bags. */
+    private void seedDefaults() {
         TargetData target = new TargetData();
+        target.setId("T1");
         target.setLabel("T1");
-        target.setPosition(defaultTargetPosition());
+        // Position stays null until the simulator (or server) publishes.
         target.setCourseDeg(0.0);
         target.setSpeedKnots(0.0);
 
         WeaponData weapon = new WeaponData();
+        weapon.setId("W1");
         weapon.setLabel("W1");
         // Empty trail until the simulator (or server) publishes live samples —
         // avoids a second static "head" from the demo polyline.
@@ -121,9 +123,12 @@ public class GraphicsSceneState {
         EngagementData engagement = new EngagementData();
         engagement.setId("1");
         engagement.setLabel("E1");
-        engagement.setTargets(new TargetData[] { target });
-        engagement.setWeapons(new WeaponData[] { weapon });
-        return engagement;
+        engagement.setTargetIds(new String[] { "T1" });
+        engagement.setWeaponIds(new String[] { "W1" });
+
+        targets = new TargetData[] { target };
+        weapons = new WeaponData[] { weapon };
+        engagements = new EngagementData[] { engagement };
     }
 
     public GraphicsSceneState copy() {
@@ -138,6 +143,8 @@ public class GraphicsSceneState {
         other.dialOuterNm = dialOuterNm;
         other.baffleDeltaDeg = baffleDeltaDeg;
         other.engagements = copyEngagements(engagements);
+        other.targets = copyTargets(targets);
+        other.weapons = copyWeapons(weapons);
         other.visibleEngagementIds = copyIds(visibleEngagementIds);
         return other;
     }
@@ -164,7 +171,7 @@ public class GraphicsSceneState {
     }
 
     public void setCentre(LatLon centre) {
-        ensureOwnship().setPosition(centre == null ? new LatLon(0, 0) : centre);
+        ensureOwnship().setPosition(centre);
     }
 
     /**
@@ -309,6 +316,24 @@ public class GraphicsSceneState {
         this.engagements = copyEngagements(engagements);
     }
 
+    /** All targets in this snapshot (deep copies). */
+    public TargetData[] getTargets() {
+        return copyTargets(targets);
+    }
+
+    public void setTargets(TargetData[] targets) {
+        this.targets = copyTargets(targets);
+    }
+
+    /** All weapons in this snapshot (deep copies). */
+    public WeaponData[] getWeapons() {
+        return copyWeapons(weapons);
+    }
+
+    public void setWeapons(WeaponData[] weapons) {
+        this.weapons = copyWeapons(weapons);
+    }
+
     /**
      * Ids of engagements considered visible on the PPI.
      * Stored for a later paint filter; not applied by layers yet.
@@ -322,7 +347,58 @@ public class GraphicsSceneState {
     }
 
     /**
-     * First engagement's first weapon trail with bearings.
+     * Resolve a target by opaque publisher id.
+     * Returns a deep copy, or null when the id is blank or unmatched.
+     */
+    public TargetData findTargetById(String id) {
+        if (id == null || id.length() == 0 || targets == null) {
+            return null;
+        }
+        for (int i = 0; i < targets.length; i++) {
+            TargetData target = targets[i];
+            if (target != null && id.equals(target.getId())) {
+                return target.copy();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolve a weapon by opaque publisher id.
+     * Returns a deep copy, or null when the id is blank or unmatched.
+     */
+    public WeaponData findWeaponById(String id) {
+        if (id == null || id.length() == 0 || weapons == null) {
+            return null;
+        }
+        for (int i = 0; i < weapons.length; i++) {
+            WeaponData weapon = weapons[i];
+            if (weapon != null && id.equals(weapon.getId())) {
+                return weapon.copy();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolve an engagement by opaque publisher id.
+     * Returns a deep copy, or null when the id is blank or unmatched.
+     */
+    public EngagementData findEngagementById(String id) {
+        if (id == null || id.length() == 0 || engagements == null) {
+            return null;
+        }
+        for (int i = 0; i < engagements.length; i++) {
+            EngagementData engagement = engagements[i];
+            if (engagement != null && id.equals(engagement.getId())) {
+                return engagement.copy();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * First weapon trail with bearings (legacy adapter).
      * Empty or missing trail returns null.
      */
     public WeaponTrailPoint[] getWeaponTrailPoints() {
@@ -342,7 +418,7 @@ public class GraphicsSceneState {
     }
 
     /**
-     * First engagement's first weapon trail positions (legacy adapter).
+     * First weapon trail positions (legacy adapter).
      * Empty or missing trail returns null so existing layers skip paint.
      */
     public LatLon[] getTrailPoints() {
@@ -362,7 +438,7 @@ public class GraphicsSceneState {
     }
 
     /**
-     * First engagement's first target position (legacy adapter); null when unset.
+     * First target position (legacy adapter); null when unset.
      */
     public LatLon getTarget() {
         TargetData target = firstTarget();
@@ -402,7 +478,11 @@ public class GraphicsSceneState {
      * Derived from ownship centre and {@link #rangeNm}; not a separate window input.
      */
     public ViewTransform.LatLonBounds latLonBounds(int width, int height) {
-        ViewTransform tx = new ViewTransform(getCentre(), rangeNm, width, height);
+        LatLon centre = getCentre();
+        if (centre == null) {
+            return null;
+        }
+        ViewTransform tx = new ViewTransform(centre, rangeNm, width, height);
         return tx.bounds();
     }
 
@@ -418,23 +498,7 @@ public class GraphicsSceneState {
         return GeoMath.lonHalfSpanDeg(rangeNm, lat);
     }
 
-    private EngagementData ensureFirstEngagement() {
-        if (engagements == null || engagements.length == 0 || engagements[0] == null) {
-            EngagementData created = new EngagementData();
-            created.setId("1");
-            engagements = new EngagementData[] { created };
-            if (visibleEngagementIds == null || visibleEngagementIds.length == 0) {
-                visibleEngagementIds = new String[] { "1" };
-            }
-        }
-        return engagements[0];
-    }
-
     private TargetData firstTarget() {
-        if (engagements == null || engagements.length == 0 || engagements[0] == null) {
-            return null;
-        }
-        TargetData[] targets = engagements[0].getTargets();
         if (targets == null || targets.length == 0) {
             return null;
         }
@@ -442,21 +506,15 @@ public class GraphicsSceneState {
     }
 
     private TargetData ensureFirstTarget() {
-        EngagementData engagement = ensureFirstEngagement();
-        TargetData[] targets = engagement.getTargets();
         if (targets == null || targets.length == 0 || targets[0] == null) {
             TargetData created = new TargetData();
-            engagement.setTargets(new TargetData[] { created });
+            targets = new TargetData[] { created };
             return created;
         }
         return targets[0];
     }
 
     private WeaponData firstWeapon() {
-        if (engagements == null || engagements.length == 0 || engagements[0] == null) {
-            return null;
-        }
-        WeaponData[] weapons = engagements[0].getWeapons();
         if (weapons == null || weapons.length == 0) {
             return null;
         }
@@ -464,11 +522,9 @@ public class GraphicsSceneState {
     }
 
     private WeaponData ensureFirstWeapon() {
-        EngagementData engagement = ensureFirstEngagement();
-        WeaponData[] weapons = engagement.getWeapons();
         if (weapons == null || weapons.length == 0 || weapons[0] == null) {
             WeaponData created = new WeaponData();
-            engagement.setWeapons(new WeaponData[] { created });
+            weapons = new WeaponData[] { created };
             return created;
         }
         return weapons[0];
@@ -479,6 +535,28 @@ public class GraphicsSceneState {
             return new EngagementData[0];
         }
         EngagementData[] out = new EngagementData[src.length];
+        for (int i = 0; i < src.length; i++) {
+            out[i] = src[i] == null ? null : src[i].copy();
+        }
+        return out;
+    }
+
+    private static TargetData[] copyTargets(TargetData[] src) {
+        if (src == null) {
+            return new TargetData[0];
+        }
+        TargetData[] out = new TargetData[src.length];
+        for (int i = 0; i < src.length; i++) {
+            out[i] = src[i] == null ? null : src[i].copy();
+        }
+        return out;
+    }
+
+    private static WeaponData[] copyWeapons(WeaponData[] src) {
+        if (src == null) {
+            return new WeaponData[0];
+        }
+        WeaponData[] out = new WeaponData[src.length];
         for (int i = 0; i < src.length; i++) {
             out[i] = src[i] == null ? null : src[i].copy();
         }

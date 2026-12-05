@@ -10,6 +10,8 @@ import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Torpedo trail layer. Drawing is a pure static function of lat/lon controls + transform.
@@ -24,13 +26,12 @@ public class TorpedoTrailLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer", "scene");
+        if (!PlotLog.requireNonNull("TorpedoTrailLayer", "scene", scene)) {
             return;
         }
         LatLon centre = scene.getCentre();
-        if (centre == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer", "centre");
+        if (!PlotLog.requireNonNull("TorpedoTrailLayer", "centre", centre,
+                PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
@@ -40,58 +41,79 @@ public class TorpedoTrailLayer implements Layer {
         if (engagements != null) {
             for (int i = 0; i < engagements.length; i++) {
                 EngagementData engagement = engagements[i];
-                if (engagement == null) {
-                    PlotErrors.requiredNull("TorpedoTrailLayer", "engagements[" + i + "]");
+                if (!PlotLog.requireNonNull("TorpedoTrailLayer",
+                        "engagements[" + i + "]", engagement)) {
                     continue;
                 }
-                WeaponData[] weapons = engagement.getWeapons();
-                if (weapons == null) {
-                    PlotErrors.requiredNull("TorpedoTrailLayer",
-                            "weapons for engagement=" + engagement.getId());
+                String[] weaponIds = engagement.getWeaponIds();
+                if (!PlotLog.requireNonNull("TorpedoTrailLayer",
+                        "weaponIds for engagement=" + engagement.getId(), weaponIds,
+                        PlotFields.engagement(engagement))) {
                     continue;
                 }
-                for (int w = 0; w < weapons.length; w++) {
-                    WeaponData weapon = weapons[w];
+                for (int w = 0; w < weaponIds.length; w++) {
+                    String weaponId = weaponIds[w];
+                    if (weaponId == null || weaponId.length() == 0) {
+                        PlotLog.missing("TorpedoTrailLayer",
+                                "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                                PlotFields.engagement(engagement));
+                        continue;
+                    }
+                    WeaponData weapon = scene.findWeaponById(weaponId);
                     if (weapon == null) {
-                        PlotErrors.requiredNull("TorpedoTrailLayer",
-                                "weapons[" + w + "] engagement=" + engagement.getId());
+                        PlotLog.missing("TorpedoTrailLayer",
+                                "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                                PlotFields.engagement(engagement));
                         continue;
                     }
                     LatLon[] trail = weapon.getTrailPositions();
-                    paintTrail(local, tx, trail, centre);
+                    paintTrail(local, tx, trail, centre, weapon);
                     paintWeaponLabel(local, tx, centre, weapon, trail);
                 }
             }
         } else {
-            PlotErrors.requiredNull("TorpedoTrailLayer", "engagements");
-            paintTrail(local, tx, scene.getTrailPoints(), centre);
+            PlotLog.missing("TorpedoTrailLayer", "engagements", PlotFields.scene(scene));
+            paintTrail(local, tx, scene.getTrailPoints(), centre, null);
         }
         local.dispose();
     }
 
     /** Pure: Catmull-Rom trail from lat/lon control points. */
     public static void paintTrail(Graphics2D g, ViewTransform tx, LatLon[] trail, LatLon centre) {
-        if (tx == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer.paintTrail", "tx");
+        paintTrail(g, tx, trail, centre, null);
+    }
+
+    /**
+     * Same as {@link #paintTrail(Graphics2D, ViewTransform, LatLon[], LatLon)} with an
+     * optional weapon for field dumps when the trail cannot be plotted.
+     */
+    public static void paintTrail(Graphics2D g, ViewTransform tx, LatLon[] trail, LatLon centre,
+            WeaponData weapon) {
+        if (!PlotLog.requireNonNull("TorpedoTrailLayer.paintTrail", "tx", tx)) {
             return;
         }
-        if (centre == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer.paintTrail", "centre");
+        if (!PlotLog.requireNonNull("TorpedoTrailLayer.paintTrail", "centre", centre)) {
             return;
         }
+        String fields = weapon == null
+                ? PlotFields.trailPositions(trail)
+                : PlotFields.join(new String[] {
+                        PlotFields.weapon(weapon),
+                        PlotFields.trailPositions(trail)
+                });
         if (trail == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer.paintTrail", "trail");
+            PlotLog.missing("TorpedoTrailLayer.paintTrail", "trail", fields);
             return;
         }
         if (trail.length < 2) {
-            PlotErrors.invalid("TorpedoTrailLayer.paintTrail",
-                    "trail too short length=" + trail.length);
+            PlotLog.invalid("TorpedoTrailLayer.paintTrail",
+                    "trail too short length=" + trail.length, fields);
             return;
         }
         Cartesian[] samples = Geom.trailSamples(trail, centre, SAMPLES);
         if (samples.length < 2) {
-            PlotErrors.invalid("TorpedoTrailLayer.paintTrail",
-                    "trail samples too short length=" + samples.length);
+            PlotLog.invalid("TorpedoTrailLayer.paintTrail",
+                    "trail samples too short length=" + samples.length, fields);
             return;
         }
         g.setColor(TRAIL);
@@ -105,24 +127,27 @@ public class TorpedoTrailLayer implements Layer {
 
     private static void paintWeaponLabel(Graphics2D g, ViewTransform tx, LatLon centre,
                                          WeaponData weapon, LatLon[] trail) {
-        if (weapon == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer.paintWeaponLabel", "weapon");
+        if (!PlotLog.requireNonNull("TorpedoTrailLayer.paintWeaponLabel", "weapon", weapon)) {
             return;
         }
+        String fields = PlotFields.join(new String[] {
+                PlotFields.weapon(weapon),
+                PlotFields.trailPositions(trail)
+        });
         if (trail == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer.paintWeaponLabel",
-                    "trail weapon=" + weapon.getLabel());
+            PlotLog.missing("TorpedoTrailLayer.paintWeaponLabel",
+                    "trail weapon=" + weapon.getLabel(), fields);
             return;
         }
         if (trail.length == 0) {
-            PlotErrors.invalid("TorpedoTrailLayer.paintWeaponLabel",
-                    "empty trail weapon=" + weapon.getLabel());
+            PlotLog.invalid("TorpedoTrailLayer.paintWeaponLabel",
+                    "empty trail weapon=" + weapon.getLabel(), fields);
             return;
         }
         LatLon tip = trail[trail.length - 1];
         if (tip == null) {
-            PlotErrors.requiredNull("TorpedoTrailLayer.paintWeaponLabel",
-                    "trail tip weapon=" + weapon.getLabel());
+            PlotLog.missing("TorpedoTrailLayer.paintWeaponLabel",
+                    "trail tip weapon=" + weapon.getLabel(), fields);
             return;
         }
         ScreenPoint p = Geom.latLonToScreen(tx, tip, centre);
