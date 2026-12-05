@@ -20,6 +20,11 @@ public class SafetyCircleLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         if (scene == null) {
+            PlotErrors.requiredNull("SafetyCircleLayer", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("SafetyCircleLayer", "centre");
             return;
         }
         double radiusNm = scene.getSafetyNm();

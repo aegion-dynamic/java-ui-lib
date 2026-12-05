@@ -29,6 +29,10 @@ public class ShipVectorLayer implements Layer {
             PlotErrors.requiredNull("ShipVectorLayer", "scene");
             return;
         }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("ShipVectorLayer", "centre");
+            return;
+        }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(), scene.getRangeNm());

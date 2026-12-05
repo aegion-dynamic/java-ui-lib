@@ -26,6 +26,11 @@ public class AshLinesLayer implements Layer {
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
         if (scene == null) {
+            PlotErrors.requiredNull("AshLinesLayer", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("AshLinesLayer", "centre");
             return;
         }
         EngagementData[] engagements = scene.getEngagements();

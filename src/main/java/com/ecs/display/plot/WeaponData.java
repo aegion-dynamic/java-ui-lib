@@ -7,22 +7,6 @@ import com.ecs.display.plot.geo.LatLon;
  */
 public class WeaponData {
 
-    /** Nominal ASH offset: 4 Nm (stored as metres). */
-    public static final double DEFAULT_ASH_NOMINAL_M = 4.0 * 1852.0;
-    /** Critical ASH offset: 3 Nm (stored as metres). */
-    public static final double DEFAULT_ASH_CRITICAL_M = 3.0 * 1852.0;
-    /** Shared relative ASH bearing (weapon bearing + this); critical and nominal use the same value. */
-    public static final double DEFAULT_ASH_BEARING_DEG = 0.0;
-    public static final double DEFAULT_ASH_CRITICAL_BEARING_DEG = DEFAULT_ASH_BEARING_DEG;
-    public static final double DEFAULT_ASH_NOMINAL_BEARING_DEG = DEFAULT_ASH_BEARING_DEG;
-    /** Both ASH chords use the same perpendicular length. */
-    public static final double DEFAULT_ASH_CHORD_WIDTH_NM = 48.0;
-    public static final double DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
-    public static final double DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM = DEFAULT_ASH_CHORD_WIDTH_NM;
-    public static final double DEFAULT_VISION_ANGLE_DEG = 55.0;
-    /** Vision range default in nautical miles (producer seed only). */
-    public static final double DEFAULT_VISION_RANGE_NM = 10.0;
-
     private String label;
     private WeaponTrailPoint[] trailPoints;
     private LatLon targetBoxPosition;
@@ -41,14 +25,14 @@ public class WeaponData {
         trailPoints = new WeaponTrailPoint[0];
         targetBoxPosition = null;
         targetBoxState = WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN;
-        ashCriticalDistanceM = DEFAULT_ASH_CRITICAL_M;
-        ashNominalDistanceM = DEFAULT_ASH_NOMINAL_M;
-        ashCriticalBearingDeg = DEFAULT_ASH_CRITICAL_BEARING_DEG;
-        ashNominalBearingDeg = DEFAULT_ASH_NOMINAL_BEARING_DEG;
-        ashCriticalChordWidthNm = DEFAULT_ASH_CRITICAL_CHORD_WIDTH_NM;
-        ashNominalChordWidthNm = DEFAULT_ASH_NOMINAL_CHORD_WIDTH_NM;
-        visionAngleDeg = DEFAULT_VISION_ANGLE_DEG;
-        visionRangeNm = DEFAULT_VISION_RANGE_NM;
+        ashCriticalDistanceM = 0.0;
+        ashNominalDistanceM = 0.0;
+        ashCriticalBearingDeg = 0.0;
+        ashNominalBearingDeg = 0.0;
+        ashCriticalChordWidthNm = 0.0;
+        ashNominalChordWidthNm = 0.0;
+        visionAngleDeg = 0.0;
+        visionRangeNm = 0.0;
     }
 
     /** Display label; never null. */

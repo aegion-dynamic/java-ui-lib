@@ -25,6 +25,14 @@ public class DialLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("DialLayer", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("DialLayer", "centre");
+            return;
+        }
         double inner = scene.getDialInnerNm();
         double outer = scene.getDialOuterNm();
         if (inner <= 0 || outer <= inner) {

@@ -24,6 +24,14 @@ public class BaffleLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("BaffleLayer", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("BaffleLayer", "centre");
+            return;
+        }
         double deltaDeg = scene.getBaffleDeltaDeg();
         if (deltaDeg <= 0) {
             PlotErrors.invalid("BaffleLayer", "invalid baffleDeltaDeg=" + deltaDeg);

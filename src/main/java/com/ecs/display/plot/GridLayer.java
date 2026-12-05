@@ -28,6 +28,10 @@ public class GridLayer implements Layer {
             PlotErrors.requiredNull("GridLayer", "scene");
             return;
         }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("GridLayer", "centre");
+            return;
+        }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintGrid(local, tx, scene.getCentre(), scene.getGridStepDeg(), width, height);

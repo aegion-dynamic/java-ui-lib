@@ -6,8 +6,6 @@ package com.ecs.display.plot;
  */
 public class EngagementData {
 
-    private static final double DEFAULT_R_RANGE_NM = 5.0;
-
     private String id;
     private String label;
     private TargetData[] targets;
@@ -19,7 +17,7 @@ public class EngagementData {
         label = "";
         targets = new TargetData[0];
         weapons = new WeaponData[0];
-        rRangeNm = DEFAULT_R_RANGE_NM;
+        rRangeNm = 0.0;
     }
 
     /** Engagement id (ENGM-style text). */

@@ -99,15 +99,10 @@ public class GraphicsSceneState {
         return out;
     }
 
-    /** Demo target NE of centre. */
-    private static LatLon defaultTargetPosition() {
-        return new LatLon(15.45, 70.40);
-    }
-
     private static EngagementData defaultEngagement() {
         TargetData target = new TargetData();
         target.setLabel("T1");
-        target.setPosition(defaultTargetPosition());
+        // Position stays null until the simulator (or server) publishes.
         target.setCourseDeg(0.0);
         target.setSpeedKnots(0.0);
 
@@ -164,7 +159,7 @@ public class GraphicsSceneState {
     }
 
     public void setCentre(LatLon centre) {
-        ensureOwnship().setPosition(centre == null ? new LatLon(0, 0) : centre);
+        ensureOwnship().setPosition(centre);
     }
 
     /**
@@ -402,7 +397,11 @@ public class GraphicsSceneState {
      * Derived from ownship centre and {@link #rangeNm}; not a separate window input.
      */
     public ViewTransform.LatLonBounds latLonBounds(int width, int height) {
-        ViewTransform tx = new ViewTransform(getCentre(), rangeNm, width, height);
+        LatLon centre = getCentre();
+        if (centre == null) {
+            return null;
+        }
+        ViewTransform tx = new ViewTransform(centre, rangeNm, width, height);
         return tx.bounds();
     }
 

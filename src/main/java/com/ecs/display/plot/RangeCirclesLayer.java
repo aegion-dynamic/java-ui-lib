@@ -26,6 +26,14 @@ public class RangeCirclesLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (scene == null) {
+            PlotErrors.requiredNull("RangeCirclesLayer", "scene");
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotErrors.requiredNull("RangeCirclesLayer", "centre");
+            return;
+        }
         double[] rings = scene.getRangeRingsNm();
         if (rings == null || rings.length == 0) {
             PlotErrors.invalid("RangeCirclesLayer", "rangeRingsNm missing or empty");
