@@ -9,6 +9,8 @@ import com.ecs.display.plot.geo.Cartesian;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * ASH nominal (green) and critical (red) chords from ownship.
@@ -25,11 +27,16 @@ public class AshLinesLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
+        if (!PlotLog.requireNonNull("AshLinesLayer", "scene", scene)) {
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotLog.missing("AshLinesLayer", "centre", PlotFields.scene(scene));
             return;
         }
         EngagementData[] engagements = scene.getEngagements();
-        if (engagements == null) {
+        if (!PlotLog.requireNonNull("AshLinesLayer", "engagements", engagements,
+                PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -37,15 +44,32 @@ public class AshLinesLayer implements Layer {
         Graphics2D local = (Graphics2D) g.create();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
-            if (engagement == null) {
+            if (!PlotLog.requireNonNull("AshLinesLayer",
+                    "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            WeaponData[] weapons = engagement.getWeapons();
-            if (weapons == null) {
+            String[] weaponIds = engagement.getWeaponIds();
+            if (!PlotLog.requireNonNull("AshLinesLayer",
+                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
+                    PlotFields.engagement(engagement))) {
                 continue;
             }
-            for (int w = 0; w < weapons.length; w++) {
-                paintWeapon(local, tx, ownshipCourse, weapons[w]);
+            for (int w = 0; w < weaponIds.length; w++) {
+                String weaponId = weaponIds[w];
+                if (weaponId == null || weaponId.length() == 0) {
+                    PlotLog.missing("AshLinesLayer",
+                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                WeaponData weapon = scene.findWeaponById(weaponId);
+                if (weapon == null) {
+                    PlotLog.missing("AshLinesLayer",
+                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                paintWeapon(local, tx, ownshipCourse, weapon);
             }
         }
         local.dispose();
@@ -58,16 +82,18 @@ public class AshLinesLayer implements Layer {
      */
     public static void paintWeapon(Graphics2D g, ViewTransform tx, double ownshipCourseDeg,
             WeaponData weapon) {
-        if (g == null || tx == null || weapon == null) {
+        if (!PlotLog.requireNonNull("AshLinesLayer.paintWeapon", "g", g)
+                || !PlotLog.requireNonNull("AshLinesLayer.paintWeapon", "tx", tx)
+                || !PlotLog.requireNonNull("AshLinesLayer.paintWeapon", "weapon", weapon)) {
             return;
         }
         double weaponBearingDeg = weaponBearingDeg(weapon, ownshipCourseDeg);
         double absoluteBearing = wrapDeg(weaponBearingDeg + weapon.getAshNominalBearingDeg());
         double chordWidthNm = weapon.getAshNominalChordWidthNm();
         if (chordWidthNm <= 0) {
-            PlotErrors.invalid("AshLinesLayer",
-                    "invalid ash chord widthNm=" + chordWidthNm
-                            + " weapon=" + weapon.getLabel());
+            PlotLog.invalid("AshLinesLayer",
+                    "ash chord widthNm=" + chordWidthNm + " weapon=" + weapon.getLabel(),
+                    PlotFields.weapon(weapon));
             return;
         }
         double nominalNm = Geom.metresToNm(weapon.getAshNominalDistanceM());

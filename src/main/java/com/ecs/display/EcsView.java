@@ -51,6 +51,8 @@ public class EcsView extends JFrame {
     private FunctionKeyBar footer;
     private WgView wire = new WgView();
     private SceneSimulator simulator;
+    // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+    // private SystemBackendAdapter backend;
     private boolean wirePage;
     private boolean wireTubeSet;
 
@@ -107,6 +109,9 @@ public class EcsView extends JFrame {
         engagement.getPlot().setDisplayRangeNm(0.125);
         simulator = new SceneSimulator(engagement.getPlot(), wire);
         simulator.start();
+        // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+        // backend = new SystemBackendAdapter(engagement.getPlot(), wire);
+        // backend.start();
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */
@@ -237,6 +242,10 @@ public class EcsView extends JFrame {
         simulator.stop();
         simulator = new SceneSimulator(engagement.getPlot(), wire);
         simulator.start();
+        // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+        // backend.stop();
+        // backend = new SystemBackendAdapter(engagement.getPlot(), wire);
+        // backend.start();
         stageDeck.revalidate();
         stageDeck.repaint();
     }

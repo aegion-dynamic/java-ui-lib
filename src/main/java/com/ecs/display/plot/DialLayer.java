@@ -9,6 +9,8 @@ import java.util.List;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Dial layer. Drawing is a pure static function of transform and inner/outer Nm radii.
@@ -25,11 +27,19 @@ public class DialLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
+        if (!PlotLog.requireNonNull("DialLayer", "scene", scene)) {
+            return;
+        }
+        if (scene.getCentre() == null) {
+            PlotLog.missing("DialLayer", "centre", PlotFields.scene(scene));
+            return;
+        }
         double inner = scene.getDialInnerNm();
         double outer = scene.getDialOuterNm();
         if (inner <= 0 || outer <= inner) {
-            PlotErrors.invalid("DialLayer",
-                    "invalid dial radii innerNm=" + inner + " outerNm=" + outer);
+            PlotLog.invalid("DialLayer",
+                    "dial radii innerNm=" + inner + " outerNm=" + outer,
+                    PlotFields.scene(scene));
             return;
         }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
@@ -41,12 +51,12 @@ public class DialLayer implements Layer {
     /** Pure: draws the grey annulus, cardinal markers, and the selected range on the inner ring. */
     public static void paintDial(Graphics2D g, ViewTransform tx, double innerNm, double outerNm,
             double displayRangeNm) {
-        if (tx == null) {
+        if (!PlotLog.requireNonNull("DialLayer.paintDial", "tx", tx)) {
             return;
         }
         if (outerNm <= 0 || outerNm <= innerNm) {
-            PlotErrors.invalid("DialLayer.paintDial",
-                    "invalid dial radii innerNm=" + innerNm + " outerNm=" + outerNm);
+            PlotLog.invalid("DialLayer.paintDial",
+                    "dial radii innerNm=" + innerNm + " outerNm=" + outerNm);
             return;
         }
         int cx = tx.centreX();
@@ -54,7 +64,7 @@ public class DialLayer implements Layer {
         double ppm = tx.getPixelsPerNm();
         int outerR = (int) Math.round(outerNm * ppm);
         if (outerR < 20) {
-            PlotErrors.invalid("DialLayer.paintDial",
+            PlotLog.invalid("DialLayer.paintDial",
                     "dial too small on screen outerR=" + outerR + "px outerNm=" + outerNm);
             return;
         }

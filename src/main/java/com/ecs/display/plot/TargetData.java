@@ -3,20 +3,32 @@ package com.ecs.display.plot;
 import com.ecs.display.plot.geo.LatLon;
 
 /**
- * One target contact on the PPI: geographic position plus course and speed.
+ * One target contact on the PPI: opaque id, geographic position, course and speed.
+ * Relationships to engagements are soft-linked by id on the scene, not nested here.
  */
 public class TargetData {
 
+    private String id;
     private String label;
     private LatLon position;
     private double courseDeg;
     private double speedKnots;
 
     public TargetData() {
+        id = "";
         label = "";
         position = null;
         courseDeg = 0.0;
         speedKnots = 0.0;
+    }
+
+    /** Opaque publisher id; never null (empty when unset). */
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id == null ? "" : id;
     }
 
     /** Display label; never null. */
@@ -62,6 +74,7 @@ public class TargetData {
     /** Deep copy of this target. */
     public TargetData copy() {
         TargetData other = new TargetData();
+        other.id = id;
         other.label = label;
         other.position = position == null ? null : position.copy();
         other.courseDeg = courseDeg;

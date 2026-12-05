@@ -7,12 +7,6 @@ import com.ecs.display.plot.geo.LatLon;
  */
 public class OwnshipData {
 
-    private static final double DEFAULT_LAT_DEG = 15.0;
-    private static final double DEFAULT_LON_DEG = 70.0;
-    private static final double DEFAULT_COURSE_DEG = 0.0;
-    private static final double DEFAULT_SPEED_KNOTS = 12.0;
-    private static final double DEFAULT_SAFETY_NM = 2.0;
-
     private String label;
     private LatLon position;
     private double courseDeg;
@@ -21,10 +15,10 @@ public class OwnshipData {
 
     public OwnshipData() {
         label = "";
-        position = new LatLon(DEFAULT_LAT_DEG, DEFAULT_LON_DEG);
-        courseDeg = DEFAULT_COURSE_DEG;
-        speedKnots = DEFAULT_SPEED_KNOTS;
-        safetyNm = DEFAULT_SAFETY_NM;
+        position = null;
+        courseDeg = 0.0;
+        speedKnots = 0.0;
+        safetyNm = 0.0;
     }
 
     /** Display label; never null. */
@@ -36,13 +30,13 @@ public class OwnshipData {
         this.label = label == null ? "" : label;
     }
 
-    /** Geographic position; never null after set. */
+    /** Geographic position; null when unset. */
     public LatLon getPosition() {
         return position;
     }
 
     public void setPosition(LatLon position) {
-        this.position = position == null ? new LatLon(0, 0) : position;
+        this.position = position;
     }
 
     /** Course in degrees true (0 = north, clockwise). */

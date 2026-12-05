@@ -12,6 +12,8 @@ import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.geom.Geom;
 import com.ecs.display.plot.geom.ScreenPoint;
+import com.ecs.display.plot.log.PlotFields;
+import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Green vision cone from each weapon tip: fixed geographic size from vision range
@@ -26,46 +28,75 @@ public class VisionConeLayer implements Layer {
     }
 
     public void paint(Graphics2D g, int width, int height, GraphicsSceneState scene) {
-        if (scene == null) {
+        if (!PlotLog.requireNonNull("VisionConeLayer", "scene", scene)) {
             return;
         }
         LatLon centre = scene.getCentre();
         EngagementData[] engagements = scene.getEngagements();
-        if (centre == null || engagements == null) {
+        if (!PlotLog.requireNonNull("VisionConeLayer", "centre", centre,
+                PlotFields.scene(scene))) {
+            return;
+        }
+        if (!PlotLog.requireNonNull("VisionConeLayer", "engagements", engagements,
+                PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
-            if (engagement == null) {
+            if (!PlotLog.requireNonNull("VisionConeLayer",
+                    "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            WeaponData[] weapons = engagement.getWeapons();
-            if (weapons == null) {
+            String[] weaponIds = engagement.getWeaponIds();
+            if (!PlotLog.requireNonNull("VisionConeLayer",
+                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
+                    PlotFields.engagement(engagement))) {
                 continue;
             }
-            for (int w = 0; w < weapons.length; w++) {
-                paintCone(local, tx, centre, weapons[w]);
+            for (int w = 0; w < weaponIds.length; w++) {
+                String weaponId = weaponIds[w];
+                if (weaponId == null || weaponId.length() == 0) {
+                    PlotLog.missing("VisionConeLayer",
+                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                WeaponData weapon = scene.findWeaponById(weaponId);
+                if (weapon == null) {
+                    PlotLog.missing("VisionConeLayer",
+                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                paintCone(local, tx, centre, weapon);
             }
         }
         local.dispose();
     }
 
     public static void paintCone(Graphics2D g, ViewTransform tx, LatLon centre, WeaponData weapon) {
-        if (g == null || tx == null || centre == null || weapon == null) {
+        if (!PlotLog.requireNonNull("VisionConeLayer.paintCone", "g", g)
+                || !PlotLog.requireNonNull("VisionConeLayer.paintCone", "tx", tx)
+                || !PlotLog.requireNonNull("VisionConeLayer.paintCone", "centre", centre)
+                || !PlotLog.requireNonNull("VisionConeLayer.paintCone", "weapon", weapon)) {
             return;
         }
         WeaponTrailPoint tip = lastTrailPoint(weapon.getTrailPoints());
         if (tip == null || tip.getPosition() == null) {
+            PlotLog.missing("VisionConeLayer.paintCone",
+                    "trail tip position weapon=" + weapon.getLabel(),
+                    PlotFields.weapon(weapon));
             return;
         }
         double rangeNm = weapon.getVisionRangeNm();
         double angleDeg = weapon.getVisionAngleDeg();
         if (rangeNm <= 0 || angleDeg <= 0) {
-            PlotErrors.invalid("VisionConeLayer",
-                    "invalid vision rangeNm=" + rangeNm + " angleDeg=" + angleDeg
-                            + " weapon=" + weapon.getLabel());
+            PlotLog.invalid("VisionConeLayer",
+                    "vision rangeNm=" + rangeNm + " angleDeg=" + angleDeg
+                            + " weapon=" + weapon.getLabel(),
+                    PlotFields.weapon(weapon));
             return;
         }
         double half = angleDeg * 0.5;
