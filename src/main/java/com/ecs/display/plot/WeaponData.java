@@ -3,10 +3,12 @@ package com.ecs.display.plot;
 import com.ecs.display.plot.geo.LatLon;
 
 /**
- * One weapon on the PPI: trail points plus ASH and vision parameters.
+ * One weapon on the PPI: opaque id, trail points plus ASH and vision parameters.
+ * Relationships to engagements are soft-linked by id on the scene, not nested here.
  */
 public class WeaponData {
 
+    private String id;
     private String label;
     private WeaponTrailPoint[] trailPoints;
     private LatLon targetBoxPosition;
@@ -21,6 +23,7 @@ public class WeaponData {
     private double visionRangeNm;
 
     public WeaponData() {
+        id = "";
         label = "";
         trailPoints = new WeaponTrailPoint[0];
         targetBoxPosition = null;
@@ -33,6 +36,15 @@ public class WeaponData {
         ashNominalChordWidthNm = 0.0;
         visionAngleDeg = 0.0;
         visionRangeNm = 0.0;
+    }
+
+    /** Opaque publisher id; never null (empty when unset). */
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id == null ? "" : id;
     }
 
     /** Display label; never null. */
@@ -173,6 +185,7 @@ public class WeaponData {
     /** Deep copy of this weapon, including each trail point. */
     public WeaponData copy() {
         WeaponData other = new WeaponData();
+        other.id = id;
         other.label = label;
         other.trailPoints = copyTrail(trailPoints);
         other.targetBoxPosition = targetBoxPosition == null ? null : targetBoxPosition.copy();

@@ -49,14 +49,28 @@ public class VisionConeLayer implements Layer {
                     "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            WeaponData[] weapons = engagement.getWeapons();
+            String[] weaponIds = engagement.getWeaponIds();
             if (!PlotLog.requireNonNull("VisionConeLayer",
-                    "weapons for engagement=" + engagement.getId(), weapons,
+                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
                     PlotFields.engagement(engagement))) {
                 continue;
             }
-            for (int w = 0; w < weapons.length; w++) {
-                paintCone(local, tx, centre, weapons[w]);
+            for (int w = 0; w < weaponIds.length; w++) {
+                String weaponId = weaponIds[w];
+                if (weaponId == null || weaponId.length() == 0) {
+                    PlotLog.missing("VisionConeLayer",
+                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                WeaponData weapon = scene.findWeaponById(weaponId);
+                if (weapon == null) {
+                    PlotLog.missing("VisionConeLayer",
+                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                paintCone(local, tx, centre, weapon);
             }
         }
         local.dispose();

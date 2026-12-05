@@ -50,7 +50,9 @@ public class EcsView extends JFrame {
     private CommonHeader header;
     private FunctionKeyBar footer;
     private WgView wire = new WgView();
-    private SystemBackendAdapter backend;
+    private SceneSimulator simulator;
+    // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+    // private SystemBackendAdapter backend;
     private boolean wirePage;
     private boolean wireTubeSet;
 
@@ -105,11 +107,11 @@ public class EcsView extends JFrame {
         setLocationRelativeTo(null);
 
         engagement.getPlot().setDisplayRangeNm(0.125);
-        // Reference: demo motion writer (see SceneSimulator.java, commented out).
-        // simulator = new SceneSimulator(engagement.getPlot(), wire);
-        // simulator.start();
-        backend = new SystemBackendAdapter(engagement.getPlot(), wire);
-        backend.start();
+        simulator = new SceneSimulator(engagement.getPlot(), wire);
+        simulator.start();
+        // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+        // backend = new SystemBackendAdapter(engagement.getPlot(), wire);
+        // backend.start();
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */
@@ -237,13 +239,13 @@ public class EcsView extends JFrame {
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
         }
-        // Reference: demo motion writer (see SceneSimulator.java, commented out).
-        // simulator.stop();
-        // simulator = new SceneSimulator(engagement.getPlot(), wire);
-        // simulator.start();
-        backend.stop();
-        backend = new SystemBackendAdapter(engagement.getPlot(), wire);
-        backend.start();
+        simulator.stop();
+        simulator = new SceneSimulator(engagement.getPlot(), wire);
+        simulator.start();
+        // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+        // backend.stop();
+        // backend = new SystemBackendAdapter(engagement.getPlot(), wire);
+        // backend.start();
         stageDeck.revalidate();
         stageDeck.repaint();
     }

@@ -52,23 +52,31 @@ public class RRangeCircleLayer implements Layer {
                         PlotFields.engagement(engagement));
                 continue;
             }
-            TargetData[] targets = engagement.getTargets();
+            String[] targetIds = engagement.getTargetIds();
             if (!PlotLog.requireNonNull("RRangeCircleLayer",
-                    "targets for engagement=" + engagement.getId(), targets,
+                    "targetIds for engagement=" + engagement.getId(), targetIds,
                     PlotFields.engagement(engagement))) {
                 continue;
             }
-            for (int t = 0; t < targets.length; t++) {
-                TargetData target = targets[t];
+            for (int t = 0; t < targetIds.length; t++) {
+                String targetId = targetIds[t];
+                if (targetId == null || targetId.length() == 0) {
+                    PlotLog.missing("RRangeCircleLayer",
+                            "targetIds[" + t + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                TargetData target = scene.findTargetById(targetId);
                 if (target == null) {
                     PlotLog.missing("RRangeCircleLayer",
-                            "targets[" + t + "] engagement=" + engagement.getId(),
+                            "target id=" + targetId + " engagement=" + engagement.getId(),
                             PlotFields.engagement(engagement));
                     continue;
                 }
                 if (target.getPosition() == null) {
                     PlotLog.missing("RRangeCircleLayer",
-                            "target.position engagement=" + engagement.getId(),
+                            "target.position id=" + targetId
+                                    + " engagement=" + engagement.getId(),
                             PlotFields.join(new String[] {
                                     PlotFields.engagement(engagement),
                                     "target={" + PlotFields.target(target) + "}"

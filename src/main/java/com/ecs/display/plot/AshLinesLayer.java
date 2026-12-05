@@ -48,14 +48,28 @@ public class AshLinesLayer implements Layer {
                     "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            WeaponData[] weapons = engagement.getWeapons();
+            String[] weaponIds = engagement.getWeaponIds();
             if (!PlotLog.requireNonNull("AshLinesLayer",
-                    "weapons for engagement=" + engagement.getId(), weapons,
+                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
                     PlotFields.engagement(engagement))) {
                 continue;
             }
-            for (int w = 0; w < weapons.length; w++) {
-                paintWeapon(local, tx, ownshipCourse, weapons[w]);
+            for (int w = 0; w < weaponIds.length; w++) {
+                String weaponId = weaponIds[w];
+                if (weaponId == null || weaponId.length() == 0) {
+                    PlotLog.missing("AshLinesLayer",
+                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                WeaponData weapon = scene.findWeaponById(weaponId);
+                if (weapon == null) {
+                    PlotLog.missing("AshLinesLayer",
+                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                paintWeapon(local, tx, ownshipCourse, weapon);
             }
         }
         local.dispose();

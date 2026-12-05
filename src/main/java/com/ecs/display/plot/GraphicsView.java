@@ -233,6 +233,26 @@ public class GraphicsView extends JPanel {
         return scene.getEngagements();
     }
 
+    /** Replace all targets in the scene snapshot and schedule a redraw. */
+    public void setTargets(TargetData[] targets) {
+        scene.setTargets(targets);
+        markDirty();
+    }
+
+    public TargetData[] getTargets() {
+        return scene.getTargets();
+    }
+
+    /** Replace all weapons in the scene snapshot and schedule a redraw. */
+    public void setWeapons(WeaponData[] weapons) {
+        scene.setWeapons(weapons);
+        markDirty();
+    }
+
+    public WeaponData[] getWeapons() {
+        return scene.getWeapons();
+    }
+
     /**
      * Ids of engagements considered visible.
      * Stored for a later paint filter; not applied by layers yet.

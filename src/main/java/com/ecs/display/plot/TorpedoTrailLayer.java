@@ -45,17 +45,25 @@ public class TorpedoTrailLayer implements Layer {
                         "engagements[" + i + "]", engagement)) {
                     continue;
                 }
-                WeaponData[] weapons = engagement.getWeapons();
+                String[] weaponIds = engagement.getWeaponIds();
                 if (!PlotLog.requireNonNull("TorpedoTrailLayer",
-                        "weapons for engagement=" + engagement.getId(), weapons,
+                        "weaponIds for engagement=" + engagement.getId(), weaponIds,
                         PlotFields.engagement(engagement))) {
                     continue;
                 }
-                for (int w = 0; w < weapons.length; w++) {
-                    WeaponData weapon = weapons[w];
-                    if (!PlotLog.requireNonNull("TorpedoTrailLayer",
-                            "weapons[" + w + "] engagement=" + engagement.getId(), weapon,
-                            PlotFields.engagement(engagement))) {
+                for (int w = 0; w < weaponIds.length; w++) {
+                    String weaponId = weaponIds[w];
+                    if (weaponId == null || weaponId.length() == 0) {
+                        PlotLog.missing("TorpedoTrailLayer",
+                                "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                                PlotFields.engagement(engagement));
+                        continue;
+                    }
+                    WeaponData weapon = scene.findWeaponById(weaponId);
+                    if (weapon == null) {
+                        PlotLog.missing("TorpedoTrailLayer",
+                                "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                                PlotFields.engagement(engagement));
                         continue;
                     }
                     LatLon[] trail = weapon.getTrailPositions();

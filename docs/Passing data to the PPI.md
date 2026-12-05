@@ -4,21 +4,26 @@ The PPI does not read your engagement, weapon, or torpedo records. You copy the 
 
 The plot object is the one `GraphicsView` from `EngagementView.getPlot()`. On the wire-guidance page it is the same object, moved to the left side. Call the methods on that object. Do not build a second plot.
 
+Targets, weapons, and engagements are three flat bags. Engagements soft-link members by opaque publisher ids. The plot does not nest targets or weapons inside an engagement, and it does not invent ids.
+
 ```text
 your model          snapshot                 plot
 Engagement    ->    EngagementData     ->    setEngagements
-one target    ->    TargetData
-one torpedo   ->    WeaponData
+                    (id + targetIds + weaponIds)
+one target    ->    TargetData         ->    setTargets
+one torpedo   ->    WeaponData         ->    setWeapons
 own ship      ->    OwnshipData        ->    setOwnship
 ```
 
 Do this on the Swing event thread. The server thread must not touch the plot. Copy the numbers into local variables first. Those variables have to be `final`, because the `Runnable` is allowed to read them. Then hand the plot call to `SwingUtilities.invokeLater`.
 
 ```java
-public void onServerUpdate(final double lat, final double lon, final double course) {
+public void onServerUpdate(final String targetId, final double lat, final double lon,
+        final double course) {
     SwingUtilities.invokeLater(new Runnable() {
         public void run() {
             TargetData target = new TargetData();
+            target.setId(targetId);
             target.setLabel("T1");
             target.setPosition(new LatLon(lat, lon));
             target.setCourseDeg(course);
@@ -26,15 +31,16 @@ public void onServerUpdate(final double lat, final double lon, final double cour
             EngagementData engagement = new EngagementData();
             engagement.setId("1");
             engagement.setLabel("E1");
-            engagement.setTargets(new TargetData[] { target });
+            engagement.setTargetIds(new String[] { targetId });
 
+            plot.setTargets(new TargetData[] { target });
             plot.setEngagements(new EngagementData[] { engagement });
         }
     });
 }
 ```
 
-`setScene` and `setEngagements` copy what you pass. The plot keeps that copy. Changing the object you still hold does not move the picture.
+`setScene`, `setEngagements`, `setTargets`, and `setWeapons` copy what you pass. The plot keeps that copy. Changing the object you still hold does not move the picture.
 
 ```java
 target.setPosition(new LatLon(16.0, 71.0));
@@ -44,13 +50,12 @@ The square stays where the first call put it. Build the snapshot again and call 
 
 ```java
 target.setPosition(new LatLon(16.0, 71.0));
-engagement.setTargets(new TargetData[] { target });
-plot.setEngagements(new EngagementData[] { engagement });
+plot.setTargets(new TargetData[] { target });
 ```
 
 The same rule applies to `setOwnship` and `setScene`. A new position is a new call.
 
-`setVisibleEngagementIds` is stored and not used. Every engagement in the array is drawn.
+`setVisibleEngagementIds` is stored and not used. Every engagement in the array is drawn. Soft-linked target or weapon ids that are blank or unmatched are skipped.
 
 ---
 
@@ -69,10 +74,10 @@ Every mark that sits on the chart takes its own `LatLon`. They do not share one 
 | What you see | Where the latitude and longitude go | The other numbers |
 |---|---|---|
 | Own ship at the centre, and the grid around it | `OwnshipData.setPosition` | `setCourseDeg`, `setSpeedKnots`, `setLabel`, `setSafetyNm` |
-| Blue target square and yellow arrow | `TargetData.setPosition` | `setCourseDeg`, `setSpeedKnots`, `setLabel` |
-| Orange torpedo trail and the name at the tip | Each `WeaponTrailPoint` | The bearing on that same point. `WeaponData.setLabel` is the name. |
+| Blue target square and yellow arrow | `TargetData.setPosition` | `setCourseDeg`, `setSpeedKnots`, `setLabel`, opaque `setId` |
+| Orange torpedo trail and the name at the tip | Each `WeaponTrailPoint` | The bearing on that same point. `WeaponData.setLabel` is the name. Opaque `setId` identifies the weapon. |
 | Gray weapon square | `WeaponData.setTargetBoxPosition` | `setTargetBoxState` picks the green and red arms. |
-| Light-blue circle around a target | No position of its own. It uses the target position. | `EngagementData.setRRangeNm` is the radius. |
+| Light-blue circle around a target | No position of its own. It uses the target position. | `EngagementData.setRRangeNm` is the radius. Membership is `setTargetIds`. |
 | Green vision cone | No position of its own. It starts at the last trail point. | `setVisionRangeNm`, `setVisionAngleDeg` |
 | Mouse readout at the bottom right | Not passed in. It is worked out from own-ship position and the pointer. | Range and bearing from own ship to the pointer. |
 
@@ -87,6 +92,7 @@ ship.setSpeedKnots(12.0);
 ship.setSafetyNm(2.0);
 
 TargetData target = new TargetData();
+target.setId("T1");
 target.setLabel("T1");
 target.setPosition(new LatLon(15.20, 70.15));
 target.setCourseDeg(110.0);
@@ -96,14 +102,17 @@ WeaponTrailPoint start = new WeaponTrailPoint(new LatLon(15.00, 70.00), 30.0);
 WeaponTrailPoint tip = new WeaponTrailPoint(new LatLon(15.08, 70.06), 48.0);
 
 WeaponData weapon = new WeaponData();
+weapon.setId("W1");
 weapon.setLabel("W1");
 weapon.setTrailPoints(new WeaponTrailPoint[] { start, tip });
 weapon.setTargetBoxPosition(new LatLon(15.16, 70.12));
 
 plot.setOwnship(ship);
+plot.setTargets(new TargetData[] { target });
+plot.setWeapons(new WeaponData[] { weapon });
 ```
 
-Pass the target and the weapon on an `EngagementData`, as in the next section. `setOwnship` alone moves the ship and the grid. It does not move the target.
+Pass soft links on an `EngagementData`, as in the next section. `setOwnship` alone moves the ship and the grid. It does not move the target.
 
 A new fix is a new `LatLon` and a new call. The plot does not watch the old object.
 
@@ -116,24 +125,24 @@ plot.setOwnship(ship);
 
 ## What one engagement draws
 
-`EngagementData` is one engagement on the picture. It holds a name, an id, a list of targets, a list of weapons, and one R-range.
+`EngagementData` is one engagement on the picture. It holds a name, an opaque id, soft-linked target and weapon ids, and one R-range. The target and weapon objects live in the scene bags.
 
 | You set | What appears |
 |---|---|
-| `setLabel` | The engagement name, once, beside the first target that has a position. |
-| `setTargets` | One blue square and yellow course arrow per target. |
-| `setRRangeNm` | A light-blue circle around each of those targets. |
-| `setWeapons` | One trail, vision cone, ASH pair, and target box per weapon. |
+| `setLabel` | The engagement name, once, beside the first resolved target that has a position. |
+| `setTargetIds` | One blue square and yellow course arrow per resolved target id. |
+| `setRRangeNm` | A light-blue circle around each of those resolved targets. |
+| `setWeaponIds` | One trail, vision cone, ASH pair, and target box per resolved weapon id. |
 
-A target with no position is skipped. A weapon with an empty trail draws no trail and no vision cone. The ASH lines still draw, using own-ship course until a trail point exists.
+A target with no position is skipped. A blank or unmatched id is skipped. A weapon with an empty trail draws no trail and no vision cone. The ASH lines still draw, using own-ship course until a trail point exists.
 
-Targets and weapons are two separate arrays. The first weapon is not tied to the first target. Put every target in `setTargets`. Put every torpedo in `setWeapons`.
+Targets and weapons are two separate soft-link lists. The first weapon id is not tied to the first target id. Put every target in `setTargets` with its publisher id. Put every torpedo in `setWeapons` with its publisher id. Put the membership ids on the engagement.
 
 ---
 
 ## 1. Draw one engagement
 
-Build one `EngagementData`. Put one target and one weapon on it. Pass an array of length 1.
+Build flat bags, then one `EngagementData` that soft-links them. Pass arrays of length 1.
 
 ```java
 OwnshipData ship = new OwnshipData();
@@ -143,6 +152,7 @@ ship.setCourseDeg(30.0);
 ship.setSpeedKnots(12.0);
 
 TargetData target = new TargetData();
+target.setId("T1");
 target.setLabel("T1");
 target.setPosition(new LatLon(15.2, 70.2));
 target.setCourseDeg(110.0);
@@ -155,6 +165,7 @@ WeaponTrailPoint[] trail = new WeaponTrailPoint[] {
 };
 
 WeaponData weapon = new WeaponData();
+weapon.setId("W1");
 weapon.setLabel("W1");
 weapon.setTrailPoints(trail);
 weapon.setVisionRangeNm(10.0);
@@ -165,11 +176,13 @@ EngagementData engagement = new EngagementData();
 engagement.setId("1");
 engagement.setLabel("E1");
 engagement.setRRangeNm(5.0);
-engagement.setTargets(new TargetData[] { target });
-engagement.setWeapons(new WeaponData[] { weapon });
+engagement.setTargetIds(new String[] { "T1" });
+engagement.setWeaponIds(new String[] { "W1" });
 
 GraphicsView plot = engagementView.getPlot();
 plot.setOwnship(ship);
+plot.setTargets(new TargetData[] { target });
+plot.setWeapons(new WeaponData[] { weapon });
 plot.setEngagements(new EngagementData[] { engagement });
 ```
 
@@ -181,56 +194,67 @@ Own ship is the centre of the picture. `setOwnship` is what moves that centre. T
 
 ## 2. Draw more than one engagement
 
-Make one `EngagementData` per engagement. Put them all in one array. The plot walks that array from the start and draws every target and every weapon it finds.
+Make one `EngagementData` per engagement. Put every target and weapon once in the flat bags. Soft-link membership with ids. The plot walks engagements from the start and resolves each id.
 
 ```java
+targetA.setId("TA");
+targetB.setId("TB");
+targetC.setId("TC");
+weaponA.setId("WA");
+weaponB.setId("WB");
+
 EngagementData first = new EngagementData();
 first.setId("1");
 first.setLabel("E1");
 first.setRRangeNm(5.0);
-first.setTargets(new TargetData[] { targetA });
-first.setWeapons(new WeaponData[] { weaponA });
+first.setTargetIds(new String[] { "TA" });
+first.setWeaponIds(new String[] { "WA" });
 
 EngagementData second = new EngagementData();
 second.setId("2");
 second.setLabel("E2");
 second.setRRangeNm(8.0);
-second.setTargets(new TargetData[] { targetB, targetC });
-second.setWeapons(new WeaponData[] { weaponB });
+second.setTargetIds(new String[] { "TB", "TC" });
+second.setWeaponIds(new String[] { "WB" });
 
+plot.setTargets(new TargetData[] { targetA, targetB, targetC });
+plot.setWeapons(new WeaponData[] { weaponA, weaponB });
 plot.setEngagements(new EngagementData[] { first, second });
 ```
 
-That draws two engagement names, three targets, and two weapons. `E2` has two targets, so it gets two blue squares and two R-range circles, both of radius 8 nautical miles.
+That draws two engagement names, three targets, and two weapons. `E2` soft-links two targets, so it gets two blue squares and two R-range circles, both of radius 8 nautical miles.
 
-A later call to `setEngagements` replaces the whole list. To drop `E2`, pass an array that contains only `first`. An empty array clears the contacts. It does not clear own ship.
+A later call to `setEngagements` replaces the whole engagement list. `setTargets` and `setWeapons` replace those bags. To drop `E2`, pass an engagements array that contains only `first`. An empty engagements array clears the soft links used for paint. It does not clear own ship.
 
-There is no add-one-engagement method. Build the full array each time.
+There is no add-one-engagement method. Build the full arrays each time.
 
 ---
 
 ## 3. Draw more than one torpedo
 
-Torpedoes are weapons. Several weapons go in the `weapons` array of the engagement they belong to. Each weapon keeps its own trail, vision cone, ASH numbers, and target box.
+Torpedoes are weapons in the flat weapons bag. Several weapons soft-linked from one engagement each keep their own trail, vision cone, ASH numbers, and target box.
 
 ```java
 WeaponData tubeOne = new WeaponData();
+tubeOne.setId("W1");
 tubeOne.setLabel("W1");
 tubeOne.setTrailPoints(trailForTube01);
 
 WeaponData tubeTwo = new WeaponData();
+tubeTwo.setId("W2");
 tubeTwo.setLabel("W2");
 tubeTwo.setTrailPoints(trailForTube02);
 tubeTwo.setVisionRangeNm(8.0);
 tubeTwo.setVisionAngleDeg(40.0);
 
-engagement.setWeapons(new WeaponData[] { tubeOne, tubeTwo });
+engagement.setWeaponIds(new String[] { "W1", "W2" });
+plot.setWeapons(new WeaponData[] { tubeOne, tubeTwo });
 plot.setEngagements(new EngagementData[] { engagement });
 ```
 
-Two weapons on one engagement draw two orange trails, two names, two green cones, and two ASH pairs. They do not share a trail. Give each one its own `WeaponTrailPoint` array.
+Two weapons soft-linked on one engagement draw two orange trails, two names, two green cones, and two ASH pairs. They do not share a trail. Give each one its own `WeaponTrailPoint` array.
 
-The same pattern works across engagements. `E1` can hold `W1` and `W2`. `E2` can hold `W3`. The plot does not care which tube number you use. The label is the text it paints.
+The same pattern works across engagements. `E1` can soft-link `W1` and `W2`. `E2` can soft-link `W3`. The plot does not care which tube number you use. The label is the text it paints. The id is what soft-links membership.
 
 | Weapon field | Drawn as |
 |---|---|
@@ -276,6 +300,8 @@ Call these on the `GraphicsView` from `getPlot()`. Fill the object first, then p
 | Own-ship speed only, knots | `setSpeedKnots(double)` |
 | Safety-circle radius only, nautical miles | `setSafetyNm(double)` |
 | Every engagement, replacing the previous array | `setEngagements(EngagementData[])` |
+| Every target, replacing the previous bag | `setTargets(TargetData[])` |
+| Every weapon, replacing the previous bag | `setWeapons(WeaponData[])` |
 | First target's latitude and longitude only | `setTarget(LatLon)` |
 | First target's position, course, and speed | `setTargetData(LatLon, double courseDeg, double speedKnots)` |
 | Ring numbers. 48 paints 0, 12, 24, 36, 48. Does not resize the picture | `setDisplayRangeNm(double)` |
@@ -286,7 +312,7 @@ Call these on the `GraphicsView` from `getPlot()`. Fill the object first, then p
 
 `zoomIn` and `zoomOut` change `setRangeNm` by 10 percent. The range button does not call them. It calls `setDisplayRangeNm`.
 
-`setCentre`, `setCourseDeg`, `setSpeedKnots`, and `setSafetyNm` write the same own ship as `setOwnship`. `setTarget` and `setTargetData` write the first target of the first engagement. For a second target or a second engagement, use `setEngagements`.
+`setCentre`, `setCourseDeg`, `setSpeedKnots`, and `setSafetyNm` write the same own ship as `setOwnship`. `setTarget` and `setTargetData` write the first target in the flat targets bag. For a second target or a second engagement, use `setTargets`, `setWeapons`, and `setEngagements`.
 
 Layer ids for `setLayerVisible`: `checkerboard`, `grid`, `rangeCircles`, `dial`, `baffle`, `torpedoTrail`, `ashLines`, `visionCone`, `safetyCircle`, `rRangeCircle`, `target`, `weaponTargetBox`, `shipVector`.
 
@@ -306,25 +332,27 @@ Layer ids for `setLayerVisible`: `checkerboard`, `grid`, `rangeCircles`, `dial`,
 
 | Field | Setter | Unit |
 |---|---|---|
-| Id | `setId(String)` | text. Not drawn. Used to tell engagements apart |
+| Id | `setId(String)` | opaque publisher text. Not drawn. Used to tell engagements apart |
 | Name beside the first target | `setLabel(String)` | text |
-| Targets on this engagement | `setTargets(TargetData[])` | one square per target |
-| Torpedoes on this engagement | `setWeapons(WeaponData[])` | one trail per weapon |
-| Circle around each target | `setRRangeNm(double)` | nautical miles |
+| Soft-linked targets | `setTargetIds(String[])` | opaque target ids from the targets bag |
+| Soft-linked weapons | `setWeaponIds(String[])` | opaque weapon ids from the weapons bag |
+| Circle around each resolved target | `setRRangeNm(double)` | nautical miles |
 
-### One target — `TargetData`, inside `setTargets`
+### One target — `TargetData`, then `plot.setTargets`
 
 | Field | Setter | Unit |
 |---|---|---|
+| Opaque publisher id | `setId(String)` | text. Soft-linked from engagements |
 | Name | `setLabel(String)` | text |
 | Latitude and longitude | `setPosition(LatLon)` | decimal degrees. Null skips the mark |
 | Course | `setCourseDeg(double)` | degrees true |
 | Speed | `setSpeedKnots(double)` | knots |
 
-### One torpedo — `WeaponData`, inside `setWeapons`
+### One torpedo — `WeaponData`, then `plot.setWeapons`
 
 | Field | Setter | Unit |
 |---|---|---|
+| Opaque publisher id | `setId(String)` | text. Soft-linked from engagements |
 | Name at the tip | `setLabel(String)` | text |
 | Trail, oldest point first | `setTrailPoints(WeaponTrailPoint[])` | each point is a position and a bearing |
 | Gray square | `setTargetBoxPosition(LatLon)` | decimal degrees. Null hides it |
@@ -370,7 +398,7 @@ plot.setScene(scene);
 | Inner edge of the gray ring | `setDialInnerNm(double)` | Nautical miles. This is where the selected range number is drawn |
 | Outer edge of the gray ring | `setDialOuterNm(double)` | Nautical miles |
 | Baffle wedges | `setBaffleDeltaDeg(double)` | Degrees either side of dead astern |
-| First weapon's trail | `setWeaponTrailPoints(WeaponTrailPoint[])` | Same as `WeaponData.setTrailPoints` on the first weapon |
+| First weapon's trail | `setWeaponTrailPoints(WeaponTrailPoint[])` | Same as `WeaponData.setTrailPoints` on the first weapon in the bag |
 | First weapon's trail, positions only | `setTrailPoints(LatLon[])` | Bearings are 0. Prefer `setWeaponTrailPoints` when you have a bearing |
 
 `getScene` returns a copy. Change that copy, then `setScene`, or the plot does not see it.
@@ -378,37 +406,47 @@ plot.setScene(scene);
 Your records stay your records. The snapshot is only the values the picture needs. A method that runs when the server sends a new engagement looks like this.
 
 ```java
-EngagementData snap = new EngagementData();
-snap.setId(record.getId());
-snap.setLabel(record.getName());
-snap.setRRangeNm(record.getRRangeNm());
-
 TargetData[] targets = new TargetData[record.getTracks().size()];
+String[] targetIds = new String[targets.length];
 for (int i = 0; i < targets.length; i++) {
     Track track = (Track) record.getTracks().get(i);
     TargetData one = new TargetData();
+    one.setId(track.getId());
     one.setLabel(track.getName());
     one.setPosition(new LatLon(track.getLat(), track.getLon()));
     one.setCourseDeg(track.getCourseDeg());
     one.setSpeedKnots(track.getSpeedKnots());
     targets[i] = one;
+    targetIds[i] = track.getId();
 }
-snap.setTargets(targets);
 
 WeaponData[] weapons = new WeaponData[record.getTorpedoes().size()];
+String[] weaponIds = new String[weapons.length];
 for (int i = 0; i < weapons.length; i++) {
     Torpedo torpedo = (Torpedo) record.getTorpedoes().get(i);
     WeaponData one = new WeaponData();
+    one.setId(torpedo.getId());
     one.setLabel(torpedo.getName());
     one.setTrailPoints(toTrail(torpedo.getSamples()));
     weapons[i] = one;
+    weaponIds[i] = torpedo.getId();
 }
-snap.setWeapons(weapons);
+
+EngagementData snap = new EngagementData();
+snap.setId(record.getId());
+snap.setLabel(record.getName());
+snap.setRRangeNm(record.getRRangeNm());
+snap.setTargetIds(targetIds);
+snap.setWeaponIds(weaponIds);
+
+plot.setTargets(targets);
+plot.setWeapons(weapons);
+plot.setEngagements(new EngagementData[] { snap });
 ```
 
-`Track` and `Torpedo` here are stand-ins for the classes in the other system. Read them with their getters. Write the plot types with the setters above. Do not pass the record itself to `setEngagements`.
+`Track` and `Torpedo` here are stand-ins for the classes in the other system. Read them with their getters. Write the plot types with the setters above. Do not pass the record itself to `setEngagements`. Copy the publisher ids through as opaque strings.
 
-Call `plot.setEngagements` with every engagement you want on screen, not with the one record that just changed. The call replaces the previous array.
+Call `plot.setEngagements`, `plot.setTargets`, and `plot.setWeapons` with every entity you want on screen, not with the one record that just changed. Each call replaces the previous array.
 
 ---
 
@@ -470,4 +508,4 @@ own ship
 
 No trail yet means both lines follow own-ship course plus the offset. After the first trail point, they follow that point's bearing plus the offset. Put the bearing you want on every `WeaponTrailPoint`, not only on the weapon.
 
-The two lines of one weapon share one bearing. Two weapons on the same engagement each use their own last trail point, so their ASH lines can point different ways.
+The two lines of one weapon share one bearing. Two weapons soft-linked from the same engagement each use their own last trail point, so their ASH lines can point different ways.

@@ -51,19 +51,28 @@ public class WeaponTargetBoxLayer implements Layer {
                     "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            WeaponData[] weapons = engagement.getWeapons();
+            String[] weaponIds = engagement.getWeaponIds();
             if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
-                    "weapons for engagement=" + engagement.getId(), weapons,
+                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
                     PlotFields.engagement(engagement))) {
                 continue;
             }
-            for (int w = 0; w < weapons.length; w++) {
-                if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
-                        "weapons[" + w + "] engagement=" + engagement.getId(), weapons[w],
-                        PlotFields.engagement(engagement))) {
+            for (int w = 0; w < weaponIds.length; w++) {
+                String weaponId = weaponIds[w];
+                if (weaponId == null || weaponId.length() == 0) {
+                    PlotLog.missing("WeaponTargetBoxLayer",
+                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
                     continue;
                 }
-                paintBox(local, tx, centre, weapons[w]);
+                WeaponData weapon = scene.findWeaponById(weaponId);
+                if (weapon == null) {
+                    PlotLog.missing("WeaponTargetBoxLayer",
+                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                paintBox(local, tx, centre, weapon);
             }
         }
         local.dispose();

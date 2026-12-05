@@ -16,7 +16,7 @@ import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Engagement target mark: blue square box with a yellow course/speed arrow.
- * Draws every non-null TargetData under the scene's engagements, with labels.
+ * Resolves each engagement's soft-linked target ids against the scene bag.
  */
 public class TargetLayer implements Layer {
 
@@ -50,23 +50,32 @@ public class TargetLayer implements Layer {
             if (!PlotLog.requireNonNull("TargetLayer", "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            TargetData[] targets = engagement.getTargets();
+            String[] targetIds = engagement.getTargetIds();
             if (!PlotLog.requireNonNull("TargetLayer",
-                    "targets for engagement=" + engagement.getId(), targets,
+                    "targetIds for engagement=" + engagement.getId(), targetIds,
                     PlotFields.engagement(engagement))) {
                 continue;
             }
             boolean engagementLabelDrawn = false;
-            for (int t = 0; t < targets.length; t++) {
-                TargetData target = targets[t];
-                if (!PlotLog.requireNonNull("TargetLayer",
-                        "targets[" + t + "] engagement=" + engagement.getId(), target,
-                        PlotFields.engagement(engagement))) {
+            for (int t = 0; t < targetIds.length; t++) {
+                String targetId = targetIds[t];
+                if (targetId == null || targetId.length() == 0) {
+                    PlotLog.missing("TargetLayer",
+                            "targetIds[" + t + "] engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
+                    continue;
+                }
+                TargetData target = scene.findTargetById(targetId);
+                if (target == null) {
+                    PlotLog.missing("TargetLayer",
+                            "target id=" + targetId + " engagement=" + engagement.getId(),
+                            PlotFields.engagement(engagement));
                     continue;
                 }
                 if (target.getPosition() == null) {
                     PlotLog.missing("TargetLayer",
-                            "target.position engagement=" + engagement.getId(),
+                            "target.position id=" + targetId
+                                    + " engagement=" + engagement.getId(),
                             PlotFields.join(new String[] {
                                     PlotFields.engagement(engagement),
                                     "target={" + PlotFields.target(target) + "}"

@@ -68,6 +68,7 @@ public final class PlotFields {
             return "target=null";
         }
         return join(new String[] {
+                pair("id", quote(target.getId())),
                 pair("label", quote(target.getLabel())),
                 "position={" + latLon(target.getPosition()) + "}",
                 pair("courseDeg", Double.valueOf(target.getCourseDeg())),
@@ -124,6 +125,7 @@ public final class PlotFields {
             return "weapon=null";
         }
         return join(new String[] {
+                pair("id", quote(weapon.getId())),
                 pair("label", quote(weapon.getLabel())),
                 trail(weapon.getTrailPoints()),
                 "targetBoxPosition={" + latLon(weapon.getTargetBoxPosition()) + "}",
@@ -139,28 +141,50 @@ public final class PlotFields {
         });
     }
 
-    /** Engagement id, label, counts, and RRange. */
+    /** Soft-link id list summary. */
+    public static String ids(String name, String[] values) {
+        if (values == null) {
+            return name + "=null";
+        }
+        if (values.length == 0) {
+            return name + "=empty";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(name).append("Len=").append(values.length).append('[');
+        for (int i = 0; i < values.length; i++) {
+            if (i > 0) {
+                sb.append(',');
+            }
+            sb.append(values[i] == null ? "null" : values[i]);
+        }
+        sb.append(']');
+        return sb.toString();
+    }
+
+    /** Engagement id, label, soft-link ids, and RRange. */
     public static String engagement(EngagementData engagement) {
         if (engagement == null) {
             return "engagement=null";
         }
-        TargetData[] targets = engagement.getTargets();
-        WeaponData[] weapons = engagement.getWeapons();
+        String[] targetIds = engagement.getTargetIds();
+        String[] weaponIds = engagement.getWeaponIds();
         return join(new String[] {
                 pair("id", quote(engagement.getId())),
                 pair("label", quote(engagement.getLabel())),
-                pair("targetCount", Integer.valueOf(targets == null ? -1 : targets.length)),
-                pair("weaponCount", Integer.valueOf(weapons == null ? -1 : weapons.length)),
+                ids("targetIds", targetIds),
+                ids("weaponIds", weaponIds),
                 pair("rRangeNm", Double.valueOf(engagement.getRRangeNm()))
         });
     }
 
-    /** Compact scene summary: range, centre, ownship, engagement count. */
+    /** Compact scene summary: range, centre, ownship, bag counts. */
     public static String scene(GraphicsSceneState scene) {
         if (scene == null) {
             return "scene=null";
         }
         EngagementData[] engagements = scene.getEngagements();
+        TargetData[] targets = scene.getTargets();
+        WeaponData[] weapons = scene.getWeapons();
         String[] visibleIds = scene.getVisibleEngagementIds();
         return join(new String[] {
                 "centre={" + latLon(scene.getCentre()) + "}",
@@ -173,13 +197,17 @@ public final class PlotFields {
                 pair("baffleDeltaDeg", Double.valueOf(scene.getBaffleDeltaDeg())),
                 pair("engagementCount",
                         Integer.valueOf(engagements == null ? -1 : engagements.length)),
+                pair("targetCount",
+                        Integer.valueOf(targets == null ? -1 : targets.length)),
+                pair("weaponCount",
+                        Integer.valueOf(weapons == null ? -1 : weapons.length)),
                 pair("visibleEngagementIdCount",
                         Integer.valueOf(visibleIds == null ? -1 : visibleIds.length)),
                 "ownship={" + ownship(scene.getOwnship()) + "}"
         });
     }
 
-    /** Full engagement list dump (id + nested target/weapon field lines). */
+    /** Full engagement list dump (id + soft-link id arrays). */
     public static String engagements(EngagementData[] engagements) {
         if (engagements == null) {
             return "engagements=null";
@@ -196,22 +224,40 @@ public final class PlotFields {
                 sb.append("null");
             } else {
                 sb.append(engagement(engagement));
-                TargetData[] targets = engagement.getTargets();
-                if (targets != null) {
-                    for (int t = 0; t < targets.length; t++) {
-                        sb.append(" target[").append(t).append("]={")
-                                .append(target(targets[t])).append('}');
-                    }
-                }
-                WeaponData[] weapons = engagement.getWeapons();
-                if (weapons != null) {
-                    for (int w = 0; w < weapons.length; w++) {
-                        sb.append(" weapon[").append(w).append("]={")
-                                .append(weapon(weapons[w])).append('}');
-                    }
-                }
             }
             sb.append('}');
+        }
+        return sb.toString();
+    }
+
+    /** Full target bag dump. */
+    public static String targets(TargetData[] targets) {
+        if (targets == null) {
+            return "targets=null";
+        }
+        if (targets.length == 0) {
+            return "targets=empty";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("targetsLen=").append(targets.length);
+        for (int i = 0; i < targets.length; i++) {
+            sb.append(" [").append(i).append("]={").append(target(targets[i])).append('}');
+        }
+        return sb.toString();
+    }
+
+    /** Full weapon bag dump. */
+    public static String weapons(WeaponData[] weapons) {
+        if (weapons == null) {
+            return "weapons=null";
+        }
+        if (weapons.length == 0) {
+            return "weapons=empty";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("weaponsLen=").append(weapons.length);
+        for (int i = 0; i < weapons.length; i++) {
+            sb.append(" [").append(i).append("]={").append(weapon(weapons[i])).append('}');
         }
         return sb.toString();
     }
