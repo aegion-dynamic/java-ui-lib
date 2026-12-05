@@ -250,24 +250,41 @@ The hint text is the sentence in `docs/Weapon configuration.md`.
 
 The PPI is one `GraphicsView`. Eng builds it. The parent keeps that same object. On Eng it sits in the centre. On wire guidance, `placePlot` moves it into the left centre of `WgView`, and `takePlot` moves it back. The plot is not built a second time.
 
-`GraphicsView` does not read the engagement list. It paints a `GraphicsSceneState`. That object is a snapshot for one frame: centre, course, speed, trail, and target. It is not a record in the collection.
+`GraphicsView` does not read the engagement list from the forms. It paints a `GraphicsSceneState`. That object is a snapshot for one frame. It is not a record in the collection.
+
+### Snapshot shape
+
+| Field | Role |
+|---|---|
+| `ownship` (`OwnshipData`) | Position, course, speed, and safety radius (`safetyNm`, default **2** Nm). The PPI origin is always ownship. Legacy adapters: `getCentre` / `getCourseDeg` / `getSpeedKnots` / `getSafetyNm`. |
+| `rangeNm` | Variable half-span in nautical miles to the nearer edge. A future external UI will call `GraphicsView.setRangeNm`. |
+| `engagements` | `EngagementData[]`. Each engagement has an id, `rRangeNm` (default **5** Nm), `TargetData[]`, and `WeaponData[]`. |
+| `visibleEngagementIds` | Selected ids considered visible. Stored now; paint does not filter on them yet. |
+
+Each `TargetData` holds a lat/lon `position`, `courseDeg`, and `speedKnots`. Each `WeaponData` holds `trailPoints` plus ASH distances (`ashNominalDistanceM` default **100** m, `ashCriticalDistanceM` default **200** m — **100** m apart), a shared ASH bearing (`ashCriticalBearingDeg` / `ashNominalBearingDeg`, both default **0**° relative to ownship course — setters keep them equal), equal ASH chord widths (both default **8** Nm; PPI draws both chords the same length, perpendicular to the shared bearing, 100 m apart), `visionAngleDeg` (default **55**), and `visionRangeM` (default **10** m, drawn as Nm).
+
+The geographic window is **ownship position + `rangeNm`**. Lat/lon extents for the grid are derived from `ViewTransform.bounds()` for that centre and span. Do not feed the window as a separate min/max lat/lon range. `latHalfSpanDeg()` and `lonHalfSpanDeg()` are readouts of the current Nm span.
+
+Layers still paint the first engagement’s first target and first weapon trail through legacy adapters (`getTarget()`, `getTrailPoints()`). Multi-contact paint comes later.
 
 ```text
 someone has the numbers
-    scene.setCentre(ship)
-    scene.setCourseDeg(course)
-    scene.setSpeedKnots(speed)
-    scene.setTarget(target)
+    scene.setOwnship(ownship)       // or setCentre / setCourseDeg / setSpeedKnots / setSafetyNm
+    scene.setRangeNm(span)          // optional; future UI
+    scene.setTargetData(pos, crs, spd)
     scene.setTrailPoints(points)
+    // or scene.setEngagements(...) / setVisibleEngagementIds(...)
     view.setScene(scene)
         the view copies the snapshot
         markDirty
         the timer paints the layers
 ```
 
+Fine-grained setters on `GraphicsView` (`setOwnship`, `setCentre`, `setSafetyNm`, `setRangeNm`, `setEngagements`, `setVisibleEngagementIds`, `setTargetData`, …) also call `markDirty`, so the PPI updates when inputs change.
+
 `setScene` copies the snapshot. Changing the object you passed in after the call does not change the picture. Call `setScene` again with the new numbers.
 
-`getScene()` returns a copy. The simulator does this: it takes the copy, writes the next position onto it, and gives it back with `setScene`. That is why the range and the layer switches survive from tick to tick.
+`getScene()` returns a copy. The simulator does this: it takes the copy, writes the next ownship and contact numbers onto it, and gives it back with `setScene`. That is why an externally set `rangeNm` and the layer switches survive from tick to tick. Do not reset the span inside the tick.
 
 Until the server writes the scene, `SceneSimulator` invents it. `EcsView` starts the simulator after the window exists. Every 200 ms the timer, which already runs on the event thread, does one step:
 
@@ -276,12 +293,12 @@ Until the server writes the scene, `SceneSimulator` invents it. `EcsView` starts
 | Own-ship course | Starts at 30 degrees and S-turns by 0.35 degrees a tick, reversing every 50 ticks | `setCourseDeg` |
 | Own-ship speed | About 12 knots, plus or minus 1.5 | `setSpeedKnots` |
 | Ship position | Moves that course and speed from 15 N, 70 E | `setCentre` |
-| Target | Starts 12 Nm ahead and 6 Nm to starboard, then steers near 110 degrees at 16 knots | `setTarget` |
+| Target | Starts 12 Nm ahead and 6 Nm to starboard, then steers near 110 degrees at 16 knots | `setTargetData` (position, course, speed) |
 | Torpedo | Launches from the ship at 40 knots and turns at most 6 degrees a tick toward the target | The last point of `setTrailPoints` |
 | Trail | Up to 64 torpedo positions, oldest first. Cleared after a hit | `setTrailPoints` |
 | Depth | Dives toward 80 m, then a small wobble | `WgView.addDepthPoint`, not the PPI |
 
-`trailPoints` is the torpedo run. The ship's wake is not drawn. `TorpedoTrailLayer` and `TargetTraversalHeadLayer` are visible by default, so once those points exist the torpedo is on the PPI.
+`trailPoints` is the torpedo run. The ship's wake is not drawn. `TorpedoTrailLayer` and `VisionConeLayer` are visible by default, so once those points exist the weapon trail and vision cone are on the PPI.
 
 The depth sample is the Depth Window on the wire-guidance page. It is not part of `GraphicsSceneState`.
 

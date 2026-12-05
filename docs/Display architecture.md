@@ -87,10 +87,10 @@ Some pictures are not a row in a collection. They are a snapshot built so a pane
 
 | Picture | Snapshot | Where it comes from |
 |---|---|---|
-| PPI (grid, dial, ship, trail, target) | `GraphicsSceneState` | Own-ship and target fields on the engagement model, read by `EngagementView` |
+| PPI (grid, dial, ship, engagements) | `GraphicsSceneState` | `OwnshipData` plus `EngagementData[]` (targets and weapon trails), read by `EngagementView` |
 | Depth Window | The points already inside `DepthGraph` | Depth samples on the torpedo model, read by `WgView` |
 
-`GraphicsSceneState` holds the centre, the course, the speed, the trail, and the target for one paint. The next server update builds a new one and calls `setScene`. The old snapshot is not a record.
+`GraphicsSceneState` holds `OwnshipData` (position, course, speed, safety), a variable Nm span (`rangeNm`), `EngagementData[]`, and `visibleEngagementIds` for one paint. The next server update builds a new one and calls `setScene`. The old snapshot is not a record.
 
 The depth graph already keeps the points it is drawing. `WgView` calls `setDepthBulk` or `addDepthPoint`. It does not keep a second array of the same points.
 
@@ -140,7 +140,7 @@ It is started by the parent. It is not a collection and it is not a model. Each 
 | After a hit, a new torpedo is launched | The trail clears and starts again |
 | Depth dives toward 80 m, then wobbles | The Depth Window follows the torpedo, not the ship |
 
-The torpedo layers are already switched on. `TorpedoTrailLayer` paints `trailPoints`. `TargetTraversalHeadLayer` draws from the last of those points to the target. The simulator fills those points with the torpedo. It does not draw a second torpedo symbol.
+The torpedo layers are already switched on. `TorpedoTrailLayer` paints `trailPoints`. `VisionConeLayer` draws the vision cone from the last trail point using that sample’s bearing. The simulator fills those points with the torpedo. It does not draw a second torpedo symbol.
 
 Stop the simulator when the server is the thing writing the scene. Two writers on `setScene` will fight.
 
