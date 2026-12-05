@@ -53,8 +53,19 @@ public class GraphicsSceneState {
      */
     public static final double[] RANGE_RING_NM = new double[] {9, 18, 27};
 
+    /**
+     * The drawing is fixed at this many nautical miles.
+     * Ring numbers are the selected range spread across this length:
+     * 36 shows 0, 9, 18, 27, 36. 48 shows 0, 12, 24, 36, 48.
+     * TODO: length calculations (ship vector, trails, contacts) should use the
+     * selected range. Until then the picture stays drawn at this fixed length.
+     */
+    public static final double FIXED_DRAW_NM = 36.0;
+
     private OwnshipData ownship;
     private double rangeNm;
+    /** Header range. Changes ring numbers only. Does not resize the drawing. */
+    private double displayRangeNm = FIXED_DRAW_NM;
     private DistanceUnit displayUnit;
     private double gridStepDeg;
     private double[] rangeRingsNm;
@@ -119,6 +130,7 @@ public class GraphicsSceneState {
         GraphicsSceneState other = new GraphicsSceneState();
         other.ownship = ownship == null ? new OwnshipData() : ownship.copy();
         other.rangeNm = rangeNm;
+        other.displayRangeNm = displayRangeNm;
         other.displayUnit = displayUnit;
         other.gridStepDeg = gridStepDeg;
         other.rangeRingsNm = copyRings(rangeRingsNm);
@@ -165,6 +177,35 @@ public class GraphicsSceneState {
 
     public void setRangeNm(double rangeNm) {
         this.rangeNm = clampRange(rangeNm);
+    }
+
+    /**
+     * The range chosen on the header. Ring labels use it.
+     * The drawing length stays {@link #FIXED_DRAW_NM}.
+     */
+    public double getDisplayRangeNm() {
+        return displayRangeNm;
+    }
+
+    public void setDisplayRangeNm(double displayRangeNm) {
+        this.displayRangeNm = displayRangeNm < 0 ? 0 : displayRangeNm;
+    }
+
+    /** The number painted on a ring drawn at geometricNm, for the selected range. */
+    public static double ringNumber(double geometricNm, double displayRangeNm) {
+        if (FIXED_DRAW_NM <= 0) {
+            return geometricNm;
+        }
+        return displayRangeNm * geometricNm / FIXED_DRAW_NM;
+    }
+
+    /** A ring number without a trailing ".0". */
+    public static String ringText(double value) {
+        double scaled = Math.round(value * 1000.0) / 1000.0;
+        if (Math.abs(scaled - Math.round(scaled)) < 0.001) {
+            return String.valueOf((int) Math.round(scaled));
+        }
+        return Double.toString(scaled);
     }
 
     /** Own-ship course in degrees true (0 = north, clockwise). */
@@ -266,6 +307,61 @@ public class GraphicsSceneState {
 
     public void setEngagements(EngagementData[] engagements) {
         this.engagements = copyEngagements(engagements);
+    }
+
+    /** Append one engagement. A null value is skipped. */
+    public void addEngagement(EngagementData engagement) {
+        if (engagement == null) {
+            return;
+        }
+        EngagementData copy = engagement.copy();
+        int count = engagements == null ? 0 : engagements.length;
+        EngagementData[] next = new EngagementData[count + 1];
+        if (count > 0) {
+            System.arraycopy(engagements, 0, next, 0, count);
+        }
+        next[count] = copy;
+        engagements = next;
+        rememberVisible(copy.getId());
+    }
+
+    /**
+     * Replace the targets on the engagement with this id.
+     * A null array leaves the targets already drawn. An empty array clears them.
+     * The engagement is created when the id is new.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        if (targets == null) {
+            return;
+        }
+        ensureEngagement(engagementId).setTargets(EngagementData.copyTargets(targets));
+    }
+
+    /** Append one target on that engagement. A null target is skipped. */
+    public void addTarget(String engagementId, TargetData target) {
+        if (target == null) {
+            return;
+        }
+        ensureEngagement(engagementId).addTarget(target.copy());
+    }
+
+    /**
+     * Replace the weapons on the engagement with this id.
+     * A null array leaves the weapons already drawn. An empty array clears them.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        if (weapons == null) {
+            return;
+        }
+        ensureEngagement(engagementId).setWeapons(EngagementData.copyWeapons(weapons));
+    }
+
+    /** Append one weapon on that engagement. A null weapon is skipped. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        if (weapon == null) {
+            return;
+        }
+        ensureEngagement(engagementId).addWeapon(weapon.copy());
     }
 
     /**
@@ -375,6 +471,40 @@ public class GraphicsSceneState {
         LatLon centre = getCentre();
         double lat = centre == null ? 0 : centre.getLatDeg();
         return GeoMath.lonHalfSpanDeg(rangeNm, lat);
+    }
+
+    private EngagementData ensureEngagement(String engagementId) {
+        String id = engagementId == null ? "" : engagementId;
+        if (engagements != null) {
+            for (int i = 0; i < engagements.length; i++) {
+                if (engagements[i] != null && id.equals(engagements[i].getId())) {
+                    return engagements[i];
+                }
+            }
+        }
+        EngagementData created = new EngagementData();
+        created.setId(id);
+        created.setLabel(id);
+        addEngagement(created);
+        return engagements[engagements.length - 1];
+    }
+
+    private void rememberVisible(String id) {
+        String name = id == null ? "" : id;
+        if (visibleEngagementIds != null) {
+            for (int i = 0; i < visibleEngagementIds.length; i++) {
+                if (name.equals(visibleEngagementIds[i])) {
+                    return;
+                }
+            }
+        }
+        int count = visibleEngagementIds == null ? 0 : visibleEngagementIds.length;
+        String[] next = new String[count + 1];
+        if (count > 0) {
+            System.arraycopy(visibleEngagementIds, 0, next, 0, count);
+        }
+        next[count] = name;
+        visibleEngagementIds = next;
     }
 
     private EngagementData ensureFirstEngagement() {

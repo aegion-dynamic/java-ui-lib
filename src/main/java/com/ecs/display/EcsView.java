@@ -13,6 +13,7 @@ import javax.swing.SwingUtilities;
 import com.ecs.display.common.CommonHeader;
 import com.ecs.display.common.FunctionKeyBar;
 import com.ecs.display.eng.EngagementView;
+import com.ecs.display.plot.LayerVisibility;
 import com.ecs.display.wg.WgView;
 
 /**
@@ -103,6 +104,7 @@ public class EcsView extends JFrame {
         setSize(1180, 760);
         setLocationRelativeTo(null);
 
+        engagement.getPlot().setDisplayRangeNm(0.125);
         simulator = new SceneSimulator(engagement.getPlot(), wire);
         simulator.start();
     }
@@ -152,7 +154,43 @@ public class EcsView extends JFrame {
             showPage(!wirePage);
             return;
         }
+        if (command.endsWith(":ppi")) {
+            onPpi(command);
+            return;
+        }
         engagement.setStatus(command);
+    }
+
+    /**
+     * Header icons whose command ends in ":ppi".
+     * Grid state 0 is off and state 1 is on. R-ring state 0 is on and state 1 is off.
+     * The ring radii stay as they are. That scale comes later.
+     */
+    private void onPpi(String command) {
+        if (command.startsWith("grid:")) {
+            engagement.getPlot().setLayerVisible(LayerVisibility.GRID, "grid:1:ppi".equals(command));
+            return;
+        }
+        if (command.startsWith("rring:")) {
+            engagement.getPlot().setLayerVisible(LayerVisibility.RANGE_CIRCLES, "rring:0:ppi".equals(command));
+            return;
+        }
+        if (command.startsWith("range:")) {
+            applyRange(command);
+        }
+    }
+
+    /**
+     * range:48:ppi changes the ring numbers to 0, 12, 24, 36, 48.
+     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     */
+    private void applyRange(String command) {
+        String number = command.substring("range:".length(), command.length() - ":ppi".length());
+        try {
+            engagement.getPlot().setDisplayRangeNm(Double.parseDouble(number));
+        } catch (NumberFormatException ex) {
+            /* Leave the range numbers that are already showing. */
+        }
     }
 
     /** Eng is the engagement view. WC is the wire-guidance view. */

@@ -287,6 +287,69 @@ public final class SceneSimulator {
     }
 
     /**
+     * Draw every track in a backend list on one engagement.
+     * A null list does nothing, so a tick that runs before the list arrives keeps the last picture.
+     * Call {@link #stop()} before using this for real tracks. The demo tick still replaces the first target.
+     */
+    public void publishTracks(String engagementId, List tracks) {
+        view.setTargets(engagementId, asTargets(tracks));
+    }
+
+    /**
+     * Draw every weapon in a backend list on one engagement.
+     * A null list does nothing.
+     */
+    public void publishWeapons(String engagementId, List weapons) {
+        view.setWeapons(engagementId, asWeapons(weapons));
+    }
+
+    /** TargetData rows from the list. A null list stays null so the plot keeps the old tracks. */
+    private static TargetData[] asTargets(List tracks) {
+        if (tracks == null) {
+            return null;
+        }
+        int count = 0;
+        for (int i = 0; i < tracks.size(); i++) {
+            if (tracks.get(i) instanceof TargetData) {
+                count = count + 1;
+            }
+        }
+        TargetData[] targets = new TargetData[count];
+        int next = 0;
+        for (int i = 0; i < tracks.size(); i++) {
+            Object item = tracks.get(i);
+            if (item instanceof TargetData) {
+                targets[next] = (TargetData) item;
+                next = next + 1;
+            }
+        }
+        return targets;
+    }
+
+    /** WeaponData rows from the list. A null list stays null. */
+    private static WeaponData[] asWeapons(List weapons) {
+        if (weapons == null) {
+            return null;
+        }
+        int count = 0;
+        for (int i = 0; i < weapons.size(); i++) {
+            if (weapons.get(i) instanceof WeaponData) {
+                count = count + 1;
+            }
+        }
+        WeaponData[] copy = new WeaponData[count];
+        int next = 0;
+        for (int i = 0; i < weapons.size(); i++) {
+            Object item = weapons.get(i);
+            if (item instanceof WeaponData) {
+                copy[next] = (WeaponData) item;
+                next = next + 1;
+            }
+        }
+        return copy;
+    }
+
+    /**
      * Dive toward {@link #ORDERED_DEPTH_M}, then hold with a small search wobble.
      * Publishes (time index, depth metres) to the wire depth graph.
      */

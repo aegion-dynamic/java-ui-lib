@@ -166,6 +166,15 @@ public class GraphicsView extends JPanel {
         markDirty();
     }
 
+    /**
+     * Header range. Updates ring numbers only.
+     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     */
+    public void setDisplayRangeNm(double displayRangeNm) {
+        scene.setDisplayRangeNm(displayRangeNm);
+        markDirty();
+    }
+
     public double getRangeNm() {
         return scene.getRangeNm();
     }
@@ -213,6 +222,42 @@ public class GraphicsView extends JPanel {
     /** Replace all engagements in the scene snapshot and schedule a redraw. */
     public void setEngagements(EngagementData[] engagements) {
         scene.setEngagements(engagements);
+        markDirty();
+    }
+
+    /** Append one engagement and schedule a redraw. A null value is skipped. */
+    public void addEngagement(EngagementData engagement) {
+        scene.addEngagement(engagement);
+        markDirty();
+    }
+
+    /**
+     * Replace the targets on one engagement and schedule a redraw.
+     * A null array leaves the targets already drawn.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        scene.setTargets(engagementId, targets);
+        markDirty();
+    }
+
+    /** Append one target on that engagement and schedule a redraw. */
+    public void addTarget(String engagementId, TargetData target) {
+        scene.addTarget(engagementId, target);
+        markDirty();
+    }
+
+    /**
+     * Replace the weapons on one engagement and schedule a redraw.
+     * A null array leaves the weapons already drawn.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        scene.setWeapons(engagementId, weapons);
+        markDirty();
+    }
+
+    /** Append one weapon on that engagement and schedule a redraw. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        scene.addWeapon(engagementId, weapon);
         markDirty();
     }
 

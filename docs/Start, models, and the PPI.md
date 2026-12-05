@@ -246,6 +246,8 @@ The hint text is the sentence in `docs/Weapon configuration.md`.
 
 ---
 
+How to fill one engagement, several engagements, and several torpedoes, and how the ASH lines are calculated, is in `docs/Passing data to the PPI.md`.
+
 ## How the PPI takes data
 
 The PPI is one `GraphicsView`. Eng builds it. The parent keeps that same object. On Eng it sits in the centre. On wire guidance, `placePlot` moves it into the left centre of `WgView`, and `takePlot` moves it back. The plot is not built a second time.
@@ -303,6 +305,8 @@ Until the server writes the scene, `SceneSimulator` invents it. `EcsView` starts
 The depth sample is the Depth Window on the wire-guidance page. It is not part of `GraphicsSceneState`.
 
 When the server is the writer, stop the simulator first. Two callers of `setScene` will fight. The server update arrives on the server thread. Copy the numbers out, then call `setScene` inside `SwingUtilities.invokeLater`, the same way `main` builds the window.
+
+A backend `ArrayList` of tracks connects through `SceneSimulator.publishTracks`. A list of torpedoes connects through `publishWeapons`. Copy each model into a plot object in a loop first. A null list, which is what you get during the first second, does not clear the picture. `addTarget`, `setTargets`, and the rest of those calls are written out in `docs/Passing data to the PPI.md`, under "Connecting a backend list".
 
 ```text
 server thread

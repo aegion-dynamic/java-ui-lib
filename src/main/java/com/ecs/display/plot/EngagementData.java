@@ -49,6 +49,17 @@ public class EngagementData {
         this.targets = targets == null ? new TargetData[0] : targets;
     }
 
+    /** Append one target. A null target is skipped. */
+    public void addTarget(TargetData target) {
+        if (target == null) {
+            return;
+        }
+        TargetData[] next = new TargetData[targets.length + 1];
+        System.arraycopy(targets, 0, next, 0, targets.length);
+        next[targets.length] = target;
+        targets = next;
+    }
+
     /** Weapons for this engagement; never null. */
     public WeaponData[] getWeapons() {
         return weapons;
@@ -56,6 +67,17 @@ public class EngagementData {
 
     public void setWeapons(WeaponData[] weapons) {
         this.weapons = weapons == null ? new WeaponData[0] : weapons;
+    }
+
+    /** Append one weapon. A null weapon is skipped. */
+    public void addWeapon(WeaponData weapon) {
+        if (weapon == null) {
+            return;
+        }
+        WeaponData[] next = new WeaponData[weapons.length + 1];
+        System.arraycopy(weapons, 0, next, 0, weapons.length);
+        next[weapons.length] = weapon;
+        weapons = next;
     }
 
     /** Engagement RRange in nautical miles. */

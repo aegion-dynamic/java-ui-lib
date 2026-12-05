@@ -11,6 +11,37 @@ The page opens with tube `06` showing. Tubes `07` and `08` are in the drop-down.
 
 ---
 
+## Same shape as engagement and weapon config
+
+You build one record and call one apply method. The engagement form and the weapon-config form work that way. The wire-guidance forms do too. The extra piece on trajectory is the tube name.
+
+| Screen | How many records | Call |
+|---|---|---|
+| Engagement Parameters | One engagement on screen | `apply(engagement)` writes every box. `applyWeapon(config)` writes the weapon boxes. |
+| Weapon configuration | One config on the create or modify form | The panel takes one `WeaponConfig` and writes the boxes. OK checks the limits. |
+| Torpedo Parameters | One table for the whole page | `applyTorpedoParameters(value)` |
+| Torpedo Trajectory | One record per tube, `01` through `08` | `applyTrajectory("02", value)` |
+
+Torpedo parameters is one apply, the same as one engagement. Build a `TorpedoParameters`, set the strings, call apply once. A null property blanks that cell.
+
+Trajectory is the same apply, once per tube. `"02"` and `"2"` are the same tube. Writing tube 02 leaves tube 03 as it was, and it does not change which tube is showing. Call `showTube("02")` when that tube should be on screen. Load all eight in a loop, then show the one the operator should see.
+
+```java
+Trajectory value = new Trajectory();
+value.setRt(record.getRunTime());
+value.setMaxRt(Convert.text(record.getMaxRt()));
+value.setLat(Convert.text(record.getLat()));
+value.setLon(Convert.text(record.getLon()));
+value.setTgtId(record.getTargetId());
+wg.applyTrajectory(record.getTube(), value);
+```
+
+Every box is a string. `Convert.text` writes a number. `Convert.toFloat` reads it back. A drop-down word that is not already in the list is added, so the load still shows.
+
+`isFilling()`, `addTubeListener`, `readTrajectory`, and `clearTrajectory` match the engagement form: `isFilling()`, `addEngmListener`, the getters, and a clear. Inside the tube listener, return when `isFilling()` is true, then call `getSelectedTube()`.
+
+---
+
 ## The two kinds of cell
 
 Each trajectory row has a left cell and a right cell. The parameter table is the same idea: grey on the left of the value pair, white on the right.
@@ -43,6 +74,51 @@ Showing a tube and loading a tube are different.
 On the WC footer, F7 swaps the button words to the tube row. F1 through F6 show tubes 01 through 06. F8 shows tube 07. F9 shows tube 08. F7 on that row is labelled TORPS and swaps the words back. See `docs/Footer.md`.
 
 Each tube remembers its own boxes. Loading tube 02 leaves tube 03 as it was.
+
+The same calls exist on `WgView` and on `WireGuidanceFormPanel`. `getForms()` returns the panel. The examples below use `wg`, a `WgView`.
+
+| Support call | What it does |
+|---|---|
+| `applyTrajectory(tube, value)` | Write that tube. Same idea as `apply` on Engagement Parameters. |
+| `readTrajectory(tube)` | Copy that tube out. Same idea as the engagement getters. |
+| `clearTrajectory(tube)` | Blank that tube. |
+| `showTube(tube)` | Show that tube. Does not load it. |
+| `getSelectedTube()` | The tube on screen, `"01"` through `"08"`. |
+| `addTubeListener(listener)` | Runs when the user picks a tube. The event text is not the tube. Call `getSelectedTube`. |
+| `isFilling()` | True while `showTube` or `apply` is writing. Return from the listener. |
+| `applyTorpedoParameters(value)` | Write the one parameter table. |
+| `readTorpedoParameters()` | Copy that table out. |
+| `clearTorpedoParameters()` | Blank that table. |
+
+```java
+wg.addTubeListener(new ActionListener() {
+    public void actionPerformed(ActionEvent event) {
+        if (wg.isFilling()) {
+            return;
+        }
+        String tube = wg.getSelectedTube();
+        Trajectory shown = wg.readTrajectory(tube);
+    }
+});
+```
+
+Load every tube from a list. The tube on screen does not change unless you call `showTube`.
+
+```java
+for (int i = 0; i < tubes.size(); i++) {
+    TubeRecord record = (TubeRecord) tubes.get(i);
+    Trajectory value = new Trajectory();
+    value.setRt(record.getRunTime());
+    value.setMaxRt(Convert.text(record.getMaxRt()));
+    value.setLat(Convert.text(record.getLat()));
+    value.setLon(Convert.text(record.getLon()));
+    value.setTgtId(record.getTargetId());
+    wg.applyTrajectory(record.getTube(), value);
+}
+wg.showTube("06");
+```
+
+`TubeRecord` stands for the torpedo record in the other system. `getTube()` is `"01"` through `"08"`.
 
 ---
 
@@ -154,7 +230,59 @@ The same rule as trajectory applies: a property left at `""` clears that cell. R
 
 ## Convert
 
-`Convert` is `page.model.Convert`. It parses the whole box. It does not throw. Blank text and text that is not a number come back as null.
+`Convert` is `com.ecs.display.model.Convert`. It parses the whole box. It does not throw. Blank text and text that is not a number come back as null.
+
+### Trajectory reference
+
+Every getter and setter takes or returns a `String`. A number is still text. `Convert.text` writes it. `Convert.toFloat` reads it back.
+
+| Form label | Grey or white | Getter and setter |
+|---|---|---|
+| RT | grey | `getRt` / `setRt` |
+| Max RT | white | `getMaxRt` / `setMaxRt` |
+| WTB | grey | `getWtb` / `setWtb` |
+| TTHB | grey | `getTthb` / `setTthb` |
+| TTVB | white | `getTtvb` / `setTtvb` |
+| WR | grey | `getWr` / `setWr` |
+| ApfDtn | white | `getApfDtn` / `setApfDtn` |
+| Achm | grey | `getAchm` / `setAchm` |
+| NDB | grey | `getNdb` / `setNdb` |
+| Lat | grey | `getLat` / `setLat` |
+| Lon | white | `getLon` / `setLon` |
+| TTR | grey | `getTtr` / `setTtr` |
+| WTR | white | `getWtr` / `setWtr` |
+| WCo | grey | `getWCo` / `setWCo` |
+| WSp | grey | `getWSp` / `setWSp` |
+| WDp | grey | `getWDp` / `setWDp` |
+| TGT ID | drop-down | `getTgtId` / `setTgtId` |
+
+### Torpedo-parameter reference
+
+Each row is `get` and `set` plus the name below. Output is the grey cell. Input is the white cell or the drop-down.
+
+| Row | Output | Input |
+|---|---|---|
+| Enable Dist | `EnableDistOutput` | `EnableDistInput` |
+| SA Pattern | `SaPatternOutput` | `SaPatternInput` — Auto, SP1, SP2, SP3, SP4, SP5, SP6 |
+| SA Width | `SaWidthOutput` | `SaWidthInput` |
+| SA Length | `SaLengthOutput` | `SaLengthInput` |
+| ASH | `AshOutput` | `AshInput` |
+| UDL | `UdlOutput` | `UdlInput` |
+| LDL | `LdlOutput` | `LdlInput` |
+| ACHM | `AchmOutput` | `AchmInput` — Acoustic, wake |
+| Acoustic Mode | `AcousticModeOutput` | `AcousticModeInput` — Simultaneous, Passive |
+| Attack Mode | `AttackModeOutput` | `AttackModeInput` — Sub Surface, Surface |
+| Wake Sens | `WakeSensOutput` | `WakeSensInput` — ON, OFF |
+| Fuse | `FuseOutput` | `FuseInput` — Auto, ON, OFF |
+| Home Enab | `HomeEnabOutput` | `HomeEnabInput` — ON, OFF |
+| Int Guide Mode | `IntGuideModeOutput` | `IntGuideModeInput` — Auto, Pursuit, PN |
+| Torpedo Stop | `TorpedoStopOutput` | `TorpedoStopInput` — Running, E Stop, Stop |
+| Homing Contact | `HomingContactOutput` | none |
+| Battery Voltage | `BatteryVoltageOutput` | none |
+| Motor Current | `MotorCurrentOutput` | `MotorCurrentInput` |
+| FOC Recap | `FocRecapOutput` | `FocRecapInput` |
+| Bin Pressure | `BinPressureOutput` | `BinPressureInput` |
+| ACCHM Echo | `AcchmEchoOutput` | `AcchmEchoInput` |
 
 | You have | Call | You get |
 |---|---|---|
