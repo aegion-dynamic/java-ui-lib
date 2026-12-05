@@ -144,4 +144,6 @@ The torpedo layers are already switched on. `TorpedoTrailLayer` paints `trailPoi
 
 Stop the simulator when the server is the thing writing the scene. Two writers on `setScene` will fight.
 
+`publishTracks(engagementId, list)` and `publishWeapons(engagementId, list)` are the connection for a backend `ArrayList`. Copy each model into a `TargetData` or a `WeaponData` first, then pass that list. A null list leaves the picture as it is. The calls are explained in `docs/Passing data to the PPI.md`, under "Connecting a backend list".
+
 The class is `com.ecs.display.SceneSimulator`. `start` begins the timer. `stop` ends it. `EcsView.main` is the class Java starts. See `docs/Start, models, and the PPI.md`.

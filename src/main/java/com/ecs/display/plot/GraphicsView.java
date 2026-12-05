@@ -225,6 +225,42 @@ public class GraphicsView extends JPanel {
         markDirty();
     }
 
+    /** Append one engagement and schedule a redraw. A null value is skipped. */
+    public void addEngagement(EngagementData engagement) {
+        scene.addEngagement(engagement);
+        markDirty();
+    }
+
+    /**
+     * Replace the targets on one engagement and schedule a redraw.
+     * A null array leaves the targets already drawn.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        scene.setTargets(engagementId, targets);
+        markDirty();
+    }
+
+    /** Append one target on that engagement and schedule a redraw. */
+    public void addTarget(String engagementId, TargetData target) {
+        scene.addTarget(engagementId, target);
+        markDirty();
+    }
+
+    /**
+     * Replace the weapons on one engagement and schedule a redraw.
+     * A null array leaves the weapons already drawn.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        scene.setWeapons(engagementId, weapons);
+        markDirty();
+    }
+
+    /** Append one weapon on that engagement and schedule a redraw. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        scene.addWeapon(engagementId, weapon);
+        markDirty();
+    }
+
     public EngagementData[] getEngagements() {
         return scene.getEngagements();
     }
