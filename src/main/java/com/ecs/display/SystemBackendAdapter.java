@@ -109,7 +109,7 @@ package com.ecs.display;
 //     }
 //
 //     /**
-//      * Engagements from the system (soft-link id lists only).
+//      * Engagements from the system (label, R-range, nested targets).
 //      * Returns null when none are available. Replace the body with the real system read.
 //      * Their engagement id is an int. Store it with {@link #engIdText(int)} before
 //      * {@link EngagementData#setId(String)}.

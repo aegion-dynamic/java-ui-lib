@@ -16,6 +16,7 @@ import com.ecs.display.plot.log.PlotLog;
  * ASH nominal (green) and critical (red) chords from ownship.
  * Both share one bearing that starts from the weapon's latest trail bearing
  * (plus the shared ASH bearing offset) and the same perpendicular chord length.
+ * Every weapon in the scene bag draws.
  */
 public class AshLinesLayer implements Layer {
 
@@ -34,43 +35,16 @@ public class AshLinesLayer implements Layer {
             PlotLog.missing("AshLinesLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        EngagementData[] engagements = scene.getEngagements();
-        if (!PlotLog.requireNonNull("AshLinesLayer", "engagements", engagements,
-                PlotFields.scene(scene))) {
-            return;
-        }
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         double ownshipCourse = scene.getCourseDeg();
         Graphics2D local = (Graphics2D) g.create();
-        for (int i = 0; i < engagements.length; i++) {
-            EngagementData engagement = engagements[i];
-            if (!PlotLog.requireNonNull("AshLinesLayer",
-                    "engagements[" + i + "]", engagement)) {
+        WeaponData[] weapons = scene.getWeapons();
+        for (int i = 0; i < weapons.length; i++) {
+            WeaponData weapon = weapons[i];
+            if (!PlotLog.requireNonNull("AshLinesLayer", "weapons[" + i + "]", weapon)) {
                 continue;
             }
-            String[] weaponIds = engagement.getWeaponIds();
-            if (!PlotLog.requireNonNull("AshLinesLayer",
-                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
-                    PlotFields.engagement(engagement))) {
-                continue;
-            }
-            for (int w = 0; w < weaponIds.length; w++) {
-                String weaponId = weaponIds[w];
-                if (weaponId == null || weaponId.length() == 0) {
-                    PlotLog.missing("AshLinesLayer",
-                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                WeaponData weapon = scene.findWeaponById(weaponId);
-                if (weapon == null) {
-                    PlotLog.missing("AshLinesLayer",
-                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                paintWeapon(local, tx, ownshipCourse, weapon);
-            }
+            paintWeapon(local, tx, ownshipCourse, weapon);
         }
         local.dispose();
     }

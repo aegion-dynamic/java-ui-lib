@@ -271,8 +271,6 @@ public final class SceneSimulator {
             scene.setVisibleEngagementIds(new String[] { engId });
         }
         engagement.setRRangeNm(R_RANGE_NM);
-        engagement.setTargetIds(new String[] { "T1" });
-        engagement.setWeaponIds(new String[] { "W1" });
 
         TargetData[] targets = scene.getTargets();
         TargetData target;
@@ -287,6 +285,8 @@ public final class SceneSimulator {
         target.setPosition(new LatLon(targetLatDeg, targetLonDeg));
         target.setCourseDeg(targetCourseDeg);
         target.setSpeedKnots(targetSpeedKnots);
+        // The engagement scenario (R-range circle, label) wraps a copy of this target.
+        engagement.setTargets(new TargetData[] { target });
 
         WeaponData[] weapons = scene.getWeapons();
         WeaponData weapon;

@@ -15,6 +15,7 @@ import com.ecs.display.plot.log.PlotLog;
 
 /**
  * Torpedo trail layer. Drawing is a pure static function of lat/lon controls + transform.
+ * Every weapon in the scene bag draws. Null trail samples are dropped, not drawn at ownship.
  */
 public class TorpedoTrailLayer implements Layer {
 
@@ -37,43 +38,16 @@ public class TorpedoTrailLayer implements Layer {
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
 
-        EngagementData[] engagements = scene.getEngagements();
-        if (engagements != null) {
-            for (int i = 0; i < engagements.length; i++) {
-                EngagementData engagement = engagements[i];
-                if (!PlotLog.requireNonNull("TorpedoTrailLayer",
-                        "engagements[" + i + "]", engagement)) {
-                    continue;
-                }
-                String[] weaponIds = engagement.getWeaponIds();
-                if (!PlotLog.requireNonNull("TorpedoTrailLayer",
-                        "weaponIds for engagement=" + engagement.getId(), weaponIds,
-                        PlotFields.engagement(engagement))) {
-                    continue;
-                }
-                for (int w = 0; w < weaponIds.length; w++) {
-                    String weaponId = weaponIds[w];
-                    if (weaponId == null || weaponId.length() == 0) {
-                        PlotLog.missing("TorpedoTrailLayer",
-                                "weaponIds[" + w + "] engagement=" + engagement.getId(),
-                                PlotFields.engagement(engagement));
-                        continue;
-                    }
-                    WeaponData weapon = scene.findWeaponById(weaponId);
-                    if (weapon == null) {
-                        PlotLog.missing("TorpedoTrailLayer",
-                                "weapon id=" + weaponId + " engagement=" + engagement.getId(),
-                                PlotFields.engagement(engagement));
-                        continue;
-                    }
-                    LatLon[] trail = weapon.getTrailPositions();
-                    paintTrail(local, tx, trail, centre, weapon);
-                    paintWeaponLabel(local, tx, centre, weapon, trail);
-                }
+        // Every weapon in the bag draws its trail, linked to an engagement or not.
+        WeaponData[] weapons = scene.getWeapons();
+        for (int i = 0; i < weapons.length; i++) {
+            WeaponData weapon = weapons[i];
+            if (!PlotLog.requireNonNull("TorpedoTrailLayer", "weapons[" + i + "]", weapon)) {
+                continue;
             }
-        } else {
-            PlotLog.missing("TorpedoTrailLayer", "engagements", PlotFields.scene(scene));
-            paintTrail(local, tx, scene.getTrailPoints(), centre, null);
+            LatLon[] trail = weapon.getTrailPositions();
+            paintTrail(local, tx, trail, centre, weapon);
+            paintWeaponLabel(local, tx, centre, weapon, trail);
         }
         local.dispose();
     }
@@ -105,12 +79,18 @@ public class TorpedoTrailLayer implements Layer {
             PlotLog.missing("TorpedoTrailLayer.paintTrail", "trail", fields);
             return;
         }
-        if (trail.length < 2) {
+        LatLon[] points = withoutNulls(trail);
+        if (points.length < trail.length) {
             PlotLog.invalid("TorpedoTrailLayer.paintTrail",
-                    "trail too short length=" + trail.length, fields);
+                    "trail has null positions; dropped=" + (trail.length - points.length),
+                    fields);
+        }
+        if (points.length < 2) {
+            PlotLog.invalid("TorpedoTrailLayer.paintTrail",
+                    "trail too short length=" + points.length, fields);
             return;
         }
-        Cartesian[] samples = Geom.trailSamples(trail, centre, SAMPLES);
+        Cartesian[] samples = Geom.trailSamples(points, centre, SAMPLES);
         if (samples.length < 2) {
             PlotLog.invalid("TorpedoTrailLayer.paintTrail",
                     "trail samples too short length=" + samples.length, fields);
@@ -144,7 +124,7 @@ public class TorpedoTrailLayer implements Layer {
                     "empty trail weapon=" + weapon.getLabel(), fields);
             return;
         }
-        LatLon tip = trail[trail.length - 1];
+        LatLon tip = lastPosition(trail);
         if (tip == null) {
             PlotLog.missing("TorpedoTrailLayer.paintWeaponLabel",
                     "trail tip weapon=" + weapon.getLabel(), fields);
@@ -152,6 +132,40 @@ public class TorpedoTrailLayer implements Layer {
         }
         ScreenPoint p = Geom.latLonToScreen(tx, tip, centre);
         SceneLabel.draw(g, p.getX(), p.getY(), weapon.getLabel(), TRAIL);
+    }
+
+    /** Copy of {@code trail} with null positions removed; never null. */
+    static LatLon[] withoutNulls(LatLon[] trail) {
+        if (trail == null) {
+            return new LatLon[0];
+        }
+        int count = 0;
+        for (int i = 0; i < trail.length; i++) {
+            if (trail[i] != null) {
+                count++;
+            }
+        }
+        LatLon[] out = new LatLon[count];
+        int n = 0;
+        for (int i = 0; i < trail.length; i++) {
+            if (trail[i] != null) {
+                out[n++] = trail[i];
+            }
+        }
+        return out;
+    }
+
+    /** Last non-null position in {@code trail}, or null. */
+    static LatLon lastPosition(LatLon[] trail) {
+        if (trail == null) {
+            return null;
+        }
+        for (int i = trail.length - 1; i >= 0; i--) {
+            if (trail[i] != null) {
+                return trail[i];
+            }
+        }
+        return null;
     }
 
     public void collectSelectables(List<Selectable> out, GraphicsSceneState scene,

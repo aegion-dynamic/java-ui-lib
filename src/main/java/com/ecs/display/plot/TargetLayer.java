@@ -15,8 +15,9 @@ import com.ecs.display.plot.log.PlotFields;
 import com.ecs.display.plot.log.PlotLog;
 
 /**
- * Engagement target mark: blue square box with a yellow course/speed arrow.
- * Resolves each engagement's soft-linked target ids against the scene bag.
+ * Target mark: blue square box with a yellow course/speed arrow.
+ * Every target in the scene bag draws. Engagements only add their label
+ * beside the first target nested on the engagement that has a position.
  */
 public class TargetLayer implements Layer {
 
@@ -34,63 +35,51 @@ public class TargetLayer implements Layer {
             return;
         }
         LatLon centre = scene.getCentre();
-        EngagementData[] engagements = scene.getEngagements();
         if (!PlotLog.requireNonNull("TargetLayer", "centre", centre,
-                PlotFields.scene(scene))) {
-            return;
-        }
-        if (!PlotLog.requireNonNull("TargetLayer", "engagements", engagements,
                 PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
+
+        // Every target in the bag draws, whether or not an engagement links it.
+        TargetData[] targets = scene.getTargets();
+        for (int i = 0; i < targets.length; i++) {
+            TargetData target = targets[i];
+            if (!PlotLog.requireNonNull("TargetLayer", "targets[" + i + "]", target)) {
+                continue;
+            }
+            if (target.getPosition() == null) {
+                PlotLog.missing("TargetLayer", "target.position id=" + target.getId(),
+                        PlotFields.target(target));
+                continue;
+            }
+            ScreenPoint p = paintTarget(local, tx, centre, target);
+            if (p != null) {
+                SceneLabel.draw(local, p.getX(), p.getY(), target.getLabel(), ARROW);
+            }
+        }
+
+        // The engagement label sits beside its first nested target that has a position.
+        EngagementData[] engagements = scene.getEngagements();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
             if (!PlotLog.requireNonNull("TargetLayer", "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            String[] targetIds = engagement.getTargetIds();
-            if (!PlotLog.requireNonNull("TargetLayer",
-                    "targetIds for engagement=" + engagement.getId(), targetIds,
-                    PlotFields.engagement(engagement))) {
+            if (engagement.getLabel().length() == 0) {
                 continue;
             }
-            boolean engagementLabelDrawn = false;
-            for (int t = 0; t < targetIds.length; t++) {
-                String targetId = targetIds[t];
-                if (targetId == null || targetId.length() == 0) {
-                    PlotLog.missing("TargetLayer",
-                            "targetIds[" + t + "] engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
+            TargetData[] nested = engagement.getTargets();
+            for (int t = 0; t < nested.length; t++) {
+                TargetData target = nested[t];
+                if (target == null || target.getPosition() == null) {
                     continue;
                 }
-                TargetData target = scene.findTargetById(targetId);
-                if (target == null) {
-                    PlotLog.missing("TargetLayer",
-                            "target id=" + targetId + " engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                if (target.getPosition() == null) {
-                    PlotLog.missing("TargetLayer",
-                            "target.position id=" + targetId
-                                    + " engagement=" + engagement.getId(),
-                            PlotFields.join(new String[] {
-                                    PlotFields.engagement(engagement),
-                                    "target={" + PlotFields.target(target) + "}"
-                            }));
-                    continue;
-                }
-                ScreenPoint p = paintTarget(local, tx, centre, target);
-                if (p != null) {
-                    SceneLabel.draw(local, p.getX(), p.getY(), target.getLabel(), ARROW);
-                    if (!engagementLabelDrawn) {
-                        SceneLabel.drawOffset(local, p.getX(), p.getY(),
-                                engagement.getLabel(), ENGAGEMENT_LABEL, -14);
-                        engagementLabelDrawn = true;
-                    }
-                }
+                ScreenPoint p = Geom.latLonToScreen(tx, target.getPosition(), centre);
+                SceneLabel.drawOffset(local, p.getX(), p.getY(),
+                        engagement.getLabel(), ENGAGEMENT_LABEL, -14);
+                break;
             }
         }
         local.dispose();

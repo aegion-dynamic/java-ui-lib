@@ -1,26 +1,27 @@
 package com.ecs.display.plot;
 
 /**
- * One engagement snapshot for the PPI: an id, soft-linked target/weapon ids, and RRange.
- * Targets and weapons live as flat bags on the scene; membership is by opaque id only.
+ * One engagement scenario on the PPI: an id, a label, an R-range, and the targets
+ * this engagement draws its scenario around (R-range circle and label).
+ * Targets and weapons for the picture itself live as flat bags on the scene and
+ * are painted whether or not any engagement mentions them. The id is stored text;
+ * nothing matches on it yet.
  */
 public class EngagementData {
 
     private String id;
     private String label;
-    private String[] targetIds;
-    private String[] weaponIds;
+    private TargetData[] targets;
     private double rRangeNm;
 
     public EngagementData() {
         id = "";
         label = "";
-        targetIds = new String[0];
-        weaponIds = new String[0];
+        targets = new TargetData[0];
         rRangeNm = 0.0;
     }
 
-    /** Engagement id (opaque publisher text). */
+    /** Engagement id (opaque publisher text, stored only). */
     public String getId() {
         return id;
     }
@@ -38,22 +39,16 @@ public class EngagementData {
         this.label = label == null ? "" : label;
     }
 
-    /** Soft-linked target ids for this engagement; never null. */
-    public String[] getTargetIds() {
-        return copyIds(targetIds);
+    /**
+     * Targets this engagement circles and labels (deep copies); never null.
+     * Null entries are kept and skipped by the layers.
+     */
+    public TargetData[] getTargets() {
+        return TargetData.copyAll(targets);
     }
 
-    public void setTargetIds(String[] targetIds) {
-        this.targetIds = copyIds(targetIds);
-    }
-
-    /** Soft-linked weapon ids for this engagement; never null. */
-    public String[] getWeaponIds() {
-        return copyIds(weaponIds);
-    }
-
-    public void setWeaponIds(String[] weaponIds) {
-        this.weaponIds = copyIds(weaponIds);
+    public void setTargets(TargetData[] targets) {
+        this.targets = TargetData.copyAll(targets);
     }
 
     /** Engagement RRange in nautical miles. */
@@ -65,25 +60,13 @@ public class EngagementData {
         this.rRangeNm = rRangeNm < 0 ? 0 : rRangeNm;
     }
 
-    /** Deep copy of this engagement, including soft-link id arrays. */
+    /** Deep copy of this engagement, including its nested targets. */
     public EngagementData copy() {
         EngagementData other = new EngagementData();
         other.id = id;
         other.label = label;
-        other.targetIds = copyIds(targetIds);
-        other.weaponIds = copyIds(weaponIds);
+        other.targets = TargetData.copyAll(targets);
         other.rRangeNm = rRangeNm;
         return other;
-    }
-
-    static String[] copyIds(String[] src) {
-        if (src == null) {
-            return new String[0];
-        }
-        String[] out = new String[src.length];
-        for (int i = 0; i < src.length; i++) {
-            out[i] = src[i] == null ? "" : src[i];
-        }
-        return out;
     }
 }
