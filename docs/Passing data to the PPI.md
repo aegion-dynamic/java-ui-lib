@@ -59,6 +59,271 @@ The same rule applies to `setOwnship` and `setScene`. A new position is a new ca
 
 ---
 
+## Passing each kind of data
+
+You already have the numbers. Copy each kind into its own snapshot, then call the plot. A target and a target box are not the same object. The target is a contact. The target box is a mark on the torpedo.
+
+Their engagement id is an `int`. Every id on the plot is a `String`. Turn the number into text once, at this copy, and use that text everywhere that id is stored.
+
+```java
+String engId = Integer.toString(theirEngId);
+```
+
+`12` becomes `"12"`. A null id is an empty string. Do not pass the `Integer` itself to `setId`.
+
+A null record does not block the id. Read the id first. If the rest of the record is null, still pass the id, and leave the missing positions null. The plot skips a mark whose position is null. It still keeps the id.
+
+The plot is `engagementView.getPlot()`. The examples below use that object as `plot`.
+
+### Own ship
+
+The ship is the centre of the picture. Its position also places the grid.
+
+```java
+OwnshipData ship = new OwnshipData();
+ship.setLabel("OS");
+ship.setPosition(new LatLon(shipLat, shipLon));
+ship.setCourseDeg(shipCourseDeg);
+ship.setSpeedKnots(shipKnots);
+ship.setSafetyNm(safetyNm);
+plot.setOwnship(ship);
+```
+
+`setPosition(null)` leaves the ship with no centre. The layers that need a centre skip that paint. Course and speed can still be set. They draw on the next call that has a position.
+
+### Target
+
+This is the blue square and the yellow course arrow. It is `TargetData`. It is not the gray target box.
+
+```java
+TargetData target = new TargetData();
+target.setId(Integer.toString(theirTargetId));
+target.setLabel(theirName);
+target.setPosition(new LatLon(targetLat, targetLon));
+target.setCourseDeg(targetCourseDeg);
+target.setSpeedKnots(targetKnots);
+plot.setTargets(new TargetData[] { target });
+```
+
+The engagement has to name that same id, or the square is not drawn:
+
+```java
+engagement.setTargetIds(new String[] { target.getId() });
+plot.setEngagements(new EngagementData[] { engagement });
+```
+
+`setPosition(null)` skips that square and its arrow. The other targets in the array still draw. A second target is another `TargetData` in the same array, with its own id. `setTargets` replaces the whole bag. Pass every target you still want on screen.
+
+### Target box
+
+The gray square with green and red arms belongs to the torpedo, not to the target. Set it on `WeaponData`, then pass the weapons bag. The engagement must soft-link that weapon id.
+
+```java
+WeaponData weapon = new WeaponData();
+weapon.setId(Integer.toString(theirWeaponId));
+weapon.setLabel("W1");
+weapon.setTargetBoxPosition(new LatLon(boxLat, boxLon));
+weapon.setTargetBoxState(WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_RED);
+
+engagement.setWeaponIds(new String[] { weapon.getId() });
+plot.setWeapons(new WeaponData[] { weapon });
+plot.setEngagements(new EngagementData[] { engagement });
+```
+
+`setTargetBoxPosition(null)` hides that square. The trail, the cone, and the ASH lines are separate fields on the same weapon. Clearing the box does not clear them.
+
+`setTargetBoxState` chooses the arms. Null uses both arms green.
+
+| Value | Horizontal arm | Vertical arm |
+|---|---|---|
+| `HORIZONTAL_GREEN_VERTICAL_GREEN` | green | green |
+| `HORIZONTAL_GREEN_VERTICAL_RED` | green | red |
+| `HORIZONTAL_RED_VERTICAL_GREEN` | red | green |
+| `HORIZONTAL_RED_VERTICAL_RED` | red | red |
+
+You can pass a target and a target box in the same update. They stay two objects.
+
+```java
+plot.setTargets(new TargetData[] { target });
+plot.setWeapons(new WeaponData[] { weapon });
+plot.setEngagements(new EngagementData[] { engagement });
+```
+
+The target id goes in `setTargetIds`. The weapon id goes in `setWeaponIds`. The box does not take the target's id.
+
+### Torpedo trail
+
+The trail is the orange line. Each sample is a position and the bearing at that sample. Oldest first. The last sample is the tip. Its bearing aims the vision cone and the ASH lines.
+
+```java
+WeaponTrailPoint[] trail = new WeaponTrailPoint[] {
+    new WeaponTrailPoint(new LatLon(lat0, lon0), bearing0),
+    new WeaponTrailPoint(new LatLon(lat1, lon1), bearing1)
+};
+weapon.setTrailPoints(trail);
+plot.setWeapons(new WeaponData[] { weapon });
+```
+
+Two points draw the line and the name. One point draws the name only. An empty array draws neither the line nor the cone. A null position on a sample is not a gap in the line. Leave that sample out of the array. The last sample should have a position, or the name and the cone are skipped.
+
+### Vision cone
+
+The cone starts at the last trail point. It has no position of its own.
+
+```java
+weapon.setVisionRangeNm(10.0);
+weapon.setVisionAngleDeg(55.0);
+```
+
+A range of 0 or an angle of 0 hides the cone. The trail still draws.
+
+### ASH lines
+
+Both lines are drawn from own ship, not from the torpedo. Distances are metres. The chord width is nautical miles. The bearing is degrees added to the last trail bearing, or to own-ship course when the trail is empty.
+
+```java
+weapon.setAshNominalDistanceM(4.0 * 1852.0);
+weapon.setAshCriticalDistanceM(3.0 * 1852.0);
+weapon.setAshBearingDeg(0.0);
+weapon.setAshNominalChordWidthNm(48.0);
+```
+
+A distance of 0 hides that line. A chord width of 0 hides both. The full bearing rule is in the ASH section below.
+
+### Engagement
+
+The engagement does not hold the target or the torpedo. It holds their ids, a name, and one R-range. The R-range is a light-blue circle around each resolved target. It uses the target's position.
+
+```java
+EngagementData engagement = new EngagementData();
+engagement.setId(Integer.toString(theirEngId));
+engagement.setLabel("E" + engagement.getId());
+engagement.setRRangeNm(5.0);
+engagement.setTargetIds(new String[] { target.getId() });
+engagement.setWeaponIds(new String[] { weapon.getId() });
+plot.setEngagements(new EngagementData[] { engagement });
+```
+
+An id that is not in the targets bag or the weapons bag is skipped. The other ids in the array still draw. `setRRangeNm(0)` draws no circle.
+
+### Depth
+
+Depth is not part of the PPI snapshot. On the wire-guidance page, pass one sample at a time.
+
+```java
+wire.addDepthPoint(timeIndex, depthMetres);
+```
+
+`clearDepth` drops the line. The axes stay.
+
+### What a null does
+
+| You pass | What the plot does |
+|---|---|
+| Null own-ship position | No centre. Layers that need a centre skip. |
+| Null target position | That target is skipped. Other targets still draw. |
+| Null target-box position | That gray square is hidden. |
+| Empty trail | No orange line, no tip name, no vision cone. ASH uses own-ship course. |
+| Null engagement array | No soft links, so no targets, trails, cones, ASH lines, or target boxes. Own ship stays. |
+| Null id on a soft-link entry | That one entry is skipped. |
+
+Pass the bags again after you fill the missing value. The plot does not go back and fill it for you.
+
+---
+
+## Setting and clearing the scene
+
+The scene is the whole snapshot: own ship, the three bags, and the picture shape (range, grid, dial, baffles). One plot holds one scene. Setting replaces. Nothing on the plot adds to the previous array.
+
+`getScene` returns a copy. Change that copy, then pass it back with `setScene`. Changing the copy and stopping there does not move the picture.
+
+### Set the whole scene
+
+Start from the scene the plot already has when the range, the grid, and the dial should stay. Write the new bags onto that copy, then set it.
+
+```java
+GraphicsSceneState scene = plot.getScene();
+scene.setOwnship(ship);
+scene.setTargets(new TargetData[] { target });
+scene.setWeapons(new WeaponData[] { weapon });
+scene.setEngagements(new EngagementData[] { engagement });
+plot.setScene(scene);
+```
+
+That one call replaces own ship and all three bags. Layer switches are not in the scene. `setScene` does not turn a layer back on.
+
+The same four writes can be four calls. Each call replaces only that part. `setTargets` does not clear weapons. `setOwnship` does not clear targets.
+
+```java
+plot.setOwnship(ship);
+plot.setTargets(new TargetData[] { target });
+plot.setWeapons(new WeaponData[] { weapon });
+plot.setEngagements(new EngagementData[] { engagement });
+```
+
+A new `GraphicsSceneState()` is not empty. Its constructor puts back a target `T1`, a weapon `W1`, and an engagement `E1`, all with no position and no trail, and it resets the range to 60 nautical miles. Use it only when that reset is what you want.
+
+```java
+plot.setScene(new GraphicsSceneState());
+```
+
+`setScene(null)` does that same reset. The plot logs that the incoming scene was null, then keeps a new default scene.
+
+### Clear one kind
+
+Pass an empty array for the bag you want gone. `null` is the same as empty for these three calls. The other bags stay.
+
+| Call | What leaves the picture | What stays |
+|---|---|---|
+| `plot.setTargets(new TargetData[0])` | Blue squares, yellow arrows, R-range circles | Ship, trails, cones, ASH lines, target boxes |
+| `plot.setWeapons(new WeaponData[0])` | Trails, cones, ASH lines, target boxes | Ship and targets |
+| `plot.setEngagements(new EngagementData[0])` | Every soft link, so targets, trails, cones, ASH lines, and target boxes stop | Own ship. The bags are still stored. They draw again when an engagement names their ids |
+| `plot.setOwnship(new OwnshipData())` | Ship position, course arrow, safety circle, ship name | Targets, weapons, engagements, range |
+
+`setOwnship(null)` is the same as `new OwnshipData()`. The label is blank, the position is null, course and speed and safety are 0.
+
+To drop one target and keep the others, pass an array that no longer contains it, and take its id out of `setTargetIds`. Leaving the id on the engagement with no matching target skips that one mark. The engagement name and the other targets still draw.
+
+To hide the target box and keep the trail, set that weapon's box position to null and pass the weapons bag again.
+
+```java
+weapon.setTargetBoxPosition(null);
+plot.setWeapons(new WeaponData[] { weapon });
+```
+
+To drop the trail and keep the box, pass an empty trail on that weapon.
+
+```java
+weapon.setTrailPoints(new WeaponTrailPoint[0]);
+plot.setWeapons(new WeaponData[] { weapon });
+```
+
+### Clear the marks and keep the picture shape
+
+Empty the three bags and the ship. Read the scene first so the range, the grid, and the dial survive.
+
+```java
+GraphicsSceneState scene = plot.getScene();
+scene.setOwnship(new OwnshipData());
+scene.setTargets(new TargetData[0]);
+scene.setWeapons(new WeaponData[0]);
+scene.setEngagements(new EngagementData[0]);
+scene.setVisibleEngagementIds(new String[0]);
+plot.setScene(scene);
+```
+
+The checkerboard, the dial, and the layer switches stay. There is no centre, so the grid and the range rings skip until the next own-ship position.
+
+### Depth
+
+`wire.clearDepth()` removes the depth line. The axes stay. It does not change the PPI scene.
+
+### While the simulator is running
+
+`SceneSimulator` publishes a full snapshot every tick. A clear you make on the plot lasts until that next tick, then the simulator writes its own ship, target, weapon, and engagement again. Stop the simulator before a clear that should remain, or do the clear inside the publisher that owns the tick.
+
+---
+
 ## Latitude, longitude, and the other numbers
 
 A position is a `LatLon`. The first number is latitude in decimal degrees. The second is longitude. North and east are positive. South and west are negative. `15.25` is 15 degrees and 15 minutes, not 15 degrees 25 minutes.
