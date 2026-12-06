@@ -7,6 +7,7 @@ import java.util.List;
 
 import javax.swing.Timer;
 
+import com.ecs.display.eng.EngagementView;
 import com.ecs.display.plot.EngagementData;
 import com.ecs.display.plot.GraphicsSceneState;
 import com.ecs.display.plot.GraphicsView;
@@ -64,6 +65,7 @@ public final class SceneSimulator {
 
     private final GraphicsView view;
     private final WgView wire;
+    private final EngagementView engagementView;
     private final Timer timer;
     private final List trail = new ArrayList();
 
@@ -111,9 +113,10 @@ public final class SceneSimulator {
     private boolean depthCleared;
     private int legTicks;
 
-    public SceneSimulator(GraphicsView view, WgView wire) {
+    public SceneSimulator(GraphicsView view, WgView wire, EngagementView engagementView) {
         this.view = view;
         this.wire = wire;
+        this.engagementView = engagementView;
         placeTarget(12.0, 6.0);
         seedWeaponBox();
         timer = new Timer(TICK_MS, new ActionListener() {
@@ -255,11 +258,18 @@ public final class SceneSimulator {
             engagement = engagements[0];
         } else {
             engagement = new EngagementData();
-            engagement.setId("1");
             engagements = new EngagementData[] { engagement };
-            scene.setVisibleEngagementIds(new String[] { "1" });
         }
-        engagement.setLabel("E1");
+        String engId = selectedEngagementId();
+        if (engId == null) {
+            engagement.setId("");
+            engagement.setLabel("");
+            scene.setVisibleEngagementIds(new String[0]);
+        } else {
+            engagement.setId(engId);
+            engagement.setLabel("E" + engId);
+            scene.setVisibleEngagementIds(new String[] { engId });
+        }
         engagement.setRRangeNm(R_RANGE_NM);
         engagement.setTargetIds(new String[] { "T1" });
         engagement.setWeaponIds(new String[] { "W1" });
@@ -349,6 +359,18 @@ public final class SceneSimulator {
         weaponBoxSeeded = true;
         weaponBoxStateIndex = 0;
         weaponBoxStateTicks = 0;
+    }
+
+    /** ENGM id selected on the engagement view, or null when none is chosen. */
+    private String selectedEngagementId() {
+        if (engagementView == null) {
+            return null;
+        }
+        Integer id = engagementView.getSelectedEngmId();
+        if (id == null) {
+            return null;
+        }
+        return id.toString();
     }
 
     /** The torpedo track kept so far, oldest first. Empty until launch. */

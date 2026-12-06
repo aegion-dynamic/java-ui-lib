@@ -49,6 +49,8 @@ public class EngagementView extends JPanel {
     private ListEngagementPanel listEngagementForm;
     private EngagementService backend;
     private WeaponConfigService weaponBackend;
+    /** ENGM id last chosen on the parameters form or the list form. Null when none. */
+    private Integer selectedEngmId;
     private List modifyChoices = new LinkedList();
     private List listChoices = new LinkedList();
     private List deleteChoices = new LinkedList();
@@ -102,6 +104,14 @@ public class EngagementView extends JPanel {
     /** The PPI this view paints. The simulator writes it until the server does. */
     public GraphicsView getPlot() {
         return plot;
+    }
+
+    /**
+     * The ENGM id selected on this view, or null when the drop-down is blank.
+     * The plot writer reads this when it builds the engagement snapshot.
+     */
+    public Integer getSelectedEngmId() {
+        return selectedEngmId;
     }
 
     /** Take the PPI off this view so wire guidance can show it. */
@@ -278,6 +288,15 @@ public class EngagementView extends JPanel {
                 showParameters();
             }
         });
+        parameters.addEngmListener(new ActionListener() {
+            /** Runs when this control is used. */
+            public void actionPerformed(ActionEvent event) {
+                if (parameters.isFilling()) {
+                    return;
+                }
+                selectedEngmId = parameters.getEngmId();
+            }
+        });
         listEngagementForm.addEngmListener(new ActionListener() {
             /** Runs when this control is used. */
             public void actionPerformed(ActionEvent event) {
@@ -285,6 +304,7 @@ public class EngagementView extends JPanel {
                     return;
                 }
                 Integer engmId = listEngagementForm.getEngmId();
+                selectedEngmId = engmId;
                 Engagement selected = engmId == null ? null : backend.findByName(engmId.toString());
                 if (selected != null) {
                     listEngagementForm.apply(selected);
@@ -335,8 +355,11 @@ public class EngagementView extends JPanel {
 
     /** F5. List of engagements. Same form as Engagement Parameters, for display. */
     private void onF5() {
-        String[] names = backend.names();
+        // Their engagement ids are ints. The form and the plot keep that same number as text.
+        List theirIds = theirEngagementIds();
+        String[] names = engIdsAsText(theirIds);
         listEngagementForm.setEngmIds(names);
+        selectedEngmId = listEngagementForm.getEngmId();
         if (names.length > 0) {
             Integer engmId = listEngagementForm.getEngmId();
             Engagement selected = engmId == null ? null : backend.findByName(engmId.toString());
@@ -389,6 +412,69 @@ public class EngagementView extends JPanel {
      */
     private List everyWeaponConfig() {
         return WeaponConfigLists.takenFrom(weaponBackend.getAllWc());
+    }
+
+    /**
+     * Their engagement ids. Each entry is an {@link Integer}.
+     * This sample builds that list from the stored names.
+     * When their collection is wired, return their integer list from here and delete the loop.
+     */
+    private List theirEngagementIds() {
+        String[] stored = backend.names();
+        List ids = new LinkedList();
+        if (stored == null) {
+            return ids;
+        }
+        for (int i = 0; i < stored.length; i++) {
+            Integer id = wholeEngagementId(stored[i]);
+            if (id != null) {
+                ids.add(id);
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Their int ids as the text this form stores.
+     * A null entry is skipped. {@code 12} becomes {@code "12"}.
+     */
+    private static String[] engIdsAsText(List ids) {
+        if (ids == null || ids.size() == 0) {
+            return new String[0];
+        }
+        String[] text = new String[ids.size()];
+        int count = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            Object item = ids.get(i);
+            if (item instanceof Integer) {
+                text[count] = ((Integer) item).toString();
+                count++;
+            }
+        }
+        if (count == text.length) {
+            return text;
+        }
+        String[] trimmed = new String[count];
+        for (int i = 0; i < count; i++) {
+            trimmed[i] = text[i];
+        }
+        return trimmed;
+    }
+
+    /** The text when it is a whole number, otherwise null. */
+    private static Integer wholeEngagementId(String text) {
+        if (text == null) {
+            return null;
+        }
+        String trimmed = text.trim();
+        if (trimmed.length() == 0) {
+            return null;
+        }
+        try {
+            return new Integer(Integer.parseInt(trimmed));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     /** Names from the filtered list go in the drop-down. The first configuration fills the fields. */
