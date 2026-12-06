@@ -35,7 +35,7 @@ public class TorpedoTrailLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
 
         // Every weapon in the bag draws its trail, linked to an engagement or not.
@@ -90,7 +90,7 @@ public class TorpedoTrailLayer implements Layer {
                     "trail too short length=" + points.length, fields);
             return;
         }
-        Cartesian[] samples = Geom.trailSamples(points, centre, SAMPLES);
+        Cartesian[] samples = Geom.trailSamples(points, centre, SAMPLES, tx.getWorldScale());
         if (samples.length < 2) {
             PlotLog.invalid("TorpedoTrailLayer.paintTrail",
                     "trail samples too short length=" + samples.length, fields);

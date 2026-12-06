@@ -37,7 +37,7 @@ public class RRangeCircleLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         for (int i = 0; i < engagements.length; i++) {
             EngagementData engagement = engagements[i];
@@ -96,7 +96,7 @@ public class RRangeCircleLayer implements Layer {
             return;
         }
         ScreenPoint p = Geom.latLonToScreen(tx, target, centre);
-        int r = (int) Math.round(radiusNm * tx.getPixelsPerNm());
+        int r = (int) Math.round(tx.drawNm(radiusNm) * tx.getPixelsPerNm());
         if (r < 1) {
             return;
         }

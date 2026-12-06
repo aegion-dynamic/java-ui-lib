@@ -38,7 +38,10 @@ package com.ecs.display;
 //  */
 // public final class SystemBackendAdapter {
 //
-//     private static final int TICK_MS = 200;
+//     /** Poll every 2 seconds. Each pull then waits another half second for the model to fill. */
+//     private static final int TICK_MS = 2000;
+//     /** After getOwnShipData / getTargets / getEngagements / getTorpedoes return the object. */
+//     private static final int MODEL_FILL_MS = 500;
 //
 //     private final GraphicsView view;
 //     private final WgView wire;
@@ -81,6 +84,18 @@ package com.ecs.display;
 //     }
 //
 //     /**
+//      * Wait so values can land on the model object just returned.
+//      * The timer thread pauses. The window does not repaint during this half second.
+//      */
+//     private void pauseForModel() {
+//         try {
+//             Thread.sleep(MODEL_FILL_MS);
+//         } catch (InterruptedException ex) {
+//             Thread.currentThread().interrupt();
+//         }
+//     }
+//
+//     /**
 //      * One poll. Pull and publish are separate so a null failure names which one
 //      * stopped the timer. The last picture stays.
 //      */
@@ -114,6 +129,8 @@ package com.ecs.display;
 //      *     if (navigation == null) {
 //      *         return null;
 //      *     }
+//      *     // The object is back. Fields arrive on it a moment later. Read after that.
+//      *     pauseForModel();
 //      *     OwnshipData ownship = new OwnshipData();
 //      *     ownship.setLabel("OS");
 //      *     ownship.setPosition(navigation.getPosition());
@@ -129,6 +146,7 @@ package com.ecs.display;
 //      *     if (incoming == null) {
 //      *         return null;
 //      *     }
+//      *     pauseForModel();
 //      *     ArrayList<EngagementData> built = new ArrayList<EngagementData>();
 //      *     for (int i = 0; i < incoming.size(); i++) {
 //      *         Engagement engagement = incoming.get(i);
@@ -178,6 +196,7 @@ package com.ecs.display;
 //      *     if (incoming == null) {
 //      *         return null;
 //      *     }
+//      *     pauseForModel();
 //      *     ArrayList<TargetData> built = new ArrayList<TargetData>();
 //      *     for (int i = 0; i < incoming.size(); i++) {
 //      *         Target target = incoming.get(i);
@@ -212,6 +231,7 @@ package com.ecs.display;
 //      *     if (incoming == null) {
 //      *         return null;
 //      *     }
+//      *     pauseForModel();
 //      *     ArrayList<WeaponData> built = new ArrayList<WeaponData>();
 //      *     for (int i = 0; i < incoming.size(); i++) {
 //      *         Torpedo torpedo = incoming.get(i);

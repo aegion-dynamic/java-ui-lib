@@ -34,7 +34,7 @@ public class SafetyCircleLayer implements Layer {
                     PlotFields.ownship(scene.getOwnship()));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintSafety(local, tx, radiusNm);
         local.dispose();
@@ -49,7 +49,7 @@ public class SafetyCircleLayer implements Layer {
             PlotLog.invalid("SafetyCircleLayer.paintSafety", "radiusNm=" + radiusNm);
             return;
         }
-        int r = (int) Math.round(radiusNm * tx.getPixelsPerNm());
+        int r = (int) Math.round(tx.drawNm(radiusNm) * tx.getPixelsPerNm());
         if (r < 1) {
             return;
         }

@@ -563,13 +563,13 @@ Call these on the `GraphicsView` from `getPlot()`. Fill the object first, then p
 | Every weapon, replacing the previous bag | `setWeapons(WeaponData[])` |
 | First target's latitude and longitude only | `setTarget(LatLon)` |
 | First target's position, course, and speed | `setTargetData(LatLon, double courseDeg, double speedKnots)` |
-| Ring numbers. 48 paints 0, 12, 24, 36, 48. Does not resize the picture | `setDisplayRangeNm(double)` |
+| Ring numbers, and the scale of the ship, targets, and weapons. 48 paints 0, 12, 24, 36, 48 and draws a 48 Nm contact on the outer number. The rings stay put | `setDisplayRangeNm(double)` |
 | How many nautical miles reach the edge of the PPI | `setRangeNm(double)` |
 | Unit written on the range labels | `setDisplayUnit(DistanceUnit)` |
 | Show or hide one layer | `setLayerVisible(String id, boolean on)` |
 | Show or hide every layer at once | `setVisibility(LayerVisibility)` |
 
-`zoomIn` and `zoomOut` change `setRangeNm` by 10 percent. The range button does not call them. It calls `setDisplayRangeNm`.
+`zoomIn` and `zoomOut` change `setRangeNm` by 10 percent. The range button does not call them. It calls `setDisplayRangeNm`, which scales the ship, the targets, and the weapons onto the fixed 36 Nm drawing. The rings and the dial do not move.
 
 `setCentre`, `setCourseDeg`, `setSpeedKnots`, and `setSafetyNm` write the same own ship as `setOwnship`. `setTarget` and `setTargetData` write the first target in the flat targets bag. For a second target or a second engagement, use `setTargets`, `setWeapons`, and `setEngagements`.
 
@@ -652,7 +652,7 @@ plot.setScene(scene);
 | Field | Setter on `GraphicsSceneState` | What it changes |
 |---|---|---|
 | Grid spacing | `setGridStepDeg(double)` | Degrees between latitude and longitude lines |
-| Where the range rings sit | `setRangeRingsNm(double[])` | Nautical miles from own ship. The painted numbers still come from `setDisplayRangeNm` |
+| Where the range rings sit | `setRangeRingsNm(double[])` | Drawing nautical miles from own ship. The painted numbers, and the ship, target, and weapon scale, still come from `setDisplayRangeNm` |
 | Inner edge of the gray ring | `setDialInnerNm(double)` | Nautical miles. This is where the selected range number is drawn |
 | Outer edge of the gray ring | `setDialOuterNm(double)` | Nautical miles |
 | Baffle wedges | `setBaffleDeltaDeg(double)` | Degrees either side of dead astern |

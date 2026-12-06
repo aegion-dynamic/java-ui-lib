@@ -34,7 +34,7 @@ public class ShipVectorLayer implements Layer {
             PlotLog.missing("ShipVectorLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(), scene.getRangeNm());
         OwnshipData ownship = scene.getOwnship();
@@ -56,12 +56,13 @@ public class ShipVectorLayer implements Layer {
         }
 
         if (speedKnots > 0) {
-            ScreenPoint tip = Geom.toScreen(tx, speedKnots, courseDeg);
+            double drawn = tx.drawNm(speedKnots);
+            ScreenPoint tip = Geom.toScreen(tx, drawn, courseDeg);
             g.setColor(COURSE);
             g.setStroke(new BasicStroke(2f));
             g.drawLine(tx.centreX(), tx.centreY(), tip.getX(), tip.getY());
-            double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
-            ScreenPoint[] head = Geom.arrowHead(tx, speedKnots, courseDeg, headNm);
+            double headNm = tx.drawNm(Math.max(1.0, Math.min(speedKnots * 0.28, 3.0)));
+            ScreenPoint[] head = Geom.arrowHead(tx, drawn, courseDeg, headNm);
             g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
         }
 

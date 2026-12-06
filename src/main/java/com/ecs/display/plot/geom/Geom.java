@@ -45,7 +45,11 @@ public final class Geom {
     }
 
     public static ScreenPoint latLonToScreen(ViewTransform tx, LatLon point, LatLon centre) {
-        return toScreen(tx, GeoMath.toCartesian(point, centre));
+        if (tx == null) {
+            PlotLog.debug("tx", tx, NULL_RETURN);
+            return new ScreenPoint(0, 0);
+        }
+        return toScreen(tx, tx.scale(GeoMath.toCartesian(point, centre)));
     }
 
     public static Cartesian add(Cartesian a, Cartesian b) {
@@ -175,6 +179,12 @@ public final class Geom {
      * Catmull-Rom samples in local Cartesian for a lat/lon control polyline.
      */
     public static Cartesian[] trailSamples(LatLon[] controls, LatLon centre, int samplesPerSeg) {
+        return trailSamples(controls, centre, samplesPerSeg, 1.0);
+    }
+
+    /** Same samples, stretched by the header-range scale. */
+    public static Cartesian[] trailSamples(LatLon[] controls, LatLon centre, int samplesPerSeg,
+            double worldScale) {
         if (controls == null) {
             PlotLog.debug("controls", controls, NULL_RETURN);
             return new Cartesian[0];
@@ -186,9 +196,12 @@ public final class Geom {
         if (controls.length < 2) {
             return new Cartesian[0];
         }
+        double scale = worldScale <= 0 ? 1.0 : worldScale;
         Cartesian[] local = new Cartesian[controls.length];
         for (int i = 0; i < controls.length; i++) {
-            local[i] = GeoMath.toCartesian(controls[i], centre);
+            Cartesian raw = GeoMath.toCartesian(controls[i], centre);
+            local[i] = raw == null ? null
+                    : new Cartesian(raw.getXNm() * scale, raw.getYNm() * scale);
         }
         List<Cartesian> samples = CatmullRom.sample(local, samplesPerSeg);
         Cartesian[] out = new Cartesian[samples.size()];

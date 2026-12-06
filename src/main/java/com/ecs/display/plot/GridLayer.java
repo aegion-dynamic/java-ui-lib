@@ -6,7 +6,6 @@ import java.awt.Graphics2D;
 import java.util.List;
 
 import com.ecs.display.plot.geo.Cartesian;
-import com.ecs.display.plot.geo.GeoMath;
 import com.ecs.display.plot.geo.LatLon;
 import com.ecs.display.plot.geo.ViewTransform;
 import com.ecs.display.plot.log.PlotFields;
@@ -33,7 +32,7 @@ public class GridLayer implements Layer {
             PlotLog.missing("GridLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintGrid(local, tx, scene.getCentre(), scene.getGridStepDeg(), width, height);
         local.dispose();
@@ -57,7 +56,7 @@ public class GridLayer implements Layer {
 
         g.setFont(FONT);
         for (double lat = minLat; lat <= maxLat + step * 0.5; lat += step) {
-            Cartesian mid = GeoMath.toCartesian(new LatLon(lat, centre.getLonDeg()), centre);
+            Cartesian mid = tx.toCartesian(new LatLon(lat, centre.getLonDeg()));
             int y = tx.toScreenY(mid);
             g.setColor(LINE);
             g.drawLine(0, y, width, y);
@@ -65,7 +64,7 @@ public class GridLayer implements Layer {
             g.drawString(formatDeg(lat), 6, y - 2);
         }
         for (double lon = minLon; lon <= maxLon + step * 0.5; lon += step) {
-            Cartesian mid = GeoMath.toCartesian(new LatLon(centre.getLatDeg(), lon), centre);
+            Cartesian mid = tx.toCartesian(new LatLon(centre.getLatDeg(), lon));
             int x = tx.toScreenX(mid);
             g.setColor(LINE);
             g.drawLine(x, 0, x, height);

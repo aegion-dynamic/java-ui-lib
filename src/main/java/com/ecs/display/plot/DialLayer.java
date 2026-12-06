@@ -42,7 +42,7 @@ public class DialLayer implements Layer {
                     PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintDial(local, tx, inner, outer, scene.getDisplayRangeNm());
         local.dispose();

@@ -13,6 +13,7 @@ import javax.swing.SwingUtilities;
 import com.ecs.display.common.CommonHeader;
 import com.ecs.display.common.FunctionKeyBar;
 import com.ecs.display.eng.EngagementView;
+import com.ecs.display.plot.GraphicsSceneState;
 import com.ecs.display.plot.LayerVisibility;
 import com.ecs.display.wg.WgView;
 
@@ -106,7 +107,7 @@ public class EcsView extends JFrame {
         setSize(1180, 760);
         setLocationRelativeTo(null);
 
-        engagement.getPlot().setDisplayRangeNm(0.125);
+        engagement.getPlot().setDisplayRangeNm(GraphicsSceneState.FIXED_DRAW_NM);
         simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
         simulator.start();
         // Real-data template. Not started. See SystemBackendAdapter.
@@ -169,7 +170,7 @@ public class EcsView extends JFrame {
     /**
      * Header icons whose command ends in ":ppi".
      * Grid state 0 is off and state 1 is on. R-ring state 0 is on and state 1 is off.
-     * The ring radii stay as they are. That scale comes later.
+     * range: changes the ring numbers and scales the ship, targets, and weapons.
      */
     private void onPpi(String command) {
         if (command.startsWith("grid:")) {
@@ -186,8 +187,7 @@ public class EcsView extends JFrame {
     }
 
     /**
-     * range:48:ppi changes the ring numbers to 0, 12, 24, 36, 48.
-     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     * range:48:ppi paints 0, 12, 24, 36, 48 and draws contacts at 48 / 36 of true size.
      */
     private void applyRange(String command) {
         String number = command.substring("range:".length(), command.length() - ":ppi".length());

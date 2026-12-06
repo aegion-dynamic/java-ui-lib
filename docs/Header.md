@@ -16,7 +16,7 @@ Left to right: Home, the green page chip, Label, Vector, Trail, Trail time, Dial
 | Green chip | Sends `page`. The window toggles engagement and wire guidance. |
 | Cycling icons | Send the name, the state number, and `:ppi` when that icon changes the PPI. State 0 is the first picture. |
 | Map | Map On / Map Off. Color Scheme lists the day and night schemes. Map Zoom and Display Group stay disabled. |
-| Range slot | Empty. `getRangeSlot()` is where the range button is added later. `setRangeText` only stores the words, starting as `0.125 Nm`. |
+| Range slot | Left and right arrows. Steps from `0.125` to `2048` Nm and sends `range:` plus that number plus `:ppi`. It opens on `36 Nm`. |
 | Clock, Calculator, Stopwatch | Each opens its own window. |
 
 The pictures are `/icons/<name>.png` on the classpath.

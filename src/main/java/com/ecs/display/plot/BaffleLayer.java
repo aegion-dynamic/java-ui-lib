@@ -39,7 +39,7 @@ public class BaffleLayer implements Layer {
                     PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         double radiusNm = scene.getRangeNm() * 0.85;
         Graphics2D local = (Graphics2D) g.create();
         paintBaffle(local, tx, scene.getCourseDeg(), deltaDeg, radiusNm);

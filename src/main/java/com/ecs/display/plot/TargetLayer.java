@@ -39,7 +39,7 @@ public class TargetLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
 
         // Every target in the bag draws, whether or not an engagement links it.
@@ -109,7 +109,7 @@ public class TargetLayer implements Layer {
                     PlotFields.target(target));
             return null;
         }
-        Cartesian origin = GeoMath.toCartesian(target.getPosition(), centre);
+        Cartesian origin = tx.scale(GeoMath.toCartesian(target.getPosition(), centre));
         ScreenPoint p = Geom.toScreen(tx, origin);
         int x = p.getX();
         int y = p.getY();
@@ -121,12 +121,13 @@ public class TargetLayer implements Layer {
         double speedKnots = target.getSpeedKnots();
         if (speedKnots > 0) {
             double courseDeg = target.getCourseDeg();
-            ScreenPoint tip = Geom.toScreenFrom(tx, origin, speedKnots, courseDeg);
+            double drawn = tx.drawNm(speedKnots);
+            ScreenPoint tip = Geom.toScreenFrom(tx, origin, drawn, courseDeg);
             g.setColor(ARROW);
             g.setStroke(new BasicStroke(2f));
             g.drawLine(x, y, tip.getX(), tip.getY());
-            double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
-            ScreenPoint[] head = arrowHeadFrom(tx, origin, speedKnots, courseDeg, headNm);
+            double headNm = tx.drawNm(Math.max(1.0, Math.min(speedKnots * 0.28, 3.0)));
+            ScreenPoint[] head = arrowHeadFrom(tx, origin, drawn, courseDeg, headNm);
             g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
         }
         return p;

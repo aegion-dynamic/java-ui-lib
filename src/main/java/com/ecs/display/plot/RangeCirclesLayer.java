@@ -45,7 +45,7 @@ public class RangeCirclesLayer implements Layer {
                     PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintRangeRings(local, tx, rings, scene.getDisplayRangeNm());
         local.dispose();

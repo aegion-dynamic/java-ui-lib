@@ -51,10 +51,10 @@ public final class CursorHud {
             return;
         }
 
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Cartesian local = tx.fromScreen(px, py);
         LatLon geo = tx.toLatLon(local);
-        RangeBearing rb = PolarMath.toRangeBearing(local);
+        RangeBearing rb = PolarMath.toRangeBearing(tx.unscale(local));
         DistanceUnit unit = scene.getDisplayUnit();
 
         String latLong = "lat " + formatDeg(geo.getLatDeg())

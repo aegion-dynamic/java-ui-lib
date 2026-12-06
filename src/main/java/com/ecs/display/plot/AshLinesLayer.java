@@ -35,7 +35,7 @@ public class AshLinesLayer implements Layer {
             PlotLog.missing("AshLinesLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         double ownshipCourse = scene.getCourseDeg();
         Graphics2D local = (Graphics2D) g.create();
         WeaponData[] weapons = scene.getWeapons();
@@ -73,8 +73,8 @@ public class AshLinesLayer implements Layer {
         double nominalNm = Geom.metresToNm(weapon.getAshNominalDistanceM());
         double criticalNm = Geom.metresToNm(weapon.getAshCriticalDistanceM());
         Cartesian origin = new Cartesian(0, 0);
-        paintAshChord(g, tx, origin, absoluteBearing, nominalNm, chordWidthNm, NOMINAL);
-        paintAshChord(g, tx, origin, absoluteBearing, criticalNm, chordWidthNm, CRITICAL);
+        paintAshChord(g, tx, origin, absoluteBearing, tx.drawNm(nominalNm), tx.drawNm(chordWidthNm), NOMINAL);
+        paintAshChord(g, tx, origin, absoluteBearing, tx.drawNm(criticalNm), tx.drawNm(chordWidthNm), CRITICAL);
     }
 
     private static double weaponBearingDeg(WeaponData weapon, double ownshipCourseDeg) {

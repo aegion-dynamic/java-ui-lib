@@ -37,7 +37,7 @@ public class VisionConeLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = scene.openTransform(width, height);
         Graphics2D local = (Graphics2D) g.create();
         WeaponData[] weapons = scene.getWeapons();
         for (int i = 0; i < weapons.length; i++) {
@@ -77,11 +77,12 @@ public class VisionConeLayer implements Layer {
         double axis = tip.getBearingDeg();
         double leftBearing = axis - half;
         double rightBearing = axis + half;
-        Cartesian origin = GeoMath.toCartesian(tip.getPosition(), centre);
+        Cartesian origin = tx.scale(GeoMath.toCartesian(tip.getPosition(), centre));
+        double drawn = tx.drawNm(rangeNm);
 
         ScreenPoint apex = Geom.toScreen(tx, origin);
-        ScreenPoint left = Geom.toScreenFrom(tx, origin, rangeNm, leftBearing);
-        ScreenPoint right = Geom.toScreenFrom(tx, origin, rangeNm, rightBearing);
+        ScreenPoint left = Geom.toScreenFrom(tx, origin, drawn, leftBearing);
+        ScreenPoint right = Geom.toScreenFrom(tx, origin, drawn, rightBearing);
 
         g.setColor(CONE);
         g.setStroke(new BasicStroke(1.5f));
@@ -89,7 +90,7 @@ public class VisionConeLayer implements Layer {
         g.drawLine(apex.getX(), apex.getY(), right.getX(), right.getY());
 
         Path2D.Double arc = new Path2D.Double();
-        Geom.appendCircularArcBezier(arc, tx, origin, rangeNm, leftBearing, rightBearing);
+        Geom.appendCircularArcBezier(arc, tx, origin, drawn, leftBearing, rightBearing);
         g.draw(arc);
     }
 
