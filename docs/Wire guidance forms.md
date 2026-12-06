@@ -36,7 +36,7 @@ value.setTgtId(record.getTargetId());
 wg.applyTrajectory(record.getTube(), value);
 ```
 
-Every box is a string. `Convert.text` writes a number. `Convert.toFloat` reads it back. A drop-down word that is not already in the list is added, so the load still shows.
+Every setter takes a `String`. The form does not store a `Float`, an enum, or a unit. `Convert.text` turns a number into that string. `Convert.toFloat` reads a number string back. A clock such as `0:1:12` stays text: `toFloat` on it is null. A drop-down word that is not already in the list is added, so the load still shows. `""` clears a box. Null on a property is stored as `""`.
 
 `isFilling()`, `addTubeListener`, `readTrajectory`, and `clearTrajectory` match the engagement form: `isFilling()`, `addEngmListener`, the getters, and a clear. Inside the tube listener, return when `isFilling()` is true, then call `getSelectedTube()`.
 
@@ -234,55 +234,58 @@ The same rule as trajectory applies: a property left at `""` clears that cell. R
 
 ### Trajectory reference
 
-Every getter and setter takes or returns a `String`. A number is still text. `Convert.text` writes it. `Convert.toFloat` reads it back.
+One `Trajectory` is one tube. Every getter and setter takes a `String`. Grey cells are output. White cells are input. The form attaches no unit.
 
-| Form label | Grey or white | Getter and setter |
-|---|---|---|
-| RT | grey | `getRt` / `setRt` |
-| Max RT | white | `getMaxRt` / `setMaxRt` |
-| WTB | grey | `getWtb` / `setWtb` |
-| TTHB | grey | `getTthb` / `setTthb` |
-| TTVB | white | `getTtvb` / `setTtvb` |
-| WR | grey | `getWr` / `setWr` |
-| ApfDtn | white | `getApfDtn` / `setApfDtn` |
-| Achm | grey | `getAchm` / `setAchm` |
-| NDB | grey | `getNdb` / `setNdb` |
-| Lat | grey | `getLat` / `setLat` |
-| Lon | white | `getLon` / `setLon` |
-| TTR | grey | `getTtr` / `setTtr` |
-| WTR | white | `getWtr` / `setWtr` |
-| WCo | grey | `getWCo` / `setWCo` |
-| WSp | grey | `getWSp` / `setWSp` |
-| WDp | grey | `getWDp` / `setWDp` |
-| TGT ID | drop-down | `getTgtId` / `setTgtId` |
+| Form label | Cell | Getter and setter | Data |
+|---|---|---|---|
+| RT | grey | `getRt` / `setRt` | Clock text. The box starts at `0:0:0`. Example `0:1:12`. Do not pass it through `Convert`. |
+| Max RT | white | `getMaxRt` / `setMaxRt` | Number as text. `Convert.text` in, `Convert.toFloat` out. |
+| WTB | grey | `getWtb` / `setWtb` | Text. No white box on this row. |
+| TTHB | grey | `getTthb` / `setTthb` | Text. |
+| TTVB | white | `getTtvb` / `setTtvb` | Number as text. |
+| WR | grey | `getWr` / `setWr` | Text. |
+| ApfDtn | white | `getApfDtn` / `setApfDtn` | Number as text. |
+| Achm | grey | `getAchm` / `setAchm` | Text. No white box on this row. |
+| NDB | grey | `getNdb` / `setNdb` | Text. No white box on this row. |
+| Lat | grey | `getLat` / `setLat` | Number as text. Decimal degrees if you are handing a latitude. |
+| Lon | white | `getLon` / `setLon` | Number as text. Decimal degrees if you are handing a longitude. |
+| TTR | grey | `getTtr` / `setTtr` | Number as text. |
+| WTR | white | `getWtr` / `setWtr` | Number as text. |
+| WCo | grey | `getWCo` / `setWCo` | Number as text. |
+| WSp | grey | `getWSp` / `setWSp` | Number as text. |
+| WDp | grey | `getWDp` / `setWDp` | Number as text. |
+| TGT ID | drop-down | `getTgtId` / `setTgtId` | Text id. The list starts with one blank row. Any other word is added and selected. |
+| Send | button | none | No value. It sits beside TGT ID. |
 
 ### Torpedo-parameter reference
 
-Each row is `get` and `set` plus the name below. Output is the grey cell. Input is the white cell or the drop-down.
+One `TorpedoParameters` is the whole table. Output is the grey cell. Input is the white cell or the drop-down. Both are `String`. Call `get` and `set` with the name in the table, for example `getEnableDistOutput` / `setEnableDistOutput`.
 
-| Row | Output | Input |
-|---|---|---|
-| Enable Dist | `EnableDistOutput` | `EnableDistInput` |
-| SA Pattern | `SaPatternOutput` | `SaPatternInput` — Auto, SP1, SP2, SP3, SP4, SP5, SP6 |
-| SA Width | `SaWidthOutput` | `SaWidthInput` |
-| SA Length | `SaLengthOutput` | `SaLengthInput` |
-| ASH | `AshOutput` | `AshInput` |
-| UDL | `UdlOutput` | `UdlInput` |
-| LDL | `LdlOutput` | `LdlInput` |
-| ACHM | `AchmOutput` | `AchmInput` — Acoustic, wake |
-| Acoustic Mode | `AcousticModeOutput` | `AcousticModeInput` — Simultaneous, Passive |
-| Attack Mode | `AttackModeOutput` | `AttackModeInput` — Sub Surface, Surface |
-| Wake Sens | `WakeSensOutput` | `WakeSensInput` — ON, OFF |
-| Fuse | `FuseOutput` | `FuseInput` — Auto, ON, OFF |
-| Home Enab | `HomeEnabOutput` | `HomeEnabInput` — ON, OFF |
-| Int Guide Mode | `IntGuideModeOutput` | `IntGuideModeInput` — Auto, Pursuit, PN |
-| Torpedo Stop | `TorpedoStopOutput` | `TorpedoStopInput` — Running, E Stop, Stop |
-| Homing Contact | `HomingContactOutput` | none |
-| Battery Voltage | `BatteryVoltageOutput` | none |
-| Motor Current | `MotorCurrentOutput` | `MotorCurrentInput` |
-| FOC Recap | `FocRecapOutput` | `FocRecapInput` |
-| Bin Pressure | `BinPressureOutput` | `BinPressureInput` |
-| ACCHM Echo | `AcchmEchoOutput` | `AcchmEchoInput` |
+A number cell is number-as-text: `Convert.text` in, `Convert.toFloat` out. A drop-down must use these words, including case. An unknown word is added and shown. `""` clears the selection.
+
+| Row | Output | Output data | Input | Input data |
+|---|---|---|---|---|
+| Enable Dist | `EnableDistOutput` | number as text | `EnableDistInput` | number as text |
+| SA Pattern | `SaPatternOutput` | text | `SaPatternInput` | `Auto`, `SP1`, `SP2`, `SP3`, `SP4`, `SP5`, `SP6`. Starts on `Auto`. |
+| SA Width | `SaWidthOutput` | number as text | `SaWidthInput` | number as text |
+| SA Length | `SaLengthOutput` | number as text | `SaLengthInput` | number as text |
+| ASH | `AshOutput` | number as text | `AshInput` | number as text |
+| UDL | `UdlOutput` | number as text | `UdlInput` | number as text |
+| LDL | `LdlOutput` | number as text | `LdlInput` | number as text |
+| ACHM | `AchmOutput` | text | `AchmInput` | `Acoustic`, `wake`. Starts on `Acoustic`. |
+| Acoustic Mode | `AcousticModeOutput` | text | `AcousticModeInput` | `Simultaneous`, `Passive`. Starts on `Simultaneous`. |
+| Attack Mode | `AttackModeOutput` | text | `AttackModeInput` | `Sub Surface`, `Surface`. Starts on `Sub Surface`. |
+| Wake Sens | `WakeSensOutput` | text | `WakeSensInput` | `ON`, `OFF`. Starts on `OFF`. |
+| Fuse | `FuseOutput` | text | `FuseInput` | `Auto`, `ON`, `OFF`. Starts on `Auto`. |
+| Home Enab | `HomeEnabOutput` | text | `HomeEnabInput` | `ON`, `OFF`. Starts on `ON`. |
+| Int Guide Mode | `IntGuideModeOutput` | text | `IntGuideModeInput` | `Auto`, `Pursuit`, `PN`. Starts on `Auto`. |
+| Torpedo Stop | `TorpedoStopOutput` | text | `TorpedoStopInput` | `Running`, `E Stop`, `Stop`. Starts on `Stop`. |
+| Homing Contact | `HomingContactOutput` | text | none | The badge `P Mod A` is a label, not a value. |
+| Battery Voltage | `BatteryVoltageOutput` | text | none | The badge `P Mod B` is a label, not a value. |
+| Motor Current | `MotorCurrentOutput` | number as text | `MotorCurrentInput` | number as text |
+| FOC Recap | `FocRecapOutput` | number as text | `FocRecapInput` | number as text |
+| Bin Pressure | `BinPressureOutput` | number as text | `BinPressureInput` | number as text |
+| ACCHM Echo | `AcchmEchoOutput` | number as text | `AcchmEchoInput` | number as text |
 
 | You have | Call | You get |
 |---|---|---|

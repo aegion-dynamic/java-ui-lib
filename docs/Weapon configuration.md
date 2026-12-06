@@ -31,6 +31,27 @@ The order on Modify and List is: click EHWT WAR or EHWT EXE, the page asks the c
 
 These drop-downs hold the enum, so `equals` selects the row when the getter returns that same enum. `Choice.select` also matches the printed word, so `Passive` selects `PASSIVE`.
 
+| Form field | `WeaponConfig` get and set | Data |
+|---|---|---|
+| EHWT WAR / EHWT EXE | `getWeapon` / `setWeapon` | `WeaponConfigState`: `EHWT_WAR` or `EHWT_EXE`. Null when neither radio is selected. |
+| Config name | `getConfigName` / `setConfigName` | `char[]`. Null is stored as an empty array. `configNameText()` is the same name as a `String`. |
+| Initial Speed | `getInitialSpeed` / `setInitialSpeed` | `Double`, knots. One of `24`, `30`, `35`, `40`, `45`, `50`. Null when no row is selected. |
+| Ordered Speed | `getOrderedSpeed` / `setOrderedSpeed` | `Double`, knots, 24 through 50. |
+| Ordered Depth | `getOrderedDepth` / `setOrderedDepth` | `Double`, metres, 0 through 600. |
+| Search Speed | `getSearchSpeed` / `setSearchSpeed` | `Double`, knots, 24 through 50. |
+| Enb Dist | `getEnbDist` / `setEnbDist` | `Float`, metres. The box starts at `500`. |
+| UDL | `getUdl` / `setUdl` | `Float`, metres, 0 through 600. |
+| LDL | `getLdl` / `setLdl` | `Float`, metres, 0 through 600, and greater than UDL. |
+| ASH | `getAsh` / `setAsh` | `OnOff`. The drop-down starts blank. |
+| Max RD | `getMaxRd` / `setMaxRd` | `Float`. The box starts at `26.99`. |
+| Acoustic Head Mode | `getAcousticHeadMode` / `setAcousticHeadMode` | `AcousticHeadMode`. Starts blank. |
+| Sonar Range | `getAttackSonarRange` / `setAttackSonarRange` | `Float`. The box starts at `2000.00`. |
+| Attack Mode | `getAttackMode` / `setAttackMode` | `TargetType`: `Sub Surface` or `Surface`. Starts blank. |
+| Wake Guidance | `getWakeGuidance` / `setWakeGuidance` | `OnOff`. Starts blank. |
+| Guidance Mode | `getGuidanceMode` / `setGuidanceMode` | `GuidanceMode`. Starts blank. |
+| Homing Mode | `getHomingMode` / `setHomingMode` | `InternalGuidanceMode`. Starts blank. |
+| WC Comments | `getComments` / `setComments` | `String`. Null becomes `""`. |
+
 ---
 
 ## How the config-name drop-down fills

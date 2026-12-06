@@ -15,46 +15,48 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 
 `Engagement` stores strings under abstract names. Each get and set below is the same string. `apply` calls the getter and writes the box. No screen code calls these setters. A name that is not in this table is stored on `Engagement` and is not a box on this form: `p7`, `field4`, `field5`, `field6`.
 
-| Form field | `Engagement` get and set |
-|---|---|
-| ENGM | `getField2` / `setField2` |
-| ENGM Type | `getGroup1` / `setGroup1` |
-| Tube | `getField3` / `setField3` |
-| CONFIG NAME | `getGroup5` / `setGroup5` |
-| TB | `getP1` / `setP1` |
-| RB | `getP2` / `setP2` |
-| Dp | `getP4` / `setP4` |
-| Lng | `getP8` / `setP8` |
-| Lat | `getP9` / `setP9` |
-| WCse | `getField1` / `setField1` |
-| Prog CSe | `getGroup2` / `setGroup2` |
-| ITA | `getGroup3` / `setGroup3` |
-| Wake EAl | `getGroup4` / `setGroup4` |
-| WAKE EAL | `getP3` / `setP3` |
-| RT | `getP5` / `setP5` |
-| MAX. RT | `getP6` / `setP6` |
+| Form field | `Engagement` get and set | Data |
+|---|---|---|
+| ENGM | `getField2` / `setField2` | Whole-number text. `getEngmId` reads it back as `Integer`, or null. |
+| ENGM Type | `getGroup1` / `setGroup1` | Text. |
+| Tube | `getField3` / `setField3` | Number text. `apply` keeps a plain decimal and blanks anything else. |
+| CONFIG NAME | `getGroup5` / `setGroup5` | Text. |
+| TB | `getP1` / `setP1` | Number text. |
+| RB | `getP2` / `setP2` | Number text. |
+| Dp | `getP4` / `setP4` | Number text. |
+| Lng | `getP8` / `setP8` | Number text. |
+| Lat | `getP9` / `setP9` | Number text. |
+| WCse | `getField1` / `setField1` | Number text. |
+| Prog CSe | `getGroup2` / `setGroup2` | Number text. |
+| ITA | `getGroup3` / `setGroup3` | Number text. |
+| Wake EAl | `getGroup4` / `setGroup4` | Number text. |
+| WAKE EAL | `getP3` / `setP3` | Number text. |
+| RT | `getP5` / `setP5` | Number text. |
+| MAX. RT | `getP6` / `setP6` | Number text. |
+
+Number text here is an unsigned decimal such as `12` or `12.5`. `apply` drops a value that is not that shape, and that one box stays blank.
 
 `applyWeapon` fills the weapon boxes from `WeaponConfig`. The panel getter reads that same box back. The names are not always the same word.
 
-| Form field | Panel getter | `WeaponConfig` getter that fills it |
-|---|---|---|
-| EHWT WAR / EHWT EXE | `getWeapon` | `getWeapon` |
-| CONFIG NAME | none on the panel | `getConfigName` |
-| Initial Speed | `getInitialSpeed` | `getInitialSpeed` |
-| Ordered Speed | `getOrderedSpeed` | `getOrderedSpeed` |
-| Ordered Depth | `getOrderedDepth` | `getOrderedDepth` |
-| Search Speed | `getSearchSpeed` | `getSearchSpeed` |
-| Enab dist (m) | `getEnbDist` | `getEnbDist` |
-| Saf dist (m) | `getSafDist` | none. The box is drawn and nothing writes it. |
-| UDL ( M) | `getUdl` | `getUdl` |
-| LDL (m) | `getLdl` | `getLdl` |
-| MAX DIST | `getMaxDist` | `getMaxRd` |
-| Sonar Range | `getSonarRange` | `getAttackSonarRange` |
-| Acoustic head mode | `getAcousticHeadMode` | `getAcousticHeadMode` |
-| Attack mode | `getAttackMode` | `getAttackMode` |
-| Wake Sensor | `getWakeSensor` | `getWakeGuidance` |
-| Guidance Mode | `getGuidanceMode` | `getGuidanceMode` |
-| Type | `getTargetType` | none. The drop-down starts blank. |
+| Form field | Panel getter | `WeaponConfig` getter that fills it | Data |
+|---|---|---|---|
+| EHWT WAR / EHWT EXE | `getWeapon` | `getWeapon` | `WeaponConfigState`: `EHWT_WAR` or `EHWT_EXE`. The buttons say `EHWT WAR` and `EHWT EXE`. |
+| CONFIG NAME | none on the panel | `getConfigName` | `char[]`. |
+| Initial Speed | `getInitialSpeed` | `getInitialSpeed` | `Double`, knots. Rows are `24`, `30`, `35`, `40`, `45`, `50`. |
+| Ordered Speed | `getOrderedSpeed` | `getOrderedSpeed` | `Double`, knots, 24 through 50. |
+| Ordered Depth | `getOrderedDepth` | `getOrderedDepth` | `Double`, metres, 0 through 600. |
+| Search Speed | `getSearchSpeed` | `getSearchSpeed` | `Double`, knots, 24 through 50. |
+| Enab dist (m) | `getEnbDist` | `getEnbDist` | `Float`, metres. |
+| Saf dist (m) | `getSafDist` | none. The box is drawn and nothing writes it. | `Float`, metres, when the box has a number. |
+| UDL ( M) | `getUdl` | `getUdl` | `Float`, metres, 0 through 600. |
+| LDL (m) | `getLdl` | `getLdl` | `Float`, metres, 0 through 600, and greater than UDL. |
+| MAX DIST | `getMaxDist` | `getMaxRd` | `Float`. |
+| Sonar Range | `getSonarRange` | `getAttackSonarRange` | `Float`. |
+| Acoustic head mode | `getAcousticHeadMode` | `getAcousticHeadMode` | `AcousticHeadMode`. Rows: `Passive`, `Simultaneous`, `Wake`. |
+| Attack mode | `getAttackMode` | `getAttackMode` | `TargetType`. Rows: `Sub Surface`, `Surface`. |
+| Wake Sensor | `getWakeSensor` | `getWakeGuidance` | `OnOff`. Rows: `OFF`, `ON`. |
+| Guidance Mode | `getGuidanceMode` | `getGuidanceMode` | `GuidanceMode`. Rows: `Bg Rider Out`, `CCM`, `TCCM`. |
+| Type | `getTargetType` | none. The drop-down starts blank. | `TargetType`. Rows: `Sub Surface`, `Surface`. |
 
 `getAsh` and `WeaponConfig.getAsh` share a combo that is not placed on the form. ASH is not a visible field.
 

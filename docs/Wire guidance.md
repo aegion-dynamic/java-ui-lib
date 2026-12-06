@@ -85,7 +85,7 @@ Each tube has its own trajectory. Loading tube 02 does not change the tube on sc
 | `readTorpedoParameters()` | The text now in those cells. |
 | `getSelectedTube()` | `"01"` through `"08"`. |
 
-A walk-through of these calls, the eight tubes, and `Convert` is in `docs/Wire guidance forms.md`.
+Each field, the `String` it stores, and whether that string is a clock, a number, or one of a fixed word list, is in `docs/Wire guidance forms.md`.
 
 Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. The words `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send control and has no value.
 
