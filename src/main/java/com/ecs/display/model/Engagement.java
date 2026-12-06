@@ -28,12 +28,12 @@ public class Engagement {
     private String field5 = "";
     private String field6 = "";
 
-    /** Returns the field1. */
+    /** WCse on Engagement Parameters. */
     public String getField1() {
         return field1;
     }
 
-    /** Sets the field1. */
+    /** Sets WCse. */
     public void setField1(String field1) {
         this.field1 = field1;
     }
@@ -58,22 +58,22 @@ public class Engagement {
         this.group1 = group1;
     }
 
-    /** Returns the group2. */
+    /** Prog CSe on Engagement Parameters. */
     public String getGroup2() {
         return group2;
     }
 
-    /** Sets the group2. */
+    /** Sets Prog CSe. */
     public void setGroup2(String group2) {
         this.group2 = group2;
     }
 
-    /** Returns the group3. */
+    /** ITA on Engagement Parameters. */
     public String getGroup3() {
         return group3;
     }
 
-    /** Sets the group3. */
+    /** Sets ITA. */
     public void setGroup3(String group3) {
         this.group3 = group3;
     }
@@ -88,12 +88,12 @@ public class Engagement {
         this.field3 = field3;
     }
 
-    /** Returns the group4. */
+    /** Wake EAl on Engagement Parameters. */
     public String getGroup4() {
         return group4;
     }
 
-    /** Sets the group4. */
+    /** Sets Wake EAl. */
     public void setGroup4(String group4) {
         this.group4 = group4;
     }
@@ -128,12 +128,12 @@ public class Engagement {
         this.p2 = p2;
     }
 
-    /** Returns the p3. */
+    /** WAKE EAL on Engagement Parameters. */
     public String getP3() {
         return p3;
     }
 
-    /** Sets the p3. */
+    /** Sets WAKE EAL. */
     public void setP3(String p3) {
         this.p3 = p3;
     }
@@ -148,22 +148,22 @@ public class Engagement {
         this.p4 = p4;
     }
 
-    /** Returns the p5. */
+    /** RT on Engagement Parameters. */
     public String getP5() {
         return p5;
     }
 
-    /** Sets the p5. */
+    /** Sets RT. */
     public void setP5(String p5) {
         this.p5 = p5;
     }
 
-    /** Returns the p6. */
+    /** MAX. RT on Engagement Parameters. */
     public String getP6() {
         return p6;
     }
 
-    /** Sets the p6. */
+    /** Sets MAX. RT. */
     public void setP6(String p6) {
         this.p6 = p6;
     }

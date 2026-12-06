@@ -11,6 +11,57 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 
 ---
 
+## Which get and set is which box
+
+`Engagement` stores strings under abstract names. Each get and set below is the same string. `apply` calls the getter and writes the box. No screen code calls these setters. A name that is not in this table is stored on `Engagement` and is not a box on this form: `p7`, `field4`, `field5`, `field6`.
+
+| Form field | `Engagement` get and set |
+|---|---|
+| ENGM | `getField2` / `setField2` |
+| ENGM Type | `getGroup1` / `setGroup1` |
+| Tube | `getField3` / `setField3` |
+| CONFIG NAME | `getGroup5` / `setGroup5` |
+| TB | `getP1` / `setP1` |
+| RB | `getP2` / `setP2` |
+| Dp | `getP4` / `setP4` |
+| Lng | `getP8` / `setP8` |
+| Lat | `getP9` / `setP9` |
+| WCse | `getField1` / `setField1` |
+| Prog CSe | `getGroup2` / `setGroup2` |
+| ITA | `getGroup3` / `setGroup3` |
+| Wake EAl | `getGroup4` / `setGroup4` |
+| WAKE EAL | `getP3` / `setP3` |
+| RT | `getP5` / `setP5` |
+| MAX. RT | `getP6` / `setP6` |
+
+`applyWeapon` fills the weapon boxes from `WeaponConfig`. The panel getter reads that same box back. The names are not always the same word.
+
+| Form field | Panel getter | `WeaponConfig` getter that fills it |
+|---|---|---|
+| EHWT WAR / EHWT EXE | `getWeapon` | `getWeapon` |
+| CONFIG NAME | none on the panel | `getConfigName` |
+| Initial Speed | `getInitialSpeed` | `getInitialSpeed` |
+| Ordered Speed | `getOrderedSpeed` | `getOrderedSpeed` |
+| Ordered Depth | `getOrderedDepth` | `getOrderedDepth` |
+| Search Speed | `getSearchSpeed` | `getSearchSpeed` |
+| Enab dist (m) | `getEnbDist` | `getEnbDist` |
+| Saf dist (m) | `getSafDist` | none. The box is drawn and nothing writes it. |
+| UDL ( M) | `getUdl` | `getUdl` |
+| LDL (m) | `getLdl` | `getLdl` |
+| MAX DIST | `getMaxDist` | `getMaxRd` |
+| Sonar Range | `getSonarRange` | `getAttackSonarRange` |
+| Acoustic head mode | `getAcousticHeadMode` | `getAcousticHeadMode` |
+| Attack mode | `getAttackMode` | `getAttackMode` |
+| Wake Sensor | `getWakeSensor` | `getWakeGuidance` |
+| Guidance Mode | `getGuidanceMode` | `getGuidanceMode` |
+| Type | `getTargetType` | none. The drop-down starts blank. |
+
+`getAsh` and `WeaponConfig.getAsh` share a combo that is not placed on the form. ASH is not a visible field.
+
+These labels are drawn and have no getter and no setter: TRACK, TR, TCo, TSp, ATB.
+
+---
+
 ## Components
 
 | Control | Kind | What it holds |
@@ -21,7 +72,7 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 | CONFIG NAME | text | Config name. Their getter is a `char[]`. |
 | Initial, Ordered, Search Speed, Ordered Depth | text | Torpedo trajectory. |
 | Enab dist, Saf dist, UDL, LDL, MAX DIST | text | Safety parameters. |
-| WCse, Prog CSe, ITA, Sonar Range, Wake EAl, WAKE EAL, RT, MAX. RT | text | Calculated engagement parameters. Sonar Range is the one `applyWeapon` writes. |
+| WCse, Prog CSe, ITA, Wake EAl, WAKE EAL, RT, MAX. RT | text | Calculated engagement parameters. `apply` writes them from the engagement. |
 | Acoustic head mode | drop-down | Attack parameters. `Passive`, `Simultaneous`, `Wake`. |
 | Attack mode | drop-down | `Sub Surface`, `Surface`. |
 | Wake Sensor | drop-down | `OFF`, `ON`. |
@@ -30,7 +81,7 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 | RB, Dp, TCo, Lat | text | Target parameters, right column. |
 | Type | drop-down | Target parameters. `Sub Surface`, `Surface`. Starts blank. |
 
-ASH is not on this form. WCse, Prog CSe, ITA, Wake EAl, WAKE EAL, RT, MAX. RT, TRACK, TR, TCo, TSp, and ATB are drawn and are not read or written by `apply` or `applyWeapon`.
+ASH is not on this form. Sonar Range is the calculated box `applyWeapon` writes, from `getAttackSonarRange`. TRACK, TR, TCo, TSp, and ATB are drawn and are not read or written by `apply` or `applyWeapon`.
 
 List mode locks every field except ENGM and shows Cancel.
 
@@ -47,7 +98,7 @@ Walk the saved object with its getters and put each result in the matching contr
 | speed, depth, distance getters | The number in that text box. A `Speed` or `Distance` is read from the number in its text, such as `24` or `24 kn`. |
 | `getAsh()`, `getAcousticHeadMode()`, `getAttackMode()`, `getWakeGuidance()`, `getGuidanceMode()` | The matching row. `Choice.select` matches the letters, so `Passive` and `PASSIVE` both select `Passive`. |
 
-`apply` writes an engagement: ENGM, ENGM Type, Tube, config name, TB, RB, Dp, Lat, Lng.
+`apply` writes an engagement: ENGM, ENGM Type, Tube, config name, TB, RB, Dp, Lat, Lng, WCse, Prog CSe, ITA, Wake EAl, WAKE EAL, RT, and MAX. RT.
 
 A bad value blanks that one box. The rest of the form still fills.
 
