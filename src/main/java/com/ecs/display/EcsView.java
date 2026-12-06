@@ -51,7 +51,7 @@ public class EcsView extends JFrame {
     private FunctionKeyBar footer;
     private WgView wire = new WgView();
     private SceneSimulator simulator;
-    // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+    // Real-data template. Not started. See SystemBackendAdapter.
     // private SystemBackendAdapter backend;
     private boolean wirePage;
     private boolean wireTubeSet;
@@ -107,10 +107,10 @@ public class EcsView extends JFrame {
         setLocationRelativeTo(null);
 
         engagement.getPlot().setDisplayRangeNm(0.125);
-        simulator = new SceneSimulator(engagement.getPlot(), wire);
+        simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
         simulator.start();
-        // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
-        // backend = new SystemBackendAdapter(engagement.getPlot(), wire);
+        // Real-data template. Not started. See SystemBackendAdapter.
+        // backend = new SystemBackendAdapter(engagement.getPlot(), wire, engagement);
         // backend.start();
     }
 
@@ -240,11 +240,11 @@ public class EcsView extends JFrame {
             stageCards.show(stageDeck, "wg");
         }
         simulator.stop();
-        simulator = new SceneSimulator(engagement.getPlot(), wire);
+        simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
         simulator.start();
-        // Reference: system pull/publish shim (see SystemBackendAdapter.java, commented out).
+        // Real-data template. Not started. See SystemBackendAdapter.
         // backend.stop();
-        // backend = new SystemBackendAdapter(engagement.getPlot(), wire);
+        // backend = new SystemBackendAdapter(engagement.getPlot(), wire, engagement);
         // backend.start();
         stageDeck.revalidate();
         stageDeck.repaint();

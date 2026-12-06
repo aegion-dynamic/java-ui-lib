@@ -7,13 +7,13 @@ package com.ecs.display;
  * wiring when connecting to the real system again.
  */
 
-// package com.ecs.display;
 //
 // import java.awt.event.ActionEvent;
 // import java.awt.event.ActionListener;
 //
 // import javax.swing.Timer;
 //
+// import com.ecs.display.eng.EngagementView;
 // import com.ecs.display.plot.EngagementData;
 // import com.ecs.display.plot.GraphicsSceneState;
 // import com.ecs.display.plot.GraphicsView;
@@ -25,13 +25,16 @@ package com.ecs.display;
 // import com.ecs.display.wg.WgView;
 //
 // /**
-//  * Shim for the system backend while wiring is unfinished.
-//  * A timer periodically {@link #pull() pulls} from the system and
-//  * {@link #publish() publishes} onto the plot. Pull does not invent
-//  * positions, courses, speeds, trails, or labels that look like live data —
-//  * unset/null values stay unset so wrong or missing handoff data is visible.
-//  * Targets and weapons are flat bags and every entry paints; an engagement nests the
-//  * targets its R-range circle wraps. Ids are stored text, not matched.
+//  * Template for the real system pull/publish path.
+//  * A timer {@link #pull() pulls} from the system and {@link #publish() publishes}
+//  * onto the plot. Pull does not invent positions, courses, speeds, trails, or labels.
+//  * The engagement id is the one selected on {@link EngagementView}. Their id is an
+//  * int; the plot stores that same number as text. A missing engagement record does
+//  * not drop the id.
+//  *
+//  * <p>Not started by {@link EcsView}. {@link SceneSimulator} is still the live writer.
+//  * Restore the commented {@code new SystemBackendAdapter(...)} lines in {@code EcsView}
+//  * when this template should drive the plot.
 //  */
 // public final class SystemBackendAdapter {
 //
@@ -39,6 +42,7 @@ package com.ecs.display;
 //
 //     private final GraphicsView view;
 //     private final WgView wire;
+//     private final EngagementView engagementView;
 //     private final Timer timer;
 //
 //     /** Last pulled ownship; null fields mean unset from the system. */
@@ -54,9 +58,10 @@ package com.ecs.display;
 //     /** True after depth has been cleared once for this run. */
 //     private boolean depthCleared;
 //
-//     public SystemBackendAdapter(GraphicsView view, WgView wire) {
+//     public SystemBackendAdapter(GraphicsView view, WgView wire, EngagementView engagementView) {
 //         this.view = view;
 //         this.wire = wire;
+//         this.engagementView = engagementView;
 //         timer = new Timer(TICK_MS, new ActionListener() {
 //             /** Pull from the system, then publish onto the plot. */
 //             public void actionPerformed(ActionEvent event) {
@@ -333,6 +338,8 @@ package com.ecs.display;
 //     /**
 //      * Engagements from the system (label, R-range, nested targets).
 //      * Returns null when none are available. Replace the body with the real system read.
+//      * Their engagement id is an int. Store it with {@link #engIdText(int)} before
+//      * {@link EngagementData#setId(String)}.
 //      */
 //     private EngagementData[] pullEngagements() {
 //         return null;
@@ -395,10 +402,12 @@ package com.ecs.display;
 //     /**
 //      * Hand the last pulled snapshot to the plot.
 //      * Starts from {@code getScene()} so range and display settings survive each tick.
+//      * The selected engagement id is applied even when the system returned no engagement.
 //      */
 //     private void publish() {
 //         PlotLog.info("SystemBackendAdapter.publish", "start");
 //         GraphicsSceneState scene = view.getScene();
+//         applySelectedEngagementId();
 //
 //         PlotLog.fields("SystemBackendAdapter.publish", PlotFields.join(new String[] {
 //                 "pulledOwnship={" + PlotFields.ownship(pulledOwnship) + "}",
@@ -456,6 +465,65 @@ package com.ecs.display;
 //         PlotLog.info("SystemBackendAdapter.publish", "setScene");
 //         view.setScene(scene);
 //         PlotLog.info("SystemBackendAdapter.publish", "done");
+//     }
+//
+//     /**
+//      * Their selected engagement id, as the text the plot stores.
+//      * Null when the drop-down is blank. This does not read the engagement record,
+//      * so a failed apply does not clear it.
+//      */
+//     private String selectedEngagementId() {
+//         if (engagementView == null) {
+//             return null;
+//         }
+//         Integer id = engagementView.getSelectedEngmId();
+//         if (id == null) {
+//             return null;
+//         }
+//         return id.toString();
+//     }
+//
+//     /**
+//      * Put the selected id onto the snapshot.
+//      * When the system returned no engagement, one snapshot is published with that
+//      * id and no invented positions. When the system returned engagements, the id
+//      * is written onto the first one that does not already carry it.
+//      */
+//     private void applySelectedEngagementId() {
+//         String engId = selectedEngagementId();
+//         if (engId == null) {
+//             return;
+//         }
+//         pulledVisibleEngagementIds = new String[] { engId };
+//         if (pulledEngagements == null || pulledEngagements.length == 0) {
+//             PlotLog.missing("SystemBackendAdapter.publish", "engagements",
+//                     "no system engagement; publishing selected id " + engId);
+//             EngagementData engagement = new EngagementData();
+//             engagement.setId(engId);
+//             engagement.setLabel("E" + engId);
+//             pulledEngagements = new EngagementData[] { engagement };
+//             return;
+//         }
+//         for (int i = 0; i < pulledEngagements.length; i++) {
+//             EngagementData engagement = pulledEngagements[i];
+//             if (engagement != null && engId.equals(engagement.getId())) {
+//                 return;
+//             }
+//         }
+//         EngagementData first = pulledEngagements[0];
+//         if (first == null) {
+//             first = new EngagementData();
+//             pulledEngagements[0] = first;
+//         }
+//         first.setId(engId);
+//         if (first.getLabel().length() == 0) {
+//             first.setLabel("E" + engId);
+//         }
+//     }
+//
+//     /** Their int engagement id as the text {@link EngagementData#setId(String)} stores. */
+//     static String engIdText(int id) {
+//         return Integer.toString(id);
 //     }
 //
 //     private static String formatIds(String[] ids) {
