@@ -21,13 +21,32 @@ import com.ecs.display.plot.geo.LatLon;
  * prints the variable name plus a typed value dump. Java cannot recover local
  * variable names at runtime, so pass the name as a string:
  * {@code PlotLog.debug("centre", centre, "ownship position unset");}
+ *
+ * <p>Every line this class prints follows {@link #enabled}. It starts on.
+ * Set it false to silence missing-data, invalid, field, info, and debug lines.
  */
 public final class PlotLog {
 
     private static final String PREFIX = "[plot] ";
     private static final String SELF = PlotLog.class.getName();
 
+    /**
+     * When true, plot log lines are printed. When false, they are skipped.
+     * Starts on.
+     */
+    public static volatile boolean enabled = true;
+
     private PlotLog() {
+    }
+
+    /** Turn plot logging on or off. {@code true} prints; {@code false} is silent. */
+    public static void setEnabled(boolean enabled) {
+        PlotLog.enabled = enabled;
+    }
+
+    /** Whether plot log lines are printed. */
+    public static boolean isEnabled() {
+        return enabled;
     }
 
     /**
@@ -128,6 +147,9 @@ public final class PlotLog {
      * {@code [plot] DEBUG -- ShipVectorLayer.paint(ShipVectorLayer.java:33): var=centre value=null | ownship position unset}
      */
     public static void debug(String variableName, Object value, String message) {
+        if (!enabled) {
+            return;
+        }
         StringBuilder body = new StringBuilder();
         body.append("var=").append(variableName == null || variableName.length() == 0
                 ? "?" : variableName);
@@ -196,12 +218,18 @@ public final class PlotLog {
     }
 
     private static void emit(String where, String detail) {
+        if (!enabled) {
+            return;
+        }
         String place = where == null || where.length() == 0 ? "?" : where;
         System.err.println(PREFIX + place + ": " + detail);
     }
 
     /** Same as {@link #emit} but tagged {@code DEBUG --} before the call site. */
     private static void emitDebug(String where, String detail) {
+        if (!enabled) {
+            return;
+        }
         String place = where == null || where.length() == 0 ? "?" : where;
         System.err.println(PREFIX + "DEBUG -- " + place + ": " + detail);
     }
