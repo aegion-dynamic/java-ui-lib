@@ -141,39 +141,17 @@ public final class PlotFields {
         });
     }
 
-    /** Soft-link id list summary. */
-    public static String ids(String name, String[] values) {
-        if (values == null) {
-            return name + "=null";
-        }
-        if (values.length == 0) {
-            return name + "=empty";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append(name).append("Len=").append(values.length).append('[');
-        for (int i = 0; i < values.length; i++) {
-            if (i > 0) {
-                sb.append(',');
-            }
-            sb.append(values[i] == null ? "null" : values[i]);
-        }
-        sb.append(']');
-        return sb.toString();
-    }
-
-    /** Engagement id, label, soft-link ids, and RRange. */
+    /** Engagement id, label, RRange, and nested targets. */
     public static String engagement(EngagementData engagement) {
         if (engagement == null) {
             return "engagement=null";
         }
-        String[] targetIds = engagement.getTargetIds();
-        String[] weaponIds = engagement.getWeaponIds();
+        TargetData[] targets = engagement.getTargets();
         return join(new String[] {
                 pair("id", quote(engagement.getId())),
                 pair("label", quote(engagement.getLabel())),
-                ids("targetIds", targetIds),
-                ids("weaponIds", weaponIds),
-                pair("rRangeNm", Double.valueOf(engagement.getRRangeNm()))
+                pair("rRangeNm", Double.valueOf(engagement.getRRangeNm())),
+                "nested{" + targets(targets) + "}"
         });
     }
 
@@ -207,7 +185,7 @@ public final class PlotFields {
         });
     }
 
-    /** Full engagement list dump (id + soft-link id arrays). */
+    /** Full engagement list dump (id, label, R-range, nested targets). */
     public static String engagements(EngagementData[] engagements) {
         if (engagements == null) {
             return "engagements=null";

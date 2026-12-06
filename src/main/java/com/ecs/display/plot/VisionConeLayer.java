@@ -18,6 +18,7 @@ import com.ecs.display.plot.log.PlotLog;
 /**
  * Green vision cone from each weapon tip: fixed geographic size from vision range
  * (Nm) and vision angle, closed by a Bezier arc. Axis is the weapon tip's trail bearing.
+ * Every weapon in the scene bag draws.
  */
 public class VisionConeLayer implements Layer {
 
@@ -32,46 +33,19 @@ public class VisionConeLayer implements Layer {
             return;
         }
         LatLon centre = scene.getCentre();
-        EngagementData[] engagements = scene.getEngagements();
         if (!PlotLog.requireNonNull("VisionConeLayer", "centre", centre,
-                PlotFields.scene(scene))) {
-            return;
-        }
-        if (!PlotLog.requireNonNull("VisionConeLayer", "engagements", engagements,
                 PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
-        for (int i = 0; i < engagements.length; i++) {
-            EngagementData engagement = engagements[i];
-            if (!PlotLog.requireNonNull("VisionConeLayer",
-                    "engagements[" + i + "]", engagement)) {
+        WeaponData[] weapons = scene.getWeapons();
+        for (int i = 0; i < weapons.length; i++) {
+            WeaponData weapon = weapons[i];
+            if (!PlotLog.requireNonNull("VisionConeLayer", "weapons[" + i + "]", weapon)) {
                 continue;
             }
-            String[] weaponIds = engagement.getWeaponIds();
-            if (!PlotLog.requireNonNull("VisionConeLayer",
-                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
-                    PlotFields.engagement(engagement))) {
-                continue;
-            }
-            for (int w = 0; w < weaponIds.length; w++) {
-                String weaponId = weaponIds[w];
-                if (weaponId == null || weaponId.length() == 0) {
-                    PlotLog.missing("VisionConeLayer",
-                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                WeaponData weapon = scene.findWeaponById(weaponId);
-                if (weapon == null) {
-                    PlotLog.missing("VisionConeLayer",
-                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                paintCone(local, tx, centre, weapon);
-            }
+            paintCone(local, tx, centre, weapon);
         }
         local.dispose();
     }

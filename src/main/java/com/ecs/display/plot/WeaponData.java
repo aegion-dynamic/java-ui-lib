@@ -4,7 +4,7 @@ import com.ecs.display.plot.geo.LatLon;
 
 /**
  * One weapon on the PPI: opaque id, trail points plus ASH and vision parameters.
- * Relationships to engagements are soft-linked by id on the scene, not nested here.
+ * Every weapon in the scene bag is painted; the id is stored text, not matched.
  */
 public class WeaponData {
 

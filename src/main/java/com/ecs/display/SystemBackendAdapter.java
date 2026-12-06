@@ -30,7 +30,8 @@ package com.ecs.display;
 //  * {@link #publish() publishes} onto the plot. Pull does not invent
 //  * positions, courses, speeds, trails, or labels that look like live data —
 //  * unset/null values stay unset so wrong or missing handoff data is visible.
-//  * Targets, weapons, and engagements are flat bags soft-linked by opaque publisher ids.
+//  * Targets and weapons are flat bags and every entry paints; an engagement nests the
+//  * targets its R-range circle wraps. Ids are stored text, not matched.
 //  */
 // public final class SystemBackendAdapter {
 //
@@ -103,7 +104,7 @@ package com.ecs.display;
 //     }
 //
 //     /**
-//      * Engagements from the system (soft-link id lists only).
+//      * Engagements from the system (label, R-range, nested targets).
 //      * Returns null when none are available. Replace the body with the real system read.
 //      */
 //     private EngagementData[] pullEngagements() {

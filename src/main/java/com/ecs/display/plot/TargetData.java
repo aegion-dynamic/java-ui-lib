@@ -4,7 +4,8 @@ import com.ecs.display.plot.geo.LatLon;
 
 /**
  * One target contact on the PPI: opaque id, geographic position, course and speed.
- * Relationships to engagements are soft-linked by id on the scene, not nested here.
+ * Every target in the scene bag is painted; the id is stored text, not matched.
+ * An engagement nests a copy of a target for its R-range circle and label.
  */
 public class TargetData {
 
@@ -69,6 +70,18 @@ public class TargetData {
 
     public void setSpeedKnots(double speedKnots) {
         this.speedKnots = speedKnots < 0 ? 0 : speedKnots;
+    }
+
+    /** Deep copy of an array; null array becomes empty, null entries stay null. */
+    static TargetData[] copyAll(TargetData[] src) {
+        if (src == null) {
+            return new TargetData[0];
+        }
+        TargetData[] out = new TargetData[src.length];
+        for (int i = 0; i < src.length; i++) {
+            out[i] = src[i] == null ? null : src[i].copy();
+        }
+        return out;
     }
 
     /** Deep copy of this target. */

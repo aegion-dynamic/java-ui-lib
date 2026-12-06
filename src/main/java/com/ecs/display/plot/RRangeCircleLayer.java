@@ -13,7 +13,7 @@ import com.ecs.display.plot.log.PlotFields;
 import com.ecs.display.plot.log.PlotLog;
 
 /**
- * Light blue RRange circle around each engagement target.
+ * Light blue RRange circle around each target nested on an engagement.
  */
 public class RRangeCircleLayer implements Layer {
 
@@ -52,31 +52,24 @@ public class RRangeCircleLayer implements Layer {
                         PlotFields.engagement(engagement));
                 continue;
             }
-            String[] targetIds = engagement.getTargetIds();
-            if (!PlotLog.requireNonNull("RRangeCircleLayer",
-                    "targetIds for engagement=" + engagement.getId(), targetIds,
-                    PlotFields.engagement(engagement))) {
+            TargetData[] nested = engagement.getTargets();
+            if (nested.length == 0) {
+                PlotLog.missing("RRangeCircleLayer",
+                        "targets nested on engagement=" + engagement.getId(),
+                        PlotFields.engagement(engagement));
                 continue;
             }
-            for (int t = 0; t < targetIds.length; t++) {
-                String targetId = targetIds[t];
-                if (targetId == null || targetId.length() == 0) {
-                    PlotLog.missing("RRangeCircleLayer",
-                            "targetIds[" + t + "] engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                TargetData target = scene.findTargetById(targetId);
+            for (int t = 0; t < nested.length; t++) {
+                TargetData target = nested[t];
                 if (target == null) {
                     PlotLog.missing("RRangeCircleLayer",
-                            "target id=" + targetId + " engagement=" + engagement.getId(),
+                            "targets[" + t + "] engagement=" + engagement.getId(),
                             PlotFields.engagement(engagement));
                     continue;
                 }
                 if (target.getPosition() == null) {
                     PlotLog.missing("RRangeCircleLayer",
-                            "target.position id=" + targetId
-                                    + " engagement=" + engagement.getId(),
+                            "target.position engagement=" + engagement.getId(),
                             PlotFields.join(new String[] {
                                     PlotFields.engagement(engagement),
                                     "target={" + PlotFields.target(target) + "}"

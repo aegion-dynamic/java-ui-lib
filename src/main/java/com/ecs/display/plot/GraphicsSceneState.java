@@ -9,9 +9,9 @@ import com.ecs.display.plot.geo.ViewTransform;
  * Snapshot of PPI data drawn by the layers.
  * Range is always stored in nautical miles; {@link #displayUnit} only affects labels.
  * Zoom is the geographic span ({@link #rangeNm}), a variable half-span centred on ownship.
- * Ownship lives in {@link #ownship}. Targets and weapons are flat bags; engagements
- * soft-link them by opaque publisher ids ({@link EngagementData#getTargetIds()} /
- * {@link EngagementData#getWeaponIds()}).
+ * Ownship lives in {@link #ownship}. Targets and weapons are flat bags and every entry
+ * is painted. An engagement nests the targets its own scenario draws around
+ * ({@link EngagementData#getTargets()}); ids are stored text and are not matched.
  * Layers may still read centre / course / speed and the first target / trail through adapters.
  */
 public class GraphicsSceneState {
@@ -123,8 +123,7 @@ public class GraphicsSceneState {
         EngagementData engagement = new EngagementData();
         engagement.setId("1");
         engagement.setLabel("E1");
-        engagement.setTargetIds(new String[] { "T1" });
-        engagement.setWeaponIds(new String[] { "W1" });
+        engagement.setTargets(new TargetData[] { target });
 
         targets = new TargetData[] { target };
         weapons = new WeaponData[] { weapon };
@@ -347,42 +346,9 @@ public class GraphicsSceneState {
     }
 
     /**
-     * Resolve a target by opaque publisher id.
-     * Returns a deep copy, or null when the id is blank or unmatched.
-     */
-    public TargetData findTargetById(String id) {
-        if (id == null || id.length() == 0 || targets == null) {
-            return null;
-        }
-        for (int i = 0; i < targets.length; i++) {
-            TargetData target = targets[i];
-            if (target != null && id.equals(target.getId())) {
-                return target.copy();
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Resolve a weapon by opaque publisher id.
-     * Returns a deep copy, or null when the id is blank or unmatched.
-     */
-    public WeaponData findWeaponById(String id) {
-        if (id == null || id.length() == 0 || weapons == null) {
-            return null;
-        }
-        for (int i = 0; i < weapons.length; i++) {
-            WeaponData weapon = weapons[i];
-            if (weapon != null && id.equals(weapon.getId())) {
-                return weapon.copy();
-            }
-        }
-        return null;
-    }
-
-    /**
      * Resolve an engagement by opaque publisher id.
      * Returns a deep copy, or null when the id is blank or unmatched.
+     * Not used by the layers; kept for producers and a later id-based picture.
      */
     public EngagementData findEngagementById(String id) {
         if (id == null || id.length() == 0 || engagements == null) {
@@ -542,14 +508,7 @@ public class GraphicsSceneState {
     }
 
     private static TargetData[] copyTargets(TargetData[] src) {
-        if (src == null) {
-            return new TargetData[0];
-        }
-        TargetData[] out = new TargetData[src.length];
-        for (int i = 0; i < src.length; i++) {
-            out[i] = src[i] == null ? null : src[i].copy();
-        }
-        return out;
+        return TargetData.copyAll(src);
     }
 
     private static WeaponData[] copyWeapons(WeaponData[] src) {

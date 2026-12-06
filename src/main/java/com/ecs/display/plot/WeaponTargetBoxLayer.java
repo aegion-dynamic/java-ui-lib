@@ -15,6 +15,7 @@ import com.ecs.display.plot.log.PlotLog;
 /**
  * Weapon target box: colored + (H/V from {@link WeaponTargetBoxState})
  * inside a light-gray square, distinct from the white engagement target mark.
+ * Every weapon in the scene bag draws.
  */
 public class WeaponTargetBoxLayer implements Layer {
 
@@ -34,46 +35,19 @@ public class WeaponTargetBoxLayer implements Layer {
             return;
         }
         LatLon centre = scene.getCentre();
-        EngagementData[] engagements = scene.getEngagements();
         if (!PlotLog.requireNonNull("WeaponTargetBoxLayer", "centre", centre,
-                PlotFields.scene(scene))) {
-            return;
-        }
-        if (!PlotLog.requireNonNull("WeaponTargetBoxLayer", "engagements", engagements,
                 PlotFields.scene(scene))) {
             return;
         }
         ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
-        for (int i = 0; i < engagements.length; i++) {
-            EngagementData engagement = engagements[i];
-            if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
-                    "engagements[" + i + "]", engagement)) {
+        WeaponData[] weapons = scene.getWeapons();
+        for (int i = 0; i < weapons.length; i++) {
+            WeaponData weapon = weapons[i];
+            if (!PlotLog.requireNonNull("WeaponTargetBoxLayer", "weapons[" + i + "]", weapon)) {
                 continue;
             }
-            String[] weaponIds = engagement.getWeaponIds();
-            if (!PlotLog.requireNonNull("WeaponTargetBoxLayer",
-                    "weaponIds for engagement=" + engagement.getId(), weaponIds,
-                    PlotFields.engagement(engagement))) {
-                continue;
-            }
-            for (int w = 0; w < weaponIds.length; w++) {
-                String weaponId = weaponIds[w];
-                if (weaponId == null || weaponId.length() == 0) {
-                    PlotLog.missing("WeaponTargetBoxLayer",
-                            "weaponIds[" + w + "] engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                WeaponData weapon = scene.findWeaponById(weaponId);
-                if (weapon == null) {
-                    PlotLog.missing("WeaponTargetBoxLayer",
-                            "weapon id=" + weaponId + " engagement=" + engagement.getId(),
-                            PlotFields.engagement(engagement));
-                    continue;
-                }
-                paintBox(local, tx, centre, weapon);
-            }
+            paintBox(local, tx, centre, weapon);
         }
         local.dispose();
     }
