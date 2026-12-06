@@ -335,6 +335,92 @@ public class GraphicsSceneState {
     }
 
     /**
+     * Append one engagement. A null value is skipped.
+     * The id is added to the visible-id list. Targets named by this engagement
+     * must already be in the flat bag, or pass them with {@link #setTargets(String, TargetData[])}.
+     */
+    public void addEngagement(EngagementData engagement) {
+        if (engagement == null) {
+            return;
+        }
+        EngagementData copy = engagement.copy();
+        int count = engagements == null ? 0 : engagements.length;
+        EngagementData[] next = new EngagementData[count + 1];
+        if (count > 0) {
+            System.arraycopy(engagements, 0, next, 0, count);
+        }
+        next[count] = copy;
+        engagements = next;
+        rememberVisible(copy.getId());
+    }
+
+    /**
+     * Replace the targets soft-linked from one engagement.
+     * A null array leaves those targets as they are. An empty array clears them.
+     * Targets soft-linked from other engagements stay in the bag.
+     * A missing engagement id is created. Each target id is opaque text.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        if (targets == null) {
+            return;
+        }
+        EngagementData engagement = ensureEngagement(engagementId);
+        String[] previous = engagement.getTargetIds();
+        String[] nextIds = idsOfTargets(targets);
+        engagement.setTargetIds(nextIds);
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] != null && targets[i].getId().length() > 0) {
+                putTarget(targets[i]);
+            }
+        }
+        removeUnlinkedTargets(previous);
+    }
+
+    /**
+     * Put one target on that engagement. A null target is skipped.
+     * The same id again replaces that target. It does not add a second square,
+     * because the plot resolves a target by id.
+     */
+    public void addTarget(String engagementId, TargetData target) {
+        if (target == null || target.getId().length() == 0) {
+            return;
+        }
+        EngagementData engagement = ensureEngagement(engagementId);
+        engagement.setTargetIds(appendId(engagement.getTargetIds(), target.getId()));
+        putTarget(target);
+    }
+
+    /**
+     * Replace the weapons soft-linked from one engagement.
+     * A null array leaves those weapons as they are. An empty array clears them.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        if (weapons == null) {
+            return;
+        }
+        EngagementData engagement = ensureEngagement(engagementId);
+        String[] previous = engagement.getWeaponIds();
+        String[] nextIds = idsOfWeapons(weapons);
+        engagement.setWeaponIds(nextIds);
+        for (int i = 0; i < weapons.length; i++) {
+            if (weapons[i] != null && weapons[i].getId().length() > 0) {
+                putWeapon(weapons[i]);
+            }
+        }
+        removeUnlinkedWeapons(previous);
+    }
+
+    /** Put one weapon on that engagement. A null weapon is skipped. The same id replaces it. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        if (weapon == null || weapon.getId().length() == 0) {
+            return;
+        }
+        EngagementData engagement = ensureEngagement(engagementId);
+        engagement.setWeaponIds(appendId(engagement.getWeaponIds(), weapon.getId()));
+        putWeapon(weapon);
+    }
+
+    /**
      * Ids of engagements considered visible on the PPI.
      * Stored for a later paint filter; not applied by layers yet.
      */
@@ -496,6 +582,248 @@ public class GraphicsSceneState {
         LatLon centre = getCentre();
         double lat = centre == null ? 0 : centre.getLatDeg();
         return GeoMath.lonHalfSpanDeg(rangeNm, lat);
+    }
+
+    /** The engagement with this id, creating it when the id is new. */
+    private EngagementData ensureEngagement(String engagementId) {
+        String id = engagementId == null ? "" : engagementId;
+        if (engagements != null) {
+            for (int i = 0; i < engagements.length; i++) {
+                if (engagements[i] != null && id.equals(engagements[i].getId())) {
+                    return engagements[i];
+                }
+            }
+        }
+        EngagementData created = new EngagementData();
+        created.setId(id);
+        created.setLabel(id.length() == 0 ? "" : "E" + id);
+        addEngagement(created);
+        return engagements[engagements.length - 1];
+    }
+
+    /** Remember an engagement id for the later visibility filter. A repeat is ignored. */
+    private void rememberVisible(String id) {
+        String name = id == null ? "" : id;
+        if (visibleEngagementIds != null) {
+            for (int i = 0; i < visibleEngagementIds.length; i++) {
+                if (name.equals(visibleEngagementIds[i])) {
+                    return;
+                }
+            }
+        }
+        int count = visibleEngagementIds == null ? 0 : visibleEngagementIds.length;
+        String[] next = new String[count + 1];
+        if (count > 0) {
+            System.arraycopy(visibleEngagementIds, 0, next, 0, count);
+        }
+        next[count] = name;
+        visibleEngagementIds = next;
+    }
+
+    /** Ids of the non-null targets, in order. A blank id is left out. */
+    private static String[] idsOfTargets(TargetData[] targets) {
+        int count = 0;
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] != null && targets[i].getId().length() > 0) {
+                count = count + 1;
+            }
+        }
+        String[] ids = new String[count];
+        int next = 0;
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] != null && targets[i].getId().length() > 0) {
+                ids[next] = targets[i].getId();
+                next = next + 1;
+            }
+        }
+        return ids;
+    }
+
+    /** Ids of the non-null weapons, in order. A blank id is left out. */
+    private static String[] idsOfWeapons(WeaponData[] weapons) {
+        int count = 0;
+        for (int i = 0; i < weapons.length; i++) {
+            if (weapons[i] != null && weapons[i].getId().length() > 0) {
+                count = count + 1;
+            }
+        }
+        String[] ids = new String[count];
+        int next = 0;
+        for (int i = 0; i < weapons.length; i++) {
+            if (weapons[i] != null && weapons[i].getId().length() > 0) {
+                ids[next] = weapons[i].getId();
+                next = next + 1;
+            }
+        }
+        return ids;
+    }
+
+    /** Append {@code id} when it is not already in the list. */
+    private static String[] appendId(String[] ids, String id) {
+        if (ids != null) {
+            for (int i = 0; i < ids.length; i++) {
+                if (id.equals(ids[i])) {
+                    return ids;
+                }
+            }
+        }
+        int count = ids == null ? 0 : ids.length;
+        String[] next = new String[count + 1];
+        if (count > 0) {
+            System.arraycopy(ids, 0, next, 0, count);
+        }
+        next[count] = id;
+        return next;
+    }
+
+    /** Insert or replace one target in the flat bag, matched by id. */
+    private void putTarget(TargetData target) {
+        TargetData copy = target.copy();
+        if (targets == null) {
+            targets = new TargetData[] { copy };
+            return;
+        }
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] != null && copy.getId().equals(targets[i].getId())) {
+                targets[i] = copy;
+                return;
+            }
+        }
+        TargetData[] next = new TargetData[targets.length + 1];
+        System.arraycopy(targets, 0, next, 0, targets.length);
+        next[targets.length] = copy;
+        targets = next;
+    }
+
+    /** Insert or replace one weapon in the flat bag, matched by id. */
+    private void putWeapon(WeaponData weapon) {
+        WeaponData copy = weapon.copy();
+        if (weapons == null) {
+            weapons = new WeaponData[] { copy };
+            return;
+        }
+        for (int i = 0; i < weapons.length; i++) {
+            if (weapons[i] != null && copy.getId().equals(weapons[i].getId())) {
+                weapons[i] = copy;
+                return;
+            }
+        }
+        WeaponData[] next = new WeaponData[weapons.length + 1];
+        System.arraycopy(weapons, 0, next, 0, weapons.length);
+        next[weapons.length] = copy;
+        weapons = next;
+    }
+
+    /** Drop previous ids that no engagement still names. */
+    private void removeUnlinkedTargets(String[] previous) {
+        if (previous == null) {
+            return;
+        }
+        for (int i = 0; i < previous.length; i++) {
+            String id = previous[i];
+            if (id == null || id.length() == 0 || targetStillLinked(id)) {
+                continue;
+            }
+            removeTargetById(id);
+        }
+    }
+
+    /** Drop previous weapon ids that no engagement still names. */
+    private void removeUnlinkedWeapons(String[] previous) {
+        if (previous == null) {
+            return;
+        }
+        for (int i = 0; i < previous.length; i++) {
+            String id = previous[i];
+            if (id == null || id.length() == 0 || weaponStillLinked(id)) {
+                continue;
+            }
+            removeWeaponById(id);
+        }
+    }
+
+    private boolean targetStillLinked(String id) {
+        if (engagements == null) {
+            return false;
+        }
+        for (int i = 0; i < engagements.length; i++) {
+            if (engagements[i] == null) {
+                continue;
+            }
+            String[] ids = engagements[i].getTargetIds();
+            for (int t = 0; t < ids.length; t++) {
+                if (id.equals(ids[t])) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean weaponStillLinked(String id) {
+        if (engagements == null) {
+            return false;
+        }
+        for (int i = 0; i < engagements.length; i++) {
+            if (engagements[i] == null) {
+                continue;
+            }
+            String[] ids = engagements[i].getWeaponIds();
+            for (int w = 0; w < ids.length; w++) {
+                if (id.equals(ids[w])) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void removeTargetById(String id) {
+        if (targets == null) {
+            return;
+        }
+        int keep = 0;
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] == null || !id.equals(targets[i].getId())) {
+                keep = keep + 1;
+            }
+        }
+        if (keep == targets.length) {
+            return;
+        }
+        TargetData[] next = new TargetData[keep];
+        int n = 0;
+        for (int i = 0; i < targets.length; i++) {
+            if (targets[i] == null || !id.equals(targets[i].getId())) {
+                next[n] = targets[i];
+                n = n + 1;
+            }
+        }
+        targets = next;
+    }
+
+    private void removeWeaponById(String id) {
+        if (weapons == null) {
+            return;
+        }
+        int keep = 0;
+        for (int i = 0; i < weapons.length; i++) {
+            if (weapons[i] == null || !id.equals(weapons[i].getId())) {
+                keep = keep + 1;
+            }
+        }
+        if (keep == weapons.length) {
+            return;
+        }
+        WeaponData[] next = new WeaponData[keep];
+        int n = 0;
+        for (int i = 0; i < weapons.length; i++) {
+            if (weapons[i] == null || !id.equals(weapons[i].getId())) {
+                next[n] = weapons[i];
+                n = n + 1;
+            }
+        }
+        weapons = next;
     }
 
     private TargetData firstTarget() {

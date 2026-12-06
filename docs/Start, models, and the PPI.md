@@ -289,6 +289,8 @@ The depth sample is the Depth Window on the wire-guidance page. It is not part o
 
 When the server is the writer, stop the simulator first. Two callers of `setScene` will fight. The server update arrives on the server thread. Copy the numbers out, then call `setScene` inside `SwingUtilities.invokeLater`, the same way `main` builds the window.
 
+A backend `ArrayList` of tracks connects through `SceneSimulator.publishTracks`. A list of torpedoes connects through `publishWeapons`. Copy each model into a plot object in a loop first. Their int id is stored with `Integer.toString`. A null list, which is what you get before the list arrives, does not clear the picture. `addTarget`, `setTargets`, and the rest of those calls are written out in `docs/Passing data to the PPI.md`, under "Connecting a backend list".
+
 ```text
 server thread
     read own-ship and target off the engagement model
