@@ -273,6 +273,80 @@ package com.ecs.display;
 //         return Integer.toString(id);
 //     }
 //
+//     /**
+//      * Replace the targets on the engagement selected in the Eng drop-down.
+//      * A null list does nothing, including when apply failed and only the id is known.
+//      * An empty list clears that engagement's targets and leaves other engagements.
+//      * Copy their track models into {@link TargetData} first. Their int id is text.
+//      *
+//      * <pre>
+//      * List drawn = new ArrayList();
+//      * for (int i = 0; i &lt; tracks.size(); i++) {
+//      *     Track track = (Track) tracks.get(i);
+//      *     if (track == null) {
+//      *         continue;
+//      *     }
+//      *     TargetData target = new TargetData();
+//      *     target.setId(engIdText(track.getId()));
+//      *     target.setLabel(track.getName());
+//      *     target.setPosition(new LatLon(track.getLat(), track.getLon()));
+//      *     target.setCourseDeg(track.getCourse());
+//      *     target.setSpeedKnots(track.getSpeed());
+//      *     drawn.add(target);
+//      * }
+//      * publishSelectedTracks(drawn);
+//      * </pre>
+//      */
+//     private void publishSelectedTracks(List tracks) {
+//         String engId = selectedEngagementId();
+//         if (engId == null || tracks == null) {
+//             return;
+//         }
+//         int count = 0;
+//         for (int i = 0; i < tracks.size(); i++) {
+//             if (tracks.get(i) instanceof TargetData) {
+//                 count = count + 1;
+//             }
+//         }
+//         TargetData[] targets = new TargetData[count];
+//         int next = 0;
+//         for (int i = 0; i < tracks.size(); i++) {
+//             Object item = tracks.get(i);
+//             if (item instanceof TargetData) {
+//                 targets[next] = (TargetData) item;
+//                 next = next + 1;
+//             }
+//         }
+//         view.setTargets(engId, targets);
+//     }
+//
+//     /**
+//      * Replace the weapons on the selected engagement.
+//      * A null list does nothing. The list holds {@link WeaponData}.
+//      */
+//     private void publishSelectedWeapons(List weapons) {
+//         String engId = selectedEngagementId();
+//         if (engId == null || weapons == null) {
+//             return;
+//         }
+//         int count = 0;
+//         for (int i = 0; i < weapons.size(); i++) {
+//             if (weapons.get(i) instanceof WeaponData) {
+//                 count = count + 1;
+//             }
+//         }
+//         WeaponData[] copy = new WeaponData[count];
+//         int next = 0;
+//         for (int i = 0; i < weapons.size(); i++) {
+//             Object item = weapons.get(i);
+//             if (item instanceof WeaponData) {
+//                 copy[next] = (WeaponData) item;
+//                 next = next + 1;
+//             }
+//         }
+//         view.setWeapons(engId, copy);
+//     }
+//
 //     private static String formatIds(String[] ids) {
 //         if (ids == null) {
 //             return "null";

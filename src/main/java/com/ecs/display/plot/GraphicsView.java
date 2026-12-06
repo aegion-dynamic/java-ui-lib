@@ -254,6 +254,46 @@ public class GraphicsView extends JPanel {
         return scene.getWeapons();
     }
 
+    /** Append one engagement and schedule a redraw. A null value is skipped. */
+    public void addEngagement(EngagementData engagement) {
+        scene.addEngagement(engagement);
+        markDirty();
+    }
+
+    /**
+     * Replace the targets on one engagement and schedule a redraw.
+     * A null array leaves the targets already drawn. An empty array clears them.
+     * Other engagements keep their targets. The id is the text form of their int.
+     */
+    public void setTargets(String engagementId, TargetData[] targets) {
+        scene.setTargets(engagementId, targets);
+        markDirty();
+    }
+
+    /**
+     * Put one target on that engagement and schedule a redraw.
+     * The same id replaces that target. It does not draw a second square.
+     */
+    public void addTarget(String engagementId, TargetData target) {
+        scene.addTarget(engagementId, target);
+        markDirty();
+    }
+
+    /**
+     * Replace the weapons on one engagement and schedule a redraw.
+     * A null array leaves the weapons already drawn. An empty array clears them.
+     */
+    public void setWeapons(String engagementId, WeaponData[] weapons) {
+        scene.setWeapons(engagementId, weapons);
+        markDirty();
+    }
+
+    /** Put one weapon on that engagement and schedule a redraw. The same id replaces it. */
+    public void addWeapon(String engagementId, WeaponData weapon) {
+        scene.addWeapon(engagementId, weapon);
+        markDirty();
+    }
+
     /**
      * Ids of engagements considered visible.
      * Stored for a later paint filter; not applied by layers yet.

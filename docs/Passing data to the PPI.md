@@ -114,6 +114,131 @@ plot.setEngagements(new EngagementData[] { engagement });
 
 `setPosition(null)` skips that square and its arrow. The other targets in the array still draw. A second target is another `TargetData` in the same array, with its own id. `setTargets` replaces the whole bag. Pass every target you still want on screen.
 
+### Multiple targets
+
+One engagement can name several targets. Each target is its own `TargetData`, with its own id and its own position. Put them all in one array. Put the same ids, in any order, on `setTargetIds`. One `setRRangeNm` draws a circle of that radius around each of them. The engagement name is drawn once, beside the first target in that id list that has a position.
+
+Their target ids are ints. Store each one as text, the same way as the engagement id.
+
+```java
+int[] theirTargetIds = new int[] { 101, 102, 103 };
+double[] lat = new double[] { 15.20, 15.35, 15.10 };
+double[] lon = new double[] { 70.15, 70.40, 70.05 };
+double[] course = new double[] { 110.0, 80.0, 200.0 };
+double[] knots = new double[] { 16.0, 12.0, 9.0 };
+
+TargetData[] targets = new TargetData[theirTargetIds.length];
+String[] targetIds = new String[theirTargetIds.length];
+for (int i = 0; i < theirTargetIds.length; i++) {
+    TargetData one = new TargetData();
+    one.setId(Integer.toString(theirTargetIds[i]));
+    one.setLabel("T" + one.getId());
+    one.setPosition(new LatLon(lat[i], lon[i]));
+    one.setCourseDeg(course[i]);
+    one.setSpeedKnots(knots[i]);
+    targets[i] = one;
+    targetIds[i] = one.getId();
+}
+
+engagement.setTargetIds(targetIds);
+engagement.setRRangeNm(5.0);
+plot.setTargets(targets);
+plot.setEngagements(new EngagementData[] { engagement });
+```
+
+That draws three blue squares, three yellow arrows, and three circles of 5 nautical miles. `"101"`, `"102"`, and `"103"` are the ids. A later fix builds the array again and calls `setTargets` again. There is no call that updates only target `"102"`.
+
+Leave out an id to drop that target. The next `setTargets` and `setTargetIds` must both omit it. Passing the targets without the id on the engagement stores the target and does not draw it.
+
+A target with a null position is skipped. The others in the same array still draw.
+
+```java
+targets[1].setPosition(null);
+plot.setTargets(targets);
+```
+
+Two engagements can share the bag and name different ids. `E1` below draws `"101"` only. `E2` draws `"102"` and `"103"`, each with its own R-range.
+
+```java
+EngagementData first = new EngagementData();
+first.setId(Integer.toString(1));
+first.setLabel("E1");
+first.setRRangeNm(5.0);
+first.setTargetIds(new String[] { "101" });
+
+EngagementData second = new EngagementData();
+second.setId(Integer.toString(2));
+second.setLabel("E2");
+second.setRRangeNm(8.0);
+second.setTargetIds(new String[] { "102", "103" });
+
+plot.setTargets(targets);
+plot.setEngagements(new EngagementData[] { first, second });
+```
+
+The same target id on two engagements draws that square twice and draws two circles, one for each engagement's R-range. Use an id once when the contact should appear once.
+
+`setTargets(new TargetData[0])` clears every target. Targets that belonged to another engagement go with them, because there is one targets bag for the whole plot.
+
+To replace the list on one engagement and leave the others, pass the engagement id:
+
+```java
+plot.setTargets(Integer.toString(theirEngId), targets);
+```
+
+`addTarget(engagementId, oneTarget)` adds one id, or replaces that id when it is already on the engagement. A refresh of the whole list belongs in `setTargets`, not in a loop of `addTarget`.
+
+### Connecting a backend list
+
+The other system hands you an `ArrayList` of its own models. The plot does not take those models. Copy each row into a `TargetData`, then `publishTracks` draws that list on one engagement.
+
+The list can be null on the first calls. Return when it is null. Do not sleep the thread that paints the window. The squares already drawn stay. Call the same method again when the list has rows.
+
+`Track` below stands for one track model from the other system. The engagement id is their int as text.
+
+```java
+final List tracks = backend.getTracks();
+if (tracks == null) {
+    return;
+}
+final String engId = Integer.toString(theirEngId);
+SwingUtilities.invokeLater(new Runnable() {
+    public void run() {
+        List drawn = new ArrayList();
+        for (int i = 0; i < tracks.size(); i++) {
+            Track track = (Track) tracks.get(i);
+            if (track == null) {
+                continue;
+            }
+            TargetData target = new TargetData();
+            target.setId(Integer.toString(track.getId()));
+            target.setLabel(track.getName());
+            target.setPosition(new LatLon(track.getLat(), track.getLon()));
+            target.setCourseDeg(track.getCourse());
+            target.setSpeedKnots(track.getSpeed());
+            drawn.add(target);
+        }
+        simulator.publishTracks(engId, drawn);
+    }
+});
+```
+
+There is no fixed count. Three tracks produce three squares. A null row is skipped. `publishTracks` keeps a row only when that row is already a `TargetData`. Passing the backend list straight in does not read your getters.
+
+Call `simulator.stop()` before the first real list. The demo tick still writes its own target `T1` on every tick and would paint over these tracks.
+
+| Call | What it does |
+|---|---|
+| `publishTracks(engagementId, list)` | Replaces the targets on that engagement. A null list does nothing. An empty list clears them. |
+| `publishWeapons(engagementId, list)` | Same call for torpedoes. The list holds `WeaponData`. |
+| `setTargets(engagementId, targets)` | The plot call `publishTracks` ends on. |
+| `setWeapons(engagementId, weapons)` | The plot call `publishWeapons` ends on. |
+| `addTarget(engagementId, target)` | One target. The same id replaces it. |
+| `addWeapon(engagementId, weapon)` | One torpedo. The same id replaces it. |
+| `addEngagement(engagement)` | Appends one engagement. |
+
+`SystemBackendAdapter` is the same shape, commented out. When that template is the writer, copy the list the same way and call `view.setTargets(engId, targets)` with the id selected on the Eng page. A null apply does not clear that id. The example is `publishSelectedTracks` in that file.
+
 ### Target box
 
 The gray square with green and red arms belongs to the torpedo, not to the target. Set it on `WeaponData`, then pass the weapons bag. The engagement must soft-link that weapon id.
@@ -491,7 +616,18 @@ That draws two engagement names, three targets, and two weapons. `E2` soft-links
 
 A later call to `setEngagements` replaces the whole engagement list. `setTargets` and `setWeapons` replace those bags. To drop `E2`, pass an engagements array that contains only `first`. An empty engagements array clears the soft links used for paint. It does not clear own ship.
 
-There is no add-one-engagement method. Build the full arrays each time.
+`addEngagement` appends one engagement. It does not remove the ones already there. `setTargets(engagementId, targets)` and `setWeapons(engagementId, weapons)` replace the tracks or torpedoes on that one engagement and leave the other engagements alone. `addTarget` and `addWeapon` put one more on that engagement. The same id again replaces that mark. It does not draw a second square, because the plot finds a target by id.
+
+```java
+plot.addEngagement(second);
+plot.setTargets("1", new TargetData[] { targetA, targetB });
+plot.addTarget("2", targetC);
+plot.setWeapons("1", new WeaponData[] { weaponA });
+```
+
+A null array does not clear the picture. An empty array clears that engagement's targets or weapons. A new id creates the engagement. The id is text, so their int `12` is `"12"`.
+
+`setTargets(TargetData[])` with no engagement id is the other method. That one replaces the whole target bag. Use the form that takes an engagement id when only one engagement's list has arrived.
 
 ---
 
@@ -565,6 +701,11 @@ Call these on the `GraphicsView` from `getPlot()`. Fill the object first, then p
 | Own-ship speed only, knots | `setSpeedKnots(double)` |
 | Safety-circle radius only, nautical miles | `setSafetyNm(double)` |
 | Every engagement, replacing the previous array | `setEngagements(EngagementData[])` |
+| One more engagement | `addEngagement(EngagementData)` |
+| Targets on one engagement. A null array leaves the old tracks | `setTargets(String engagementId, TargetData[])` |
+| One target on that engagement. The same id replaces it | `addTarget(String engagementId, TargetData)` |
+| Weapons on one engagement. A null array leaves the old weapons | `setWeapons(String engagementId, WeaponData[])` |
+| One weapon on that engagement. The same id replaces it | `addWeapon(String engagementId, WeaponData)` |
 | Every target, replacing the previous bag | `setTargets(TargetData[])` |
 | Every weapon, replacing the previous bag | `setWeapons(WeaponData[])` |
 | First target's latitude and longitude only | `setTarget(LatLon)` |
@@ -577,7 +718,18 @@ Call these on the `GraphicsView` from `getPlot()`. Fill the object first, then p
 
 `zoomIn` and `zoomOut` change `setRangeNm` by 10 percent. The range button does not call them. It calls `setDisplayRangeNm`.
 
-`setCentre`, `setCourseDeg`, `setSpeedKnots`, and `setSafetyNm` write the same own ship as `setOwnship`. `setTarget` and `setTargetData` write the first target in the flat targets bag. For a second target or a second engagement, use `setTargets`, `setWeapons`, and `setEngagements`.
+`setCentre`, `setCourseDeg`, `setSpeedKnots`, and `setSafetyNm` write the same own ship as `setOwnship`. `setTarget` and `setTargetData` write the first target in the flat targets bag. For a list of tracks on one engagement, use `setTargets(engagementId, targets)` or `SceneSimulator.publishTracks`. For another engagement use `addEngagement` or `setEngagements`.
+
+### On `SceneSimulator`
+
+Each takes the engagement id as text and a `List` you already filled with plot objects. The copy loop is in "Connecting a backend list".
+
+| What you are passing | Method |
+|---|---|
+| A list of `TargetData`, one per track. Replaces the targets on that engagement | `publishTracks(String engagementId, List tracks)` |
+| A list of `WeaponData`, one per torpedo. Replaces the weapons on that engagement | `publishWeapons(String engagementId, List weapons)` |
+
+A null list returns without drawing. Stop the demo with `stop()` before the first real list.
 
 Layer ids for `setLayerVisible`: `checkerboard`, `grid`, `rangeCircles`, `dial`, `baffle`, `torpedoTrail`, `ashLines`, `visionCone`, `safetyCircle`, `rRangeCircle`, `target`, `weaponTargetBox`, `shipVector`.
 
