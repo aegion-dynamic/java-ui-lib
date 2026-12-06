@@ -74,6 +74,13 @@ public class EngagementParametersPanel extends JPanel {
     private final JTextField dp;
     private final JTextField lat;
     private final JTextField lng;
+    private final JTextField wcse;
+    private final JTextField progCse;
+    private final JTextField ita;
+    private final JTextField wakeEal;
+    private final JTextField wakeEalUpper;
+    private final JTextField rt;
+    private final JTextField maxRt;
     private final JButton cancelButton;
     private boolean filling;
     private JScrollPane formScroll;
@@ -118,6 +125,13 @@ public class EngagementParametersPanel extends JPanel {
         dp = Mono.number(8);
         lat = Mono.number(8);
         lng = Mono.number(8);
+        wcse = Mono.number(8);
+        progCse = Mono.number(8);
+        ita = Mono.number(8);
+        wakeEal = Mono.number(8);
+        wakeEalUpper = Mono.number(8);
+        rt = Mono.number(8);
+        maxRt = Mono.number(8);
         cancelButton = Mono.button("Cancel");
 
         formScroll = scroller(form());
@@ -157,10 +171,10 @@ public class EngagementParametersPanel extends JPanel {
         form.add(pad(pair(labeled("MAX DIST", maxRd), empty())));
 
         form.add(new GroupLabel("CAL ENGM PARAMETERS"));
-        form.add(pad(pair(labeled("WCse", Mono.number(8)), labeled("Prog CSe", Mono.number(8)))));
-        form.add(pad(pair(labeled("ITA", Mono.number(8)), labeled("Sonar Range", safetySonarRange))));
-        form.add(pad(pair(labeled("Wake EAl", Mono.number(8)), labeled("WAKE EAL", Mono.number(8)))));
-        form.add(pad(pair(labeled("RT", Mono.number(8)), labeled("MAX. RT", Mono.number(8)))));
+        form.add(pad(pair(labeled("WCse", wcse), labeled("Prog CSe", progCse))));
+        form.add(pad(pair(labeled("ITA", ita), labeled("Sonar Range", safetySonarRange))));
+        form.add(pad(pair(labeled("Wake EAl", wakeEal), labeled("WAKE EAL", wakeEalUpper))));
+        form.add(pad(pair(labeled("RT", rt), labeled("MAX. RT", maxRt))));
 
         form.add(new GroupLabel("ATTACK PARAMETERS"));
         form.add(pad(new FormRow("Acoustic head mode", acousticHeadMode)));
@@ -278,6 +292,13 @@ public class EngagementParametersPanel extends JPanel {
         text(dp, numeric(engagement.getP4()));
         text(lat, numeric(engagement.getP9()));
         text(lng, numeric(engagement.getP8()));
+        text(wcse, numeric(engagement.getField1()));
+        text(progCse, numeric(engagement.getGroup2()));
+        text(ita, numeric(engagement.getGroup3()));
+        text(wakeEal, numeric(engagement.getGroup4()));
+        text(wakeEalUpper, numeric(engagement.getP3()));
+        text(rt, numeric(engagement.getP5()));
+        text(maxRt, numeric(engagement.getP6()));
         filling = false;
         if (formScroll != null) {
             formScroll.getVerticalScrollBar().setValue(0);

@@ -80,24 +80,251 @@ package com.ecs.display;
 //         timer.stop();
 //     }
 //
-//     /** One poll: pull system state, then publish it. */
+//     /**
+//      * One poll. Pull and publish are separate so a null failure names which one
+//      * stopped the timer. The last picture stays.
+//      */
 //     private void tick() {
-//         pull();
-//         publish();
+//         try {
+//             pull();
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pull");
+//         }
+//         try {
+//             publish();
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("publish");
+//         }
 //     }
+//
+//     /** Stop the timer and name the step that threw. */
+//     private void stopAfterNull(String step) {
+//         timer.stop();
+//         PlotLog.missing("SystemBackendAdapter." + step, "null; timer stopped");
+//     }
+//     
+//     /*
+//      * Sample pull once NavigationModel, EngagementModel, TargetModel, and TorpedoModel exist.
+//      * Engagements, targets, and torpedoes come back as ArrayList. The plot setters take
+//      * arrays, so each pull builds an ArrayList and converts it with toArray.
+//      * Import java.util.ArrayList. Construct the plot object, set its fields, then add it.
+//      *
+//      * private OwnshipData pullOwnship() {
+//      *     NavigationOwnship navigation = NavigationModel.getOwnShipData();
+//      *     if (navigation == null) {
+//      *         return null;
+//      *     }
+//      *     OwnshipData ownship = new OwnshipData();
+//      *     ownship.setLabel("OS");
+//      *     ownship.setPosition(navigation.getPosition());
+//      *     ownship.setCourseDeg(navigation.getCourseDeg());
+//      *     ownship.setSpeedKnots(navigation.getSpeedKnots());
+//      *     // One safety radius, on the ownship snapshot. EngagementData has no safety field.
+//      *     ownship.setSafetyNm(navigation.getSafetyNm());
+//      *     return ownship;
+//      * }
+//      *
+//      * private EngagementData[] pullEngagements() {
+//      *     ArrayList<Engagement> incoming = EngagementModel.getEngagements();
+//      *     if (incoming == null) {
+//      *         return null;
+//      *     }
+//      *     ArrayList<EngagementData> built = new ArrayList<EngagementData>();
+//      *     for (int i = 0; i < incoming.size(); i++) {
+//      *         Engagement engagement = incoming.get(i);
+//      *         if (engagement == null) {
+//      *             continue;
+//      *         }
+//      *         EngagementData data = new EngagementData();
+//      *         data.setId(engagement.getId());
+//      *         data.setLabel(engagement.getLabel());
+//      *         data.setRRangeNm(engagement.getRRangeNm());
+//      *         // getTargetId() is an int. One engagement has one track.
+//      *         // pullTargets has already run. Nest that whole TargetData.
+//      *         // setTargets copies it. The copy is the circle and the label.
+//      *         // The blue square stays the bag entry with the same id.
+//      *         // Weapons are not set here. One engagement may own many weapons;
+//      *         // EngagementData has no weapon field. Those weapons are pullWeapons.
+//      *         TargetData track = trackFor(engagement.getTargetId());
+//      *         if (track == null) {
+//      *             data.setTargets(new TargetData[0]);
+//      *         } else {
+//      *             data.setTargets(new TargetData[] { track });
+//      *         }
+//      *         built.add(data);
+//      *     }
+//      *     return built.toArray(new EngagementData[built.size()]);
+//      * }
+//      *
+//      * private TargetData trackFor(int trackId) {
+//      *     String id = String.valueOf(trackId);
+//      *     if (pulledTargets == null) {
+//      *         PlotLog.missing("pullEngagements.trackFor", "targets id=" + id);
+//      *         return null;
+//      *     }
+//      *     for (int i = 0; i < pulledTargets.length; i++) {
+//      *         TargetData track = pulledTargets[i];
+//      *         if (track == null || !id.equals(track.getId())) {
+//      *             continue;
+//      *         }
+//      *         return track;
+//      *     }
+//      *     PlotLog.missing("pullEngagements.trackFor", "target id=" + id);
+//      *     return null;
+//      * }
+//      *
+//      * private TargetData[] pullTargets() {
+//      *     ArrayList<Target> incoming = TargetModel.getTargets();
+//      *     if (incoming == null) {
+//      *         return null;
+//      *     }
+//      *     ArrayList<TargetData> built = new ArrayList<TargetData>();
+//      *     for (int i = 0; i < incoming.size(); i++) {
+//      *         Target target = incoming.get(i);
+//      *         if (!PlotLog.requireNonNull("pullTargets", "target[" + i + "]", target)) {
+//      *             continue;
+//      *         }
+//      *         TargetData data = new TargetData();
+//      *         data.setId(target.getId());
+//      *         data.setLabel(target.getLabel());
+//      *         if (target.getPosition() == null) {
+//      *             PlotLog.missing("pullTargets", "target.position id=" + target.getId());
+//      *         } else {
+//      *             data.setPosition(target.getPosition());
+//      *         }
+//      *         data.setCourseDeg(target.getCourseDeg());
+//      *         data.setSpeedKnots(target.getSpeedKnots());
+//      *         built.add(data);
+//      *     }
+//      *     return built.toArray(new TargetData[built.size()]);
+//      * }
+//      *
+//      * Visible ids are not a fixed "1". pullVisibleEngagementIds copies the id of
+//      * every EngagementData pullEngagements just returned. pull() already calls
+//      * that after pullEngagements.
+//      *
+//      * Torpedoes are the weapon bag. Each torpedo's samples become the orange trail,
+//      * oldest first. Two samples with positions are required before the line draws.
+//      * The weapon name is drawn at the last sample.
+//      *
+//      * private WeaponData[] pullWeapons() {
+//      *     ArrayList<Torpedo> incoming = TorpedoModel.getTorpedoes();
+//      *     if (incoming == null) {
+//      *         return null;
+//      *     }
+//      *     ArrayList<WeaponData> built = new ArrayList<WeaponData>();
+//      *     for (int i = 0; i < incoming.size(); i++) {
+//      *         Torpedo torpedo = incoming.get(i);
+//      *         if (torpedo == null) {
+//      *             continue;
+//      *         }
+//      *         WeaponData weapon = new WeaponData();
+//      *         weapon.setId(torpedo.getId());
+//      *         weapon.setLabel(torpedo.getLabel());
+//      *         weapon.setTrailPoints(trailOf(torpedo));
+//      *         addMarks(weapon, torpedo);
+//      *         built.add(weapon);
+//      *     }
+//      *     return built.toArray(new WeaponData[built.size()]);
+//      * }
+//      *
+//      * private WeaponTrailPoint[] trailOf(Torpedo torpedo) {
+//      *     ArrayList<TorpedoSample> samples = torpedo.getTrail();
+//      *     if (samples == null) {
+//      *         return new WeaponTrailPoint[0];
+//      *     }
+//      *     ArrayList<WeaponTrailPoint> trail = new ArrayList<WeaponTrailPoint>();
+//      *     for (int i = 0; i < samples.size(); i++) {
+//      *         TorpedoSample sample = samples.get(i);
+//      *         if (sample == null || sample.getPosition() == null) {
+//      *             continue;
+//      *         }
+//      *         trail.add(new WeaponTrailPoint(sample.getPosition(), sample.getBearingDeg()));
+//      *     }
+//      *     return trail.toArray(new WeaponTrailPoint[trail.size()]);
+//      * }
+//      *
+//      * Marks on that same WeaponData. Call this after setTrailPoints.
+//      * A null box position skips the gray cross. Chord width 0 skips ASH.
+//      * Vision range or angle of 0 skips the cone. The cone and the ASH bearing
+//      * both use the bearing stored on the last trail sample.
+//      *
+//      * private void addMarks(WeaponData weapon, Torpedo torpedo) {
+//      *     // Gray square and coloured cross. State picks green or red on each arm.
+//      *     weapon.setTargetBoxPosition(torpedo.getTargetBoxPosition());
+//      *     weapon.setTargetBoxState(WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN);
+//      *
+//      *     // ASH chords from ownship. Distances are metres. Chord width is nautical miles.
+//      *     // One call sets both the critical and the nominal bearing.
+//      *     weapon.setAshCriticalDistanceM(torpedo.getAshCriticalDistanceM());
+//      *     weapon.setAshNominalDistanceM(torpedo.getAshNominalDistanceM());
+//      *     weapon.setAshBearingDeg(torpedo.getAshBearingDeg());
+//      *     weapon.setAshCriticalChordWidthNm(torpedo.getAshCriticalChordWidthNm());
+//      *     weapon.setAshNominalChordWidthNm(torpedo.getAshNominalChordWidthNm());
+//      *
+//      *     // Green vision cone at the trail tip. Angle is the full cone, range is nautical miles.
+//      *     weapon.setVisionAngleDeg(torpedo.getVisionAngleDeg());
+//      *     weapon.setVisionRangeNm(torpedo.getVisionRangeNm());
+//      * }
+//      */
 //
 //     /**
 //      * Read the latest system snapshot into pulled fields.
-//      * Until the real system is wired, every field stays null/unset.
-//      * Do not seed demo lat/lon, labels, or speeds here.
+//      * Each read is its own try, so the log names the one that was null.
+//      * Targets are pulled before engagements. An engagement nests one of those
+//      * TargetData copies, chosen by getTargetId().
+//      * Until the real system is wired, every field stays null/unset —
+//      * do not seed demo lat/lon, labels, or speeds here.
 //      */
 //     private void pull() {
-//         pulledOwnship = pullOwnship();
-//         pulledEngagements = pullEngagements();
-//         pulledTargets = pullTargets();
-//         pulledWeapons = pullWeapons();
-//         pulledVisibleEngagementIds = pullVisibleEngagementIds();
-//         pullDepth();
+//         try {
+//             PlotLog.info("SystemBackendAdapter.pullOwnship", "start");
+//             pulledOwnship = pullOwnship();
+//             PlotLog.fields("SystemBackendAdapter.pullOwnship",
+//                     "ownship={" + PlotFields.ownship(pulledOwnship) + "}");
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pullOwnship");
+//         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.pullTargets", "start");
+//             pulledTargets = pullTargets();
+//             PlotLog.fields("SystemBackendAdapter.pullTargets",
+//                     PlotFields.targets(pulledTargets));
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pullTargets");
+//         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.pullEngagements", "start");
+//             pulledEngagements = pullEngagements();
+//             PlotLog.fields("SystemBackendAdapter.pullEngagements",
+//                     PlotFields.engagements(pulledEngagements));
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pullEngagements");
+//         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.pullWeapons", "start");
+//             pulledWeapons = pullWeapons();
+//             PlotLog.fields("SystemBackendAdapter.pullWeapons",
+//                     PlotFields.weapons(pulledWeapons));
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pullWeapons");
+//         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.pullVisibleEngagementIds", "start");
+//             pulledVisibleEngagementIds = pullVisibleEngagementIds();
+//             PlotLog.fields("SystemBackendAdapter.pullVisibleEngagementIds",
+//                     PlotFields.pair("visibleEngagementIds",
+//                             formatIds(pulledVisibleEngagementIds)));
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pullVisibleEngagementIds");
+//         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.pullDepth", "start");
+//             pullDepth();
+//             PlotLog.info("SystemBackendAdapter.pullDepth", "done");
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("pullDepth");
+//         }
 //     }
 //
 //     /**
@@ -135,12 +362,29 @@ package com.ecs.display;
 //     }
 //
 //     /**
-//      * Visible engagement ids from the system. Returns null when unset.
-//      * {@link #publish()} replaces this with the id selected on the engagement view
-//      * when one is selected. Replace the body with the real system read.
+//      * Id of every engagement {@link #pullEngagements()} just returned.
+//      * Null when that pull returned null. An empty engagement array stays empty.
 //      */
 //     private String[] pullVisibleEngagementIds() {
-//         return null;
+//         if (pulledEngagements == null) {
+//             return null;
+//         }
+//         int count = 0;
+//         for (int i = 0; i < pulledEngagements.length; i++) {
+//             if (pulledEngagements[i] != null) {
+//                 count++;
+//             }
+//         }
+//         String[] ids = new String[count];
+//         int n = 0;
+//         for (int i = 0; i < pulledEngagements.length; i++) {
+//             EngagementData engagement = pulledEngagements[i];
+//             if (engagement != null) {
+//                 ids[n] = engagement.getId();
+//                 n++;
+//             }
+//         }
+//         return ids;
 //     }
 //
 //     /**
@@ -161,6 +405,7 @@ package com.ecs.display;
 //      * The selected engagement id is applied even when the system returned no engagement.
 //      */
 //     private void publish() {
+//         PlotLog.info("SystemBackendAdapter.publish", "start");
 //         GraphicsSceneState scene = view.getScene();
 //         applySelectedEngagementId();
 //
@@ -182,8 +427,10 @@ package com.ecs.display;
 //             unset.setCourseDeg(0.0);
 //             unset.setSpeedKnots(0.0);
 //             unset.setSafetyNm(0.0);
+//             PlotLog.info("SystemBackendAdapter.publish", "setOwnship unset");
 //             scene.setOwnship(unset);
 //         } else {
+//             PlotLog.info("SystemBackendAdapter.publish", "setOwnship");
 //             scene.setOwnship(pulledOwnship);
 //         }
 //
@@ -199,9 +446,13 @@ package com.ecs.display;
 //             PlotLog.missing("SystemBackendAdapter.publish", "weapons",
 //                     "producer returned null weapons");
 //         }
+//         PlotLog.info("SystemBackendAdapter.publish", "setEngagements");
 //         scene.setEngagements(pulledEngagements);
+//         PlotLog.info("SystemBackendAdapter.publish", "setTargets");
 //         scene.setTargets(pulledTargets);
+//         PlotLog.info("SystemBackendAdapter.publish", "setWeapons");
 //         scene.setWeapons(pulledWeapons);
+//         PlotLog.info("SystemBackendAdapter.publish", "setVisibleEngagementIds");
 //         scene.setVisibleEngagementIds(pulledVisibleEngagementIds);
 //
 //         PlotLog.fields("SystemBackendAdapter.publish.scene",
@@ -211,7 +462,9 @@ package com.ecs.display;
 //                         PlotFields.targets(scene.getTargets()),
 //                         PlotFields.weapons(scene.getWeapons())
 //                 }));
+//         PlotLog.info("SystemBackendAdapter.publish", "setScene");
 //         view.setScene(scene);
+//         PlotLog.info("SystemBackendAdapter.publish", "done");
 //     }
 //
 //     /**
