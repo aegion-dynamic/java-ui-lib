@@ -55,6 +55,7 @@ public class GraphicsView extends JPanel {
             new DialLayer(),
             new BaffleLayer(),
             new TorpedoTrailLayer(),
+            new EngagementTrailLayer(),
             new AshLinesLayer(),
             new VisionConeLayer(),
             new SafetyCircleLayer(),

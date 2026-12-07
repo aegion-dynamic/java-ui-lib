@@ -271,6 +271,11 @@ public final class SceneSimulator {
             scene.setVisibleEngagementIds(new String[] { engId });
         }
         engagement.setRRangeNm(R_RANGE_NM);
+        engagement.setAshCriticalDistanceM(ASH_CRITICAL_M);
+        engagement.setAshNominalDistanceM(ASH_NOMINAL_M);
+        engagement.setAshBearingDeg(ASH_BEARING_DEG);
+        engagement.setAshCriticalChordWidthNm(ASH_CHORD_WIDTH_NM);
+        engagement.setAshNominalChordWidthNm(ASH_CHORD_WIDTH_NM);
 
         TargetData[] targets = scene.getTargets();
         TargetData target;
@@ -301,11 +306,6 @@ public final class SceneSimulator {
         weapon.setTrailPoints(trailPoints);
         weapon.setTargetBoxPosition(new LatLon(weaponBoxLatDeg, weaponBoxLonDeg));
         weapon.setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
-        weapon.setAshCriticalDistanceM(ASH_CRITICAL_M);
-        weapon.setAshNominalDistanceM(ASH_NOMINAL_M);
-        weapon.setAshBearingDeg(ASH_BEARING_DEG);
-        weapon.setAshCriticalChordWidthNm(ASH_CHORD_WIDTH_NM);
-        weapon.setAshNominalChordWidthNm(ASH_CHORD_WIDTH_NM);
         weapon.setVisionAngleDeg(VISION_ANGLE_DEG);
         weapon.setVisionRangeNm(VISION_RANGE_NM);
 

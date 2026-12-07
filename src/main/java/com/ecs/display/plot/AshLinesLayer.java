@@ -14,9 +14,9 @@ import com.ecs.display.plot.log.PlotLog;
 
 /**
  * ASH nominal (green) and critical (red) chords from ownship.
- * Both share one bearing that starts from the weapon's latest trail bearing
- * (plus the shared ASH bearing offset) and the same perpendicular chord length.
- * Every weapon in the scene bag draws.
+ * Both share one bearing that starts from ownship course (plus the shared ASH
+ * bearing offset) and the same perpendicular chord length.
+ * Every engagement in the scene bag draws.
  */
 public class AshLinesLayer implements Layer {
 
@@ -38,64 +38,42 @@ public class AshLinesLayer implements Layer {
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
         double ownshipCourse = scene.getCourseDeg();
         Graphics2D local = (Graphics2D) g.create();
-        WeaponData[] weapons = scene.getWeapons();
-        for (int i = 0; i < weapons.length; i++) {
-            WeaponData weapon = weapons[i];
-            if (!PlotLog.requireNonNull("AshLinesLayer", "weapons[" + i + "]", weapon)) {
+        EngagementData[] engagements = scene.getEngagements();
+        for (int i = 0; i < engagements.length; i++) {
+            EngagementData engagement = engagements[i];
+            if (!PlotLog.requireNonNull("AshLinesLayer", "engagements[" + i + "]", engagement)) {
                 continue;
             }
-            paintWeapon(local, tx, ownshipCourse, weapon);
+            paintEngagement(local, tx, ownshipCourse, engagement);
         }
         local.dispose();
     }
 
     /**
-     * Both chords share bearing and length. Absolute bearing is the weapon's
-     * latest trail bearing plus the shared ASH bearing offset (falls back to
-     * ownship course when the weapon has no trail yet).
+     * Both chords share bearing and length. Absolute bearing is ownship course
+     * plus the shared ASH bearing offset on the engagement.
      */
-    public static void paintWeapon(Graphics2D g, ViewTransform tx, double ownshipCourseDeg,
-            WeaponData weapon) {
-        if (!PlotLog.requireNonNull("AshLinesLayer.paintWeapon", "g", g)
-                || !PlotLog.requireNonNull("AshLinesLayer.paintWeapon", "tx", tx)
-                || !PlotLog.requireNonNull("AshLinesLayer.paintWeapon", "weapon", weapon)) {
+    public static void paintEngagement(Graphics2D g, ViewTransform tx, double ownshipCourseDeg,
+            EngagementData engagement) {
+        if (!PlotLog.requireNonNull("AshLinesLayer.paintEngagement", "g", g)
+                || !PlotLog.requireNonNull("AshLinesLayer.paintEngagement", "tx", tx)
+                || !PlotLog.requireNonNull("AshLinesLayer.paintEngagement", "engagement",
+                        engagement)) {
             return;
         }
-        double weaponBearingDeg = weaponBearingDeg(weapon, ownshipCourseDeg);
-        double absoluteBearing = wrapDeg(weaponBearingDeg + weapon.getAshNominalBearingDeg());
-        double chordWidthNm = weapon.getAshNominalChordWidthNm();
+        double absoluteBearing = wrapDeg(ownshipCourseDeg + engagement.getAshNominalBearingDeg());
+        double chordWidthNm = engagement.getAshNominalChordWidthNm();
         if (chordWidthNm <= 0) {
             PlotLog.invalid("AshLinesLayer",
-                    "ash chord widthNm=" + chordWidthNm + " weapon=" + weapon.getLabel(),
-                    PlotFields.weapon(weapon));
+                    "ash chord widthNm=" + chordWidthNm + " engagement=" + engagement.getLabel(),
+                    PlotFields.engagement(engagement));
             return;
         }
-        double nominalNm = Geom.metresToNm(weapon.getAshNominalDistanceM());
-        double criticalNm = Geom.metresToNm(weapon.getAshCriticalDistanceM());
+        double nominalNm = Geom.metresToNm(engagement.getAshNominalDistanceM());
+        double criticalNm = Geom.metresToNm(engagement.getAshCriticalDistanceM());
         Cartesian origin = new Cartesian(0, 0);
         paintAshChord(g, tx, origin, absoluteBearing, nominalNm, chordWidthNm, NOMINAL);
         paintAshChord(g, tx, origin, absoluteBearing, criticalNm, chordWidthNm, CRITICAL);
-    }
-
-    private static double weaponBearingDeg(WeaponData weapon, double ownshipCourseDeg) {
-        WeaponTrailPoint tip = lastTrailPoint(weapon.getTrailPoints());
-        if (tip != null) {
-            return tip.getBearingDeg();
-        }
-        return ownshipCourseDeg;
-    }
-
-    private static WeaponTrailPoint lastTrailPoint(WeaponTrailPoint[] trail) {
-        if (trail == null) {
-            PlotLog.debug("trail", trail, "null value encountered; returning");
-            return null;
-        }
-        for (int i = trail.length - 1; i >= 0; i--) {
-            if (trail[i] != null) {
-                return trail[i];
-            }
-        }
-        return null;
     }
 
     private static void paintAshChord(Graphics2D g, ViewTransform tx, Cartesian origin,

@@ -53,7 +53,7 @@ public class EcsView extends JFrame {
     private SceneSimulator simulator;
     // Real-data template. Not started. See SystemBackendAdapter.
     // private SystemBackendAdapter backend;
-    private boolean wirePage;
+    private EcsViewMode mode = EcsViewMode.ENGAGEMENT_MODE;
     private boolean wireTubeSet;
 
     /**
@@ -64,7 +64,7 @@ public class EcsView extends JFrame {
         /** Runs when this control is used. */
         public void actionPerformed(ActionEvent event) {
             String key = event.getActionCommand();
-            if (wirePage) {
+            if (mode == EcsViewMode.WIRE_GUIDANCE_MODE) {
                 if ("F7".equals(key)) {
                     onWireF7();
                 } else if (wireTubeSet) {
@@ -107,11 +107,28 @@ public class EcsView extends JFrame {
         setLocationRelativeTo(null);
 
         engagement.getPlot().setDisplayRangeNm(0.125);
+        setMode(EcsViewMode.ENGAGEMENT_MODE);
         simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
         simulator.start();
         // Real-data template. Not started. See SystemBackendAdapter.
         // backend = new SystemBackendAdapter(engagement.getPlot(), wire, engagement);
         // backend.start();
+    }
+
+    /** Current top-level view mode. */
+    public EcsViewMode getMode() {
+        return mode;
+    }
+
+    /**
+     * Sets the view mode and syncs engagement-trail visibility.
+     * Does not switch the Eng/WC page cards; {@link #showPage(boolean)} does that.
+     */
+    public void setMode(EcsViewMode mode) {
+        this.mode = mode == null ? EcsViewMode.ENGAGEMENT_MODE : mode;
+        engagement.getPlot().setLayerVisible(
+                LayerVisibility.ENGAGEMENT_TRAIL,
+                this.mode == EcsViewMode.ENGAGEMENT_MODE);
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */
@@ -156,7 +173,7 @@ public class EcsView extends JFrame {
             return;
         }
         if ("page".equals(command)) {
-            showPage(!wirePage);
+            showPage(mode != EcsViewMode.WIRE_GUIDANCE_MODE);
             return;
         }
         if (command.endsWith(":ppi")) {
@@ -200,18 +217,21 @@ public class EcsView extends JFrame {
 
     /** Eng is the engagement view. WC is the wire-guidance view. */
     private void showPage(boolean wireGuidance) {
-        if (wireGuidance == wirePage) {
+        EcsViewMode next = wireGuidance
+                ? EcsViewMode.WIRE_GUIDANCE_MODE
+                : EcsViewMode.ENGAGEMENT_MODE;
+        if (next == mode) {
             header.setPageName(wireGuidance ? "WC" : "ENGM");
             return;
         }
         if (wireGuidance) {
-            wirePage = true;
+            setMode(EcsViewMode.WIRE_GUIDANCE_MODE);
             wire.placeReadout(engagement.detachReadout());
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
             footer.setLabels(FunctionKeyBar.KEYS, wireTubeSet ? WG_TUBE_TEXT : WG_TEXT);
         } else {
-            wirePage = false;
+            setMode(EcsViewMode.ENGAGEMENT_MODE);
             engagement.attachReadout(wire.takeReadout());
             engagement.attachPlot(wire.takePlot());
             stageCards.show(stageDeck, "eng");
@@ -227,14 +247,15 @@ public class EcsView extends JFrame {
         if (next == null || next == wire) {
             return;
         }
-        if (wirePage) {
+        boolean onWire = mode == EcsViewMode.WIRE_GUIDANCE_MODE;
+        if (onWire) {
             engagement.attachReadout(wire.takeReadout());
             engagement.attachPlot(wire.takePlot());
         }
         stageDeck.remove(wire);
         wire = next;
         stageDeck.add(wire, "wg");
-        if (wirePage) {
+        if (onWire) {
             wire.placeReadout(engagement.detachReadout());
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
