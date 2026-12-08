@@ -51,7 +51,7 @@ public final class CursorHud {
             return;
         }
 
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         Cartesian local = tx.fromScreen(px, py);
         LatLon geo = tx.toLatLon(local);
         RangeBearing rb = PolarMath.toRangeBearing(local);

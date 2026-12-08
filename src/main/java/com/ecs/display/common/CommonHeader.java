@@ -647,7 +647,8 @@ public class CommonHeader extends JPanel {
         private final Caret down = new Caret(true);
         private final Caret up = new Caret(false);
         private final JLabel value = new JLabel("", SwingConstants.CENTER);
-        private int index;
+        /** 36 Nm, the length the rings are drawn at, so the picture starts at true size. */
+        private int index = 9;
 
         private RangeScale() {
             super(new FlowLayout(FlowLayout.CENTER, 2, 2));

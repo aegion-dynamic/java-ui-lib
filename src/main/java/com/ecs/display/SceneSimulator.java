@@ -132,6 +132,7 @@ public final class SceneSimulator {
 
     /** Start sending invented samples. */
     public void start() {
+        showTrailForPage();
         timer.start();
     }
 
@@ -303,8 +304,7 @@ public final class SceneSimulator {
         weapon.setLabel("W1");
         weapon.setTrailPoints(trailPoints);
         engagement.setTrailPoints(trailPoints);
-        view.setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, engagementPage);
-        view.setLayerVisible(LayerVisibility.TORPEDO_TRAIL, !engagementPage);
+        showTrailForPage();
         weapon.setTargetBoxPosition(new LatLon(weaponBoxLatDeg, weaponBoxLonDeg));
         weapon.setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
         weapon.setAshCriticalDistanceM(ASH_CRITICAL_M);
@@ -370,6 +370,16 @@ public final class SceneSimulator {
     /** Engagement page draws the white engagement trail. Wire guidance draws the weapon trail. */
     public void setEngagementPage(boolean engagementPage) {
         this.engagementPage = engagementPage;
+        showTrailForPage();
+    }
+
+    /** The page flag chooses which trail line is drawn. Samples stay on both objects. */
+    private void showTrailForPage() {
+        if (view == null) {
+            return;
+        }
+        view.setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, engagementPage);
+        view.setLayerVisible(LayerVisibility.TORPEDO_TRAIL, !engagementPage);
     }
 
     /** ENGM id selected on the engagement view, or null when none is chosen. */

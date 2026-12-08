@@ -39,7 +39,7 @@ public class TargetLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(centre, scene.worldRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
 
         // Every target in the bag draws, whether or not an engagement links it.

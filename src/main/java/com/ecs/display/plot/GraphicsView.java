@@ -177,8 +177,9 @@ public class GraphicsView extends JPanel {
     }
 
     /**
-     * Header range. Updates ring numbers only.
-     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     * Header range. Ring numbers follow it.
+     * Ships, targets, and weapons scale onto {@link GraphicsSceneState#FIXED_DRAW_NM}.
+     * The rings and the dial stay where they are.
      */
     public void setDisplayRangeNm(double displayRangeNm) {
         scene.setDisplayRangeNm(displayRangeNm);

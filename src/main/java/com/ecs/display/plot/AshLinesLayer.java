@@ -35,7 +35,7 @@ public class AshLinesLayer implements Layer {
             PlotLog.missing("AshLinesLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         double ownshipCourse = scene.getCourseDeg();
         Graphics2D local = (Graphics2D) g.create();
         WeaponData[] weapons = scene.getWeapons();

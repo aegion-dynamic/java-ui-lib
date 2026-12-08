@@ -34,7 +34,7 @@ public class SafetyCircleLayer implements Layer {
                     PlotFields.ownship(scene.getOwnship()));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintSafety(local, tx, radiusNm);
         local.dispose();

@@ -20,6 +20,7 @@ public class ShipVectorLayer implements Layer {
 
     private static final Color SHIP = new Color(46, 168, 74);
     private static final Color COURSE = Color.WHITE;
+    private static final double MARK_NM = 0.001;
     private static final int HIT = 16;
 
     public String getId() {
@@ -34,9 +35,9 @@ public class ShipVectorLayer implements Layer {
             PlotLog.missing("ShipVectorLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
-        paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots(), scene.getRangeNm());
+        paintShip(local, tx, scene.getCourseDeg(), scene.getSpeedKnots());
         OwnshipData ownship = scene.getOwnship();
         if (ownship == null) {
             PlotLog.missing("ShipVectorLayer", "ownship", PlotFields.scene(scene));
@@ -50,7 +51,7 @@ public class ShipVectorLayer implements Layer {
      * Pure: white course vector (length = speed knots as Nm), arrowhead, and ship mark.
      */
     public static void paintShip(Graphics2D g, ViewTransform tx, double courseDeg,
-            double speedKnots, double rangeNm) {
+            double speedKnots) {
         if (!PlotLog.requireNonNull("ShipVectorLayer.paintShip", "tx", tx)) {
             return;
         }
@@ -65,8 +66,7 @@ public class ShipVectorLayer implements Layer {
             g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
         }
 
-        double markNm = Math.max(0.4, Math.min(rangeNm * 0.04, 1.5));
-        ScreenPoint[] mark = Geom.shipMark(tx, courseDeg, markNm);
+        ScreenPoint[] mark = Geom.shipMark(tx, courseDeg, MARK_NM);
         g.setColor(SHIP);
         g.fillPolygon(Geom.xs(mark), Geom.ys(mark), mark.length);
     }

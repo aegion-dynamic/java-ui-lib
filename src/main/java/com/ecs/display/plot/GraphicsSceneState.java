@@ -59,14 +59,14 @@ public class GraphicsSceneState {
      * The drawing is fixed at this many nautical miles.
      * Ring numbers are the selected range spread across this length:
      * 36 shows 0, 9, 18, 27, 36. 48 shows 0, 12, 24, 36, 48.
-     * TODO: length calculations (ship vector, trails, contacts) should use the
-     * selected range. Until then the picture stays drawn at this fixed length.
+     * Ships, targets, and weapons are placed with {@link #worldRangeNm()}.
+     * The rings and the dial stay on {@link #getRangeNm()}.
      */
     public static final double FIXED_DRAW_NM = 36.0;
 
     private OwnshipData ownship;
     private double rangeNm;
-    /** Header range. Changes ring numbers only. Does not resize the drawing. */
+    /** Header range. Ring numbers use it. {@link #worldRangeNm()} places contacts. */
     private double displayRangeNm = FIXED_DRAW_NM;
     private DistanceUnit displayUnit;
     private double gridStepDeg;
@@ -186,11 +186,27 @@ public class GraphicsSceneState {
     }
 
     /**
-     * The range chosen on the header. Ring labels use it.
-     * The drawing length stays {@link #FIXED_DRAW_NM}.
+     * The range chosen on the header.
+     * Ring labels use it. {@link #worldRangeNm()} fits true distances onto {@link #FIXED_DRAW_NM}.
      */
     public double getDisplayRangeNm() {
         return displayRangeNm;
+    }
+
+    /**
+     * Span for ships, targets, and weapons.
+     * 36 Nm on the header matches {@link #getRangeNm()}. A larger range draws contacts closer in.
+     * The rings and the dial do not use this.
+     */
+    public double worldRangeNm() {
+        if (displayRangeNm <= 0 || FIXED_DRAW_NM <= 0) {
+            return rangeNm;
+        }
+        double span = rangeNm * displayRangeNm / FIXED_DRAW_NM;
+        if (span < MIN_RANGE_NM) {
+            return MIN_RANGE_NM;
+        }
+        return span;
     }
 
     public void setDisplayRangeNm(double displayRangeNm) {
@@ -448,7 +464,7 @@ public class GraphicsSceneState {
         if (centre == null) {
             return null;
         }
-        ViewTransform tx = new ViewTransform(centre, rangeNm, width, height);
+        ViewTransform tx = new ViewTransform(centre, worldRangeNm(), width, height);
         return tx.bounds();
     }
 
