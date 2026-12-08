@@ -1,5 +1,7 @@
 package com.ecs.display.plot;
 
+import com.ecs.display.plot.geo.LatLon;
+
 /**
  * One engagement scenario on the PPI: an id, a label, an R-range, and the targets
  * this engagement draws its scenario around (R-range circle and label).
@@ -12,12 +14,14 @@ public class EngagementData {
     private String id;
     private String label;
     private TargetData[] targets;
+    private WeaponTrailPoint[] trailPoints;
     private double rRangeNm;
 
     public EngagementData() {
         id = "";
         label = "";
         targets = new TargetData[0];
+        trailPoints = new WeaponTrailPoint[0];
         rRangeNm = 0.0;
     }
 
@@ -51,6 +55,27 @@ public class EngagementData {
         this.targets = TargetData.copyAll(targets);
     }
 
+    /** Trail samples oldest first, the same shape as a weapon trail. Never null. */
+    public WeaponTrailPoint[] getTrailPoints() {
+        return WeaponData.copyTrail(trailPoints);
+    }
+
+    public void setTrailPoints(WeaponTrailPoint[] trailPoints) {
+        this.trailPoints = WeaponData.copyTrail(trailPoints);
+    }
+
+    /** Positions only, oldest first. Empty when the engagement has no trail. */
+    public LatLon[] getTrailPositions() {
+        LatLon[] positions = new LatLon[trailPoints.length];
+        for (int i = 0; i < trailPoints.length; i++) {
+            WeaponTrailPoint point = trailPoints[i];
+            positions[i] = point == null || point.getPosition() == null
+                    ? null
+                    : point.getPosition().copy();
+        }
+        return positions;
+    }
+
     /** Engagement RRange in nautical miles. */
     public double getRRangeNm() {
         return rRangeNm;
@@ -66,6 +91,7 @@ public class EngagementData {
         other.id = id;
         other.label = label;
         other.targets = TargetData.copyAll(targets);
+        other.trailPoints = WeaponData.copyTrail(trailPoints);
         other.rRangeNm = rRangeNm;
         return other;
     }

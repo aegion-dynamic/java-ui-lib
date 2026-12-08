@@ -555,7 +555,7 @@ public class EngagementParametersPanel extends JPanel {
     private static Block pad(JComponent child) {
         Block line = new Block();
         line.setLayout(new BorderLayout());
-        line.setBorder(BorderFactory.createEmptyBorder(4, 16, 4, 16));
+        line.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         line.add(child, BorderLayout.CENTER);
         return line;
     }
@@ -563,7 +563,7 @@ public class EngagementParametersPanel extends JPanel {
     /** Places two labeled fields on one row. */
     private static Block pair(JPanel left, JPanel right) {
         Block line = new Block();
-        line.setLayout(new GridLayout(1, 2, 28, 0));
+        line.setLayout(new GridLayout(1, 2, 8, 0));
         line.add(left);
         line.add(right);
         return line;
@@ -575,7 +575,7 @@ public class EngagementParametersPanel extends JPanel {
         Mono.paint(line);
         JLabel label = new JLabel(name);
         Mono.paint(label);
-        label.setPreferredSize(new Dimension(110, 24));
+        label.setPreferredSize(new Dimension(92, 24));
         line.add(label, BorderLayout.WEST);
         line.add(field, BorderLayout.CENTER);
         return line;

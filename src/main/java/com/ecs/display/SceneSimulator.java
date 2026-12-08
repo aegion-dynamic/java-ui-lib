@@ -11,6 +11,7 @@ import com.ecs.display.eng.EngagementView;
 import com.ecs.display.plot.EngagementData;
 import com.ecs.display.plot.GraphicsSceneState;
 import com.ecs.display.plot.GraphicsView;
+import com.ecs.display.plot.LayerVisibility;
 import com.ecs.display.plot.OwnshipData;
 import com.ecs.display.plot.TargetData;
 import com.ecs.display.plot.WeaponData;
@@ -68,6 +69,8 @@ public final class SceneSimulator {
     private final EngagementView engagementView;
     private final Timer timer;
     private final List trail = new ArrayList();
+    /** True on the engagement page. The wire-guidance page shows the weapon trail instead. */
+    private boolean engagementPage = true;
 
     /** Ownship latitude in degrees. */
     private double shipLatDeg = 15.0;
@@ -299,6 +302,9 @@ public final class SceneSimulator {
         weapon.setId("W1");
         weapon.setLabel("W1");
         weapon.setTrailPoints(trailPoints);
+        engagement.setTrailPoints(trailPoints);
+        view.setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, engagementPage);
+        view.setLayerVisible(LayerVisibility.TORPEDO_TRAIL, !engagementPage);
         weapon.setTargetBoxPosition(new LatLon(weaponBoxLatDeg, weaponBoxLonDeg));
         weapon.setTargetBoxState(BOX_STATES[weaponBoxStateIndex]);
         weapon.setAshCriticalDistanceM(ASH_CRITICAL_M);
@@ -359,6 +365,11 @@ public final class SceneSimulator {
         weaponBoxSeeded = true;
         weaponBoxStateIndex = 0;
         weaponBoxStateTicks = 0;
+    }
+
+    /** Engagement page draws the white engagement trail. Wire guidance draws the weapon trail. */
+    public void setEngagementPage(boolean engagementPage) {
+        this.engagementPage = engagementPage;
     }
 
     /** ENGM id selected on the engagement view, or null when none is chosen. */

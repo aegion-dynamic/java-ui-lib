@@ -12,6 +12,7 @@ public class LayerVisibility {
     public static final String DIAL = "dial";
     public static final String BAFFLE = "baffle";
     public static final String TORPEDO_TRAIL = "torpedoTrail";
+    public static final String ENGAGEMENT_TRAIL = "engagementTrail";
     public static final String ASH_LINES = "ashLines";
     public static final String VISION_CONE = "visionCone";
     public static final String SAFETY_CIRCLE = "safetyCircle";
@@ -26,6 +27,7 @@ public class LayerVisibility {
     private boolean dial = true;
     private boolean baffle = true;
     private boolean torpedoTrail = true;
+    private boolean engagementTrail = true;
     private boolean ashLines = true;
     private boolean visionCone = true;
     private boolean safetyCircle = true;
@@ -46,6 +48,7 @@ public class LayerVisibility {
         other.dial = dial;
         other.baffle = baffle;
         other.torpedoTrail = torpedoTrail;
+        other.engagementTrail = engagementTrail;
         other.ashLines = ashLines;
         other.visionCone = visionCone;
         other.safetyCircle = safetyCircle;
@@ -75,6 +78,9 @@ public class LayerVisibility {
         }
         if (TORPEDO_TRAIL.equals(layerId)) {
             return torpedoTrail;
+        }
+        if (ENGAGEMENT_TRAIL.equals(layerId)) {
+            return engagementTrail;
         }
         if (ASH_LINES.equals(layerId)) {
             return ashLines;
@@ -127,6 +133,10 @@ public class LayerVisibility {
         }
         if (TORPEDO_TRAIL.equals(layerId)) {
             torpedoTrail = visible;
+            return true;
+        }
+        if (ENGAGEMENT_TRAIL.equals(layerId)) {
+            engagementTrail = visible;
             return true;
         }
         if (ASH_LINES.equals(layerId)) {
@@ -206,6 +216,14 @@ public class LayerVisibility {
 
     public void setTorpedoTrail(boolean torpedoTrail) {
         this.torpedoTrail = torpedoTrail;
+    }
+
+    public boolean isEngagementTrail() {
+        return engagementTrail;
+    }
+
+    public void setEngagementTrail(boolean engagementTrail) {
+        this.engagementTrail = engagementTrail;
     }
 
     public boolean isAshLines() {

@@ -10,8 +10,9 @@ import java.util.List;
 public class CheckerboardLayer implements Layer {
 
     private static final int TILE = 32;
-    private static final Color DARK_A = new Color(28, 28, 30);
-    private static final Color DARK_B = new Color(40, 40, 44);
+    /** Night black, blue cast. The two tiles stay close so the field reads as one shade. */
+    private static final Color DARK_A = new Color(4, 10, 22);
+    private static final Color DARK_B = new Color(8, 16, 32);
 
     public String getId() {
         return LayerVisibility.CHECKERBOARD;

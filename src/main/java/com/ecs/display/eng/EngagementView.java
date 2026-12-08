@@ -33,7 +33,7 @@ public class EngagementView extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final Color DARK = new Color(28, 28, 30);
-    private static final int FORM_WIDTH = 640;
+    private static final int FORM_WIDTH = 450;
 
     private final CardLayout formCards = new CardLayout();
     private final JPanel formSlot = new JPanel(formCards);

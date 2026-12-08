@@ -11,6 +11,7 @@ import java.awt.event.MouseMotionAdapter;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -31,7 +32,9 @@ public class GraphicsView extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final int REFRESH_MS = 30;
-    private static final Color BASE = new Color(28, 28, 30);
+    /** Night black with a blue cast. Shown when the checkerboard layer is off. */
+    private static final Color BASE = new Color(4, 10, 22);
+    private static final Color FRAME = new Color(46, 130, 220);
 
     private final Layer[] layers;
     private final SelectionRegistry selectionRegistry = new SelectionRegistry();
@@ -47,6 +50,7 @@ public class GraphicsView extends JPanel {
     public GraphicsView() {
         setOpaque(true);
         setBackground(BASE);
+        setBorder(BorderFactory.createLineBorder(FRAME, 2));
 
         layers = new Layer[] {
             new CheckerboardLayer(),
@@ -55,6 +59,7 @@ public class GraphicsView extends JPanel {
             new DialLayer(),
             new BaffleLayer(),
             new TorpedoTrailLayer(),
+            new EngagementTrailLayer(),
             new AshLinesLayer(),
             new VisionConeLayer(),
             new SafetyCircleLayer(),

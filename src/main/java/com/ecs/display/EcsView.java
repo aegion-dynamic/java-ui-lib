@@ -200,6 +200,7 @@ public class EcsView extends JFrame {
 
     /** Eng is the engagement view. WC is the wire-guidance view. */
     private void showPage(boolean wireGuidance) {
+        simulator.setEngagementPage(!wireGuidance);
         if (wireGuidance == wirePage) {
             header.setPageName(wireGuidance ? "WC" : "ENGM");
             return;
@@ -241,6 +242,7 @@ public class EcsView extends JFrame {
         }
         simulator.stop();
         simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
+        simulator.setEngagementPage(!wirePage);
         simulator.start();
         // Real-data template. Not started. See SystemBackendAdapter.
         // backend.stop();
