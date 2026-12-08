@@ -54,7 +54,7 @@ Each trajectory row has a left cell and a right cell. The parameter table is the
 
 You can write both. You can read both. Grey cells do not take typing. White boxes do.
 
-Homing Contact and Battery Voltage have a grey cell only. The labels `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send button. It has no value.
+Homing Contact and Battery Voltage have a grey cell only. `P Mod A` and `P Mod B` are grey cells beside them. Motor Current, FOC Recap, Bin Pressure, and ACCHM Echo are grey on both sides and are not filled from the other system. Wire Guidance Mode is the Send button. It has no value.
 
 ---
 
@@ -136,9 +136,7 @@ The class is `Trajectory`. One object is one tube. The names match the labels on
 | NDB | |
 | Lat | Lon |
 | TTR | WTR |
-| WCo | |
-| WSp | |
-| WDp | |
+| | WCo, WSp, and WDp. Each is a white input on its own row |
 | TGT ID, a drop-down | |
 
 RT often looks like a clock, `0:1:12`. Leave that as text. Do not pass it through `Convert`.
@@ -188,27 +186,27 @@ Every row has an output getter and, except the two rows below, an input getter. 
 
 | Row | Output | Input |
 |---|---|---|
-| Enable Dist | text | text |
-| SA Pattern | text | drop-down: Auto, SP1, SP2, SP3, SP4, SP5, SP6 |
-| SA Width | text | text |
-| SA Length | text | text |
-| ASH | text | text |
-| UDL | text | text |
-| LDL | text | text |
-| ACHM | text | drop-down: Acoustic, wake |
-| Acoustic Mode | text | drop-down: Simultaneous, Passive |
-| Attack Mode | text | drop-down: Sub Surface, Surface |
-| Wake Sens | text | drop-down: ON, OFF |
-| Fuse | text | drop-down: Auto, ON, OFF |
-| Home Enab | text | drop-down: ON, OFF |
+| Enable Dist | `short` as text | `short` as text |
+| SA Pattern | text | drop-down: `TorpedoSearchPattern` — Auto, SP1, SP2, SP3, SP4, SP5, SP6 |
+| SA Width | `float` as text | `float` as text |
+| SA Length | `short` as text | `short` as text |
+| ASH | text | drop-down: `OnOff` — OFF, ON |
+| UDL | `float` as text | `float` as text |
+| LDL | `float` as text | `float` as text |
+| ACHM | text | drop-down: `AcousticHeadMode` — Simultaneous, Passive |
+| Acoustic Mode | text | drop-down: `AcousticMode` — Active, Wake |
+| Attack Mode | text | drop-down: `TargetType` — Sub Surface, Surface |
+| Wake Sens | text | drop-down: `OnOff` — ON, OFF |
+| Fuse | text | drop-down: `OnOff` — OFF, ON |
+| Home Enab | text | drop-down: `OnOff` — ON, OFF |
 | Int Guide Mode | text | drop-down: Auto, Pursuit, PN |
 | Torpedo Stop | text | drop-down: Running, E Stop, Stop |
-| Homing Contact | text | none |
-| Battery Voltage | text | none |
-| Motor Current | text | text |
-| FOC Recap | text | text |
-| Bin Pressure | text | text |
-| ACCHM Echo | text | text |
+| Homing Contact | text | none. The cell beside it is the grey field `P Mod A` |
+| Battery Voltage | text | none. The cell beside it is the grey field `P Mod B` |
+| Motor Current | grey | grey. Not an integration value |
+| FOC Recap | grey | grey. Not an integration value |
+| Bin Pressure | grey | grey. Not an integration value |
+| ACCHM Echo | grey | grey. Not an integration value |
 
 ```java
 TorpedoParameters rows = new TorpedoParameters();
@@ -251,9 +249,9 @@ One `Trajectory` is one tube. Every getter and setter takes a `String`. Grey cel
 | Lon | white | `getLon` / `setLon` | Number as text. Decimal degrees if you are handing a longitude. |
 | TTR | grey | `getTtr` / `setTtr` | Number as text. |
 | WTR | white | `getWtr` / `setWtr` | Number as text. |
-| WCo | grey | `getWCo` / `setWCo` | Number as text. |
-| WSp | grey | `getWSp` / `setWSp` | Number as text. |
-| WDp | grey | `getWDp` / `setWDp` | Number as text. |
+| WCo | white | `getWCo` / `setWCo` | Number as text. The operator can type it. |
+| WSp | white | `getWSp` / `setWSp` | Number as text. The operator can type it. |
+| WDp | white | `getWDp` / `setWDp` | Number as text. The operator can type it. |
 | TGT ID | drop-down | `getTgtId` / `setTgtId` | Text id. The list starts with one blank row. Any other word is added and selected. |
 | Send | button | none | No value. It sits beside TGT ID. |
 
@@ -265,31 +263,33 @@ A number cell is number-as-text: `Convert.text` in, `Convert.toFloat` out. A dro
 
 | Row | Output | Output data | Input | Input data |
 |---|---|---|---|---|
-| Enable Dist | `EnableDistOutput` | number as text | `EnableDistInput` | number as text |
-| SA Pattern | `SaPatternOutput` | text | `SaPatternInput` | `Auto`, `SP1`, `SP2`, `SP3`, `SP4`, `SP5`, `SP6`. Starts on `Auto`. |
-| SA Width | `SaWidthOutput` | number as text | `SaWidthInput` | number as text |
-| SA Length | `SaLengthOutput` | number as text | `SaLengthInput` | number as text |
-| ASH | `AshOutput` | number as text | `AshInput` | number as text |
-| UDL | `UdlOutput` | number as text | `UdlInput` | number as text |
-| LDL | `LdlOutput` | number as text | `LdlInput` | number as text |
-| ACHM | `AchmOutput` | text | `AchmInput` | `Acoustic`, `wake`. Starts on `Acoustic`. |
-| Acoustic Mode | `AcousticModeOutput` | text | `AcousticModeInput` | `Simultaneous`, `Passive`. Starts on `Simultaneous`. |
-| Attack Mode | `AttackModeOutput` | text | `AttackModeInput` | `Sub Surface`, `Surface`. Starts on `Sub Surface`. |
-| Wake Sens | `WakeSensOutput` | text | `WakeSensInput` | `ON`, `OFF`. Starts on `OFF`. |
-| Fuse | `FuseOutput` | text | `FuseInput` | `Auto`, `ON`, `OFF`. Starts on `Auto`. |
-| Home Enab | `HomeEnabOutput` | text | `HomeEnabInput` | `ON`, `OFF`. Starts on `ON`. |
+| Enable Dist | `EnableDistOutput` | `short`. `Convert.text` in, `Convert.toShort` out | `EnableDistInput` | `short` |
+| SA Pattern | `SaPatternOutput` | text | `SaPatternInput` | `TorpedoSearchPattern`: `Auto`, `SP1`, `SP2`, `SP3`, `SP4`, `SP5`, `SP6`. Starts on `Auto`. |
+| SA Width | `SaWidthOutput` | `float`. `Convert.text` in, `Convert.toFloat` out | `SaWidthInput` | `float` |
+| SA Length | `SaLengthOutput` | `short`. `Convert.toShort` out | `SaLengthInput` | `short` |
+| ASH | `AshOutput` | text | `AshInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
+| UDL | `UdlOutput` | `float` | `UdlInput` | `float` |
+| LDL | `LdlOutput` | `float` | `LdlInput` | `float` |
+| ACHM | `AchmOutput` | text | `AchmInput` | `AcousticHeadMode`: `Simultaneous`, `Passive`. Starts on `Simultaneous`. |
+| Acoustic Mode | `AcousticModeOutput` | text | `AcousticModeInput` | `AcousticMode`: `Active`, `Wake`. Starts on `Active`. |
+| Attack Mode | `AttackModeOutput` | text | `AttackModeInput` | `TargetType`: `Sub Surface`, `Surface`. Starts on `Sub Surface`. |
+| Wake Sens | `WakeSensOutput` | text | `WakeSensInput` | `OnOff`: `ON`, `OFF`. Starts on `OFF`. |
+| Fuse | `FuseOutput` | text | `FuseInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
+| Home Enab | `HomeEnabOutput` | text | `HomeEnabInput` | `OnOff`: `ON`, `OFF`. Starts on `ON`. |
 | Int Guide Mode | `IntGuideModeOutput` | text | `IntGuideModeInput` | `Auto`, `Pursuit`, `PN`. Starts on `Auto`. |
 | Torpedo Stop | `TorpedoStopOutput` | text | `TorpedoStopInput` | `Running`, `E Stop`, `Stop`. Starts on `Stop`. |
-| Homing Contact | `HomingContactOutput` | text | none | The badge `P Mod A` is a label, not a value. |
-| Battery Voltage | `BatteryVoltageOutput` | text | none | The badge `P Mod B` is a label, not a value. |
-| Motor Current | `MotorCurrentOutput` | number as text | `MotorCurrentInput` | number as text |
-| FOC Recap | `FocRecapOutput` | number as text | `FocRecapInput` | number as text |
-| Bin Pressure | `BinPressureOutput` | number as text | `BinPressureInput` | number as text |
-| ACCHM Echo | `AcchmEchoOutput` | number as text | `AcchmEchoInput` | number as text |
+| Homing Contact | `HomingContactOutput` | text | none | `P Mod A` is a grey field beside this row. |
+| Battery Voltage | `BatteryVoltageOutput` | text | none | `P Mod B` is a grey field beside this row. |
+| Motor Current | `MotorCurrentOutput` | grey, not filled from the other system | `MotorCurrentInput` | grey |
+| FOC Recap | `FocRecapOutput` | grey, not filled from the other system | `FocRecapInput` | grey |
+| Bin Pressure | `BinPressureOutput` | grey, not filled from the other system | `BinPressureInput` | grey |
+| ACCHM Echo | `AcchmEchoOutput` | grey, not filled from the other system | `AcchmEchoInput` | grey |
 
 | You have | Call | You get |
 |---|---|---|
 | Text from a box | `Convert.toFloat(text)` | A `Float`, or null |
+| Text from a short box, such as Enable Dist or SA Length | `Convert.toShort(text)` | A `Short`, or null. A decimal is null |
+| A short you want to show | `Convert.text(distance)` | The digits. A null `Short` becomes `""` |
 | Text from a box | `Convert.toDouble(text)`, `toInt`, `toLong` | That number, or null |
 | A digit character, such as `'6'` | `Convert.toFloat('6')` | `6.0`, or null when it is not a digit |
 | A float you want to show | `Convert.text(26.5f)` | `"26.5"` |

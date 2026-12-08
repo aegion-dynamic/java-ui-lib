@@ -10,6 +10,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
@@ -69,7 +70,12 @@ public class EngagementParametersPanel extends JPanel {
     private final JComboBox wakeSensor;
     private final JComboBox guidanceMode;
     private final JComboBox type;
+    private final JTextField track;
     private final JTextField tb;
+    private final JTextField tr;
+    private final JTextField tCo;
+    private final JTextField tSp;
+    private final JTextField atb;
     private final JTextField rb;
     private final JTextField dp;
     private final JTextField lat;
@@ -120,7 +126,12 @@ public class EngagementParametersPanel extends JPanel {
         guidanceMode = Mono.combo(new String[] {"Bg Rider Out", "CCM", "TCCM"});
         type = Mono.combo(new String[] {"Sub Surface", "Surface"});
         type.setSelectedIndex(-1);
+        track = Mono.number(8);
         tb = Mono.number(8);
+        tr = Mono.number(8);
+        tCo = Mono.number(8);
+        tSp = Mono.number(8);
+        atb = Mono.number(8);
         rb = Mono.number(8);
         dp = Mono.number(8);
         lat = Mono.number(8);
@@ -143,6 +154,15 @@ public class EngagementParametersPanel extends JPanel {
             bar.add(cancelButton);
             add(bar, BorderLayout.SOUTH);
         }
+        engm.addActionListener(new ActionListener() {
+            /** A new engagement id blanks the form so the next apply starts empty. */
+            public void actionPerformed(ActionEvent event) {
+                if (filling) {
+                    return;
+                }
+                clearDetails();
+            }
+        });
     }
 
     /** Lays out every labeled control on this screen. */
@@ -183,11 +203,11 @@ public class EngagementParametersPanel extends JPanel {
         form.add(pad(new FormRow("Guidance Mode", guidanceMode)));
 
         form.add(banner("TARGET PARAMETERS"));
-        form.add(pad(pair(labeled("TRACK", Mono.number(8)), labeled("RB", rb))));
+        form.add(pad(pair(labeled("TRACK", track), labeled("RB", rb))));
         form.add(pad(pair(labeled("TB", tb), labeled("Dp", dp))));
-        form.add(pad(pair(labeled("TR", Mono.number(8)), labeled("TCo", Mono.number(8)))));
-        form.add(pad(pair(labeled("TSp", Mono.number(8)), labeled("Type", type))));
-        form.add(pad(pair(labeled("ATB", Mono.number(8)), labeled("Lat", lat))));
+        form.add(pad(pair(labeled("TR", tr), labeled("TCo", tCo))));
+        form.add(pad(pair(labeled("TSp", tSp), labeled("Type", type))));
+        form.add(pad(pair(labeled("ATB", atb), labeled("Lat", lat))));
         form.add(pad(pair(labeled("Lng", lng), empty())));
         return form;
     }
@@ -280,9 +300,57 @@ public class EngagementParametersPanel extends JPanel {
         return cancelButton;
     }
 
+    /**
+     * Blank every box except the selected ENGM id.
+     * Choosing an engagement id runs this first, so the previous engagement does not stay on screen.
+     */
+    public void clearDetails() {
+        boolean already = filling;
+        filling = true;
+        engmType.setText("");
+        text(tube, "");
+        weapon.setSelected("");
+        configName.setText("");
+        text(initialSpeed, "");
+        text(orderedSpeed, "");
+        text(orderedDepth, "");
+        text(searchSpeed, "");
+        text(enbDist, "");
+        text(safDist, "");
+        text(udl, "");
+        text(ldl, "");
+        text(maxRd, "");
+        text(safetySonarRange, "");
+        ash.setSelectedIndex(-1);
+        acousticHeadMode.setSelectedIndex(-1);
+        attackMode.setSelectedIndex(-1);
+        wakeSensor.setSelectedIndex(-1);
+        guidanceMode.setSelectedIndex(-1);
+        text(wcse, "");
+        text(progCse, "");
+        text(ita, "");
+        text(wakeEal, "");
+        text(wakeEalUpper, "");
+        text(rt, "");
+        text(maxRt, "");
+        text(track, "");
+        text(tb, "");
+        text(tr, "");
+        text(tCo, "");
+        text(tSp, "");
+        text(atb, "");
+        text(rb, "");
+        text(dp, "");
+        text(lat, "");
+        text(lng, "");
+        type.setSelectedIndex(-1);
+        filling = already;
+    }
+
     /** Fill this screen from a stored engagement. The layout stays Engagement Parameters. */
     public void apply(Engagement engagement) {
         filling = true;
+        clearDetails();
         engm.setSelectedItem(wholeNumber(engagement.getField2()));
         engmType.setText(textOf(engagement.getGroup1()));
         text(tube, numeric(engagement.getField3()));
@@ -292,6 +360,12 @@ public class EngagementParametersPanel extends JPanel {
         text(dp, numeric(engagement.getP4()));
         text(lat, numeric(engagement.getP9()));
         text(lng, numeric(engagement.getP8()));
+        text(track, numeric(engagement.getTrack()));
+        text(tr, numeric(engagement.getTr()));
+        text(tCo, numeric(engagement.getTCo()));
+        text(tSp, numeric(engagement.getTSp()));
+        text(atb, numeric(engagement.getAtb()));
+        Choice.select(type, engagement.getTargetType());
         text(wcse, numeric(engagement.getField1()));
         text(progCse, numeric(engagement.getGroup2()));
         text(ita, numeric(engagement.getGroup3()));
@@ -423,6 +497,111 @@ public class EngagementParametersPanel extends JPanel {
     /** The target type matching the Type word, or null. */
     public TargetType getTargetType() {
         return (TargetType) Choice.pick(chosen(type), TargetType.values());
+    }
+
+    /** Selects Type. Null clears the drop-down. */
+    public void setTargetType(TargetType value) {
+        Choice.select(type, value);
+    }
+
+    /** TRACK. */
+    public String getTrack() {
+        return track.getText();
+    }
+
+    /** Sets TRACK. */
+    public void setTrack(String value) {
+        text(track, value);
+    }
+
+    /** TB. */
+    public String getTb() {
+        return tb.getText();
+    }
+
+    /** Sets TB. */
+    public void setTb(String value) {
+        text(tb, value);
+    }
+
+    /** TR. */
+    public String getTr() {
+        return tr.getText();
+    }
+
+    /** Sets TR. */
+    public void setTr(String value) {
+        text(tr, value);
+    }
+
+    /** TCo. Target course. */
+    public String getTCo() {
+        return tCo.getText();
+    }
+
+    /** Sets TCo. */
+    public void setTCo(String value) {
+        text(tCo, value);
+    }
+
+    /** TSp. Target speed. */
+    public String getTSp() {
+        return tSp.getText();
+    }
+
+    /** Sets TSp. */
+    public void setTSp(String value) {
+        text(tSp, value);
+    }
+
+    /** ATB. */
+    public String getAtb() {
+        return atb.getText();
+    }
+
+    /** Sets ATB. */
+    public void setAtb(String value) {
+        text(atb, value);
+    }
+
+    /** RB. */
+    public String getRb() {
+        return rb.getText();
+    }
+
+    /** Sets RB. */
+    public void setRb(String value) {
+        text(rb, value);
+    }
+
+    /** Dp. */
+    public String getDp() {
+        return dp.getText();
+    }
+
+    /** Sets Dp. */
+    public void setDp(String value) {
+        text(dp, value);
+    }
+
+    /** Lat. */
+    public String getLat() {
+        return lat.getText();
+    }
+
+    /** Sets Lat. */
+    public void setLat(String value) {
+        text(lat, value);
+    }
+
+    /** Lng. */
+    public String getLng() {
+        return lng.getText();
+    }
+
+    /** Sets Lng. */
+    public void setLng(String value) {
+        text(lng, value);
     }
     /**
      * The first number in the text. "24", "24.5", and "24 kn" all become 24 or 24.5.

@@ -156,7 +156,7 @@ public class Trajectory {
         this.wtr = wtr;
     }
 
-    /** WCo. Grey output. */
+    /** WCo. White input. */
     public String getWCo() {
         return wCo;
     }
@@ -166,7 +166,7 @@ public class Trajectory {
         this.wCo = wCo;
     }
 
-    /** WSp. Grey output. */
+    /** WSp. White input. */
     public String getWSp() {
         return wSp;
     }
@@ -176,7 +176,7 @@ public class Trajectory {
         this.wSp = wSp;
     }
 
-    /** WDp. Grey output. */
+    /** WDp. White input. */
     public String getWDp() {
         return wDp;
     }

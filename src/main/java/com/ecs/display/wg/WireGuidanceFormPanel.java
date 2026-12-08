@@ -29,7 +29,11 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
 import com.ecs.display.form.Mono;
+import com.ecs.display.model.AcousticHeadMode;
+import com.ecs.display.model.AcousticMode;
+import com.ecs.display.model.OnOff;
 import com.ecs.display.model.TorpedoParameters;
+import com.ecs.display.model.TorpedoSearchPattern;
 import com.ecs.display.model.Trajectory;
 
 /**
@@ -88,7 +92,7 @@ public class WireGuidanceFormPanel extends JPanel {
     private JTextField saLengthOutput;
     private JTextField saLengthInput;
     private JTextField ashOutput;
-    private JTextField ashInput;
+    private JComboBox ashInput;
     private JTextField udlOutput;
     private JTextField udlInput;
     private JTextField ldlOutput;
@@ -294,7 +298,7 @@ public class WireGuidanceFormPanel extends JPanel {
         text(saLengthOutput, value.getSaLengthOutput());
         text(saLengthInput, value.getSaLengthInput());
         text(ashOutput, value.getAshOutput());
-        text(ashInput, value.getAshInput());
+        select(ashInput, value.getAshInput());
         text(udlOutput, value.getUdlOutput());
         text(udlInput, value.getUdlInput());
         text(ldlOutput, value.getLdlOutput());
@@ -340,7 +344,7 @@ public class WireGuidanceFormPanel extends JPanel {
         value.setSaLengthOutput(saLengthOutput.getText());
         value.setSaLengthInput(saLengthInput.getText());
         value.setAshOutput(ashOutput.getText());
-        value.setAshInput(ashInput.getText());
+        value.setAshInput(selected(ashInput));
         value.setUdlOutput(udlOutput.getText());
         value.setUdlInput(udlInput.getText());
         value.setLdlOutput(ldlOutput.getText());
@@ -535,9 +539,9 @@ public class WireGuidanceFormPanel extends JPanel {
         lon[index] = whiteBox();
         ttr[index] = readout("");
         wtr[index] = whiteBox();
-        wCo[index] = readout("");
-        wSp[index] = readout("");
-        wDp[index] = readout("");
+        wCo[index] = whiteBox();
+        wSp[index] = whiteBox();
+        wDp[index] = whiteBox();
         tgtId[index] = tinyChoice();
 
         JPanel form = new JPanel();
@@ -678,27 +682,30 @@ public class WireGuidanceFormPanel extends JPanel {
         enableDistOutput = outputValue();
         enableDistInput = inputField();
         saPatternOutput = outputValue();
-        saPatternInput = combo(new String[] {"Auto", "SP1", "SP2", "SP3", "SP4", "SP5", "SP6"}, "Auto");
+        saPatternInput = combo(words(TorpedoSearchPattern.values()), TorpedoSearchPattern.AUTO.toString());
         saWidthOutput = outputValue();
         saWidthInput = inputField();
         saLengthOutput = outputValue();
         saLengthInput = inputField();
         ashOutput = outputValue();
-        ashInput = inputField();
+        ashInput = combo(new String[] {OnOff.OFF.toString(), OnOff.ON.toString()}, OnOff.OFF.toString());
         udlOutput = outputValue();
         udlInput = inputField();
         ldlOutput = outputValue();
         ldlInput = inputField();
         achmOutput = outputValue();
-        achmInput = combo(new String[] {"Acoustic", "wake"}, "Acoustic");
+        achmInput = combo(new String[] {
+            AcousticHeadMode.SIMULTANEOUS.toString(),
+            AcousticHeadMode.PASSIVE.toString()
+        }, AcousticHeadMode.SIMULTANEOUS.toString());
         acousticModeOutput = outputValue();
-        acousticModeInput = combo(new String[] {"Simultaneous", "Passive"}, "Simultaneous");
+        acousticModeInput = combo(words(AcousticMode.values()), AcousticMode.ACTIVE.toString());
         attackModeOutput = outputValue();
         attackModeInput = combo(new String[] {"Sub Surface", "Surface"}, "Sub Surface");
         wakeSensOutput = outputValue();
         wakeSensInput = combo(new String[] {"ON", "OFF"}, "OFF");
         fuseOutput = outputValue();
-        fuseInput = combo(new String[] {"Auto", "ON", "OFF"}, "Auto");
+        fuseInput = combo(new String[] {OnOff.OFF.toString(), OnOff.ON.toString()}, OnOff.OFF.toString());
         homeEnabOutput = outputValue();
         homeEnabInput = combo(new String[] {"ON", "OFF"}, "ON");
         intGuideModeOutput = outputValue();
@@ -708,13 +715,13 @@ public class WireGuidanceFormPanel extends JPanel {
         homingContactOutput = outputValue();
         batteryVoltageOutput = outputValue();
         motorCurrentOutput = outputValue();
-        motorCurrentInput = inputField();
+        motorCurrentInput = outputValue();
         focRecapOutput = outputValue();
-        focRecapInput = inputField();
+        focRecapInput = outputValue();
         binPressureOutput = outputValue();
-        binPressureInput = inputField();
+        binPressureInput = outputValue();
         acchmEchoOutput = outputValue();
-        acchmEchoInput = inputField();
+        acchmEchoInput = outputValue();
 
         JPanel table = new JPanel();
         table.setLayout(new BoxLayout(table, BoxLayout.Y_AXIS));
@@ -725,7 +732,7 @@ public class WireGuidanceFormPanel extends JPanel {
         table.add(paramLine("SA Pattern", outputCell(saPatternOutput), comboCell(saPatternInput)));
         table.add(paramLine("SA Width", outputCell(saWidthOutput), saWidthInput));
         table.add(paramLine("SA Length", outputCell(saLengthOutput), saLengthInput));
-        table.add(paramLine("ASH", outputCell(ashOutput), ashInput));
+        table.add(paramLine("ASH", outputCell(ashOutput), comboCell(ashInput)));
         table.add(paramLine("UDL", outputCell(udlOutput), udlInput));
         table.add(paramLine("LDL", outputCell(ldlOutput), ldlInput));
         table.add(paramLine("ACHM", outputCell(achmOutput), comboCell(achmInput)));
@@ -736,12 +743,12 @@ public class WireGuidanceFormPanel extends JPanel {
         table.add(paramLine("Home Enab", outputCell(homeEnabOutput), comboCell(homeEnabInput)));
         table.add(paramLine("Int Guide Mode", outputCell(intGuideModeOutput), comboCell(intGuideModeInput)));
         table.add(paramLine("Torpedo Stop", outputCell(torpedoStopOutput), comboCell(torpedoStopInput)));
-        table.add(paramLine("Homing Contact", outputBadge("P Mod A"), outputCell(homingContactOutput)));
-        table.add(paramLine("Battery Voltage", outputBadge("P Mod B"), outputCell(batteryVoltageOutput)));
-        table.add(paramLine("Motor Current", outputCell(motorCurrentOutput), motorCurrentInput));
-        table.add(paramLine("FOC Recap", outputCell(focRecapOutput), focRecapInput));
-        table.add(paramLine("Bin Pressure", outputCell(binPressureOutput), binPressureInput));
-        table.add(paramLine("ACCHM Echo", outputCell(acchmEchoOutput), acchmEchoInput));
+        table.add(paramLine("Homing Contact", greyWord("P Mod A"), outputCell(homingContactOutput)));
+        table.add(paramLine("Battery Voltage", greyWord("P Mod B"), outputCell(batteryVoltageOutput)));
+        table.add(paramLine("Motor Current", outputCell(motorCurrentOutput), outputCell(motorCurrentInput)));
+        table.add(paramLine("FOC Recap", outputCell(focRecapOutput), outputCell(focRecapInput)));
+        table.add(paramLine("Bin Pressure", outputCell(binPressureOutput), outputCell(binPressureInput)));
+        table.add(paramLine("ACCHM Echo", outputCell(acchmEchoOutput), outputCell(acchmEchoInput)));
         table.add(sendLine());
         return table;
     }
@@ -816,17 +823,21 @@ public class WireGuidanceFormPanel extends JPanel {
         return cell;
     }
 
-    /** The coloured output value. */
-    private static JPanel outputBadge(String text) {
-        JLabel label = new JLabel(text, SwingConstants.CENTER);
-        label.setForeground(Color.WHITE);
-        label.setFont(new Font("Dialog", Font.PLAIN, 11));
-        JPanel cell = new JPanel(new BorderLayout());
-        cell.setBackground(INK);
-        cell.setOpaque(true);
-        cell.setBorder(BorderFactory.createLineBorder(BOX_LINE));
-        cell.add(label, BorderLayout.CENTER);
-        return cell;
+    /** A grey cell that shows a fixed word and does not take a value. */
+    private static JPanel greyWord(String text) {
+        JTextField field = outputValue();
+        field.setText(text);
+        field.setHorizontalAlignment(SwingConstants.CENTER);
+        return outputCell(field);
+    }
+
+    /** The words an enum shows, in declaration order. */
+    private static String[] words(Object[] values) {
+        String[] labels = new String[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = String.valueOf(values[i]);
+        }
+        return labels;
     }
 
     /** White input. Digits and one decimal point. */

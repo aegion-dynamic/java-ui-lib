@@ -27,6 +27,12 @@ public class Engagement {
     private String p9 = "";
     private String field5 = "";
     private String field6 = "";
+    private String track = "";
+    private String tr = "";
+    private String tCo = "";
+    private String tSp = "";
+    private String atb = "";
+    private String targetType = "";
 
     /** WCse on Engagement Parameters. */
     public String getField1() {
@@ -226,5 +232,65 @@ public class Engagement {
     /** Sets the field6. */
     public void setField6(String field6) {
         this.field6 = field6;
+    }
+
+    /** TRACK on Target Parameters. */
+    public String getTrack() {
+        return track;
+    }
+
+    /** Sets TRACK. */
+    public void setTrack(String track) {
+        this.track = track;
+    }
+
+    /** TR on Target Parameters. */
+    public String getTr() {
+        return tr;
+    }
+
+    /** Sets TR. */
+    public void setTr(String tr) {
+        this.tr = tr;
+    }
+
+    /** TCo on Target Parameters. Target course. */
+    public String getTCo() {
+        return tCo;
+    }
+
+    /** Sets TCo. */
+    public void setTCo(String tCo) {
+        this.tCo = tCo;
+    }
+
+    /** TSp on Target Parameters. Target speed. */
+    public String getTSp() {
+        return tSp;
+    }
+
+    /** Sets TSp. */
+    public void setTSp(String tSp) {
+        this.tSp = tSp;
+    }
+
+    /** ATB on Target Parameters. */
+    public String getAtb() {
+        return atb;
+    }
+
+    /** Sets ATB. */
+    public void setAtb(String atb) {
+        this.atb = atb;
+    }
+
+    /** Type on Target Parameters. Sub Surface or Surface. */
+    public String getTargetType() {
+        return targetType;
+    }
+
+    /** Sets Type. */
+    public void setTargetType(String targetType) {
+        this.targetType = targetType;
     }
 }

@@ -39,6 +39,22 @@ public final class Convert {
         }
     }
 
+    /**
+     * The short in the text, or null.
+     * "24.5" is not a short. A whole number outside the short range is null.
+     */
+    public static Short toShort(String text) {
+        Integer value = toInt(text);
+        if (value == null) {
+            return null;
+        }
+        int number = value.intValue();
+        if (number < Short.MIN_VALUE || number > Short.MAX_VALUE) {
+            return null;
+        }
+        return new Short((short) number);
+    }
+
     /** The int in the text, or null. "24.5" is not an int. */
     public static Integer toInt(String text) {
         if (Numbers.blank(text)) {
@@ -137,6 +153,19 @@ public final class Convert {
     /** The text for a double. */
     public static String text(double value) {
         return Numbers.format(value);
+    }
+
+    /** The text for a short. Null stays a blank box. */
+    public static String text(Short value) {
+        if (value == null) {
+            return "";
+        }
+        return String.valueOf(value.shortValue());
+    }
+
+    /** The text for a short. */
+    public static String text(short value) {
+        return String.valueOf(value);
     }
 
     /** The text for an int. */

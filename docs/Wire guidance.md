@@ -87,7 +87,7 @@ Each tube has its own trajectory. Loading tube 02 does not change the tube on sc
 
 Each field, the `String` it stores, and whether that string is a clock, a number, or one of a fixed word list, is in `docs/Wire guidance forms.md`.
 
-Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. The words `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send control and has no value.
+Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. `P Mod A` and `P Mod B` are grey cells beside those rows. Motor Current, FOC Recap, Bin Pressure, and ACCHM Echo are grey on both sides. Wire Guidance Mode is the Send control and has no value.
 
 ```java
 Trajectory tube = new Trajectory();
