@@ -221,6 +221,31 @@ public class GraphicsSceneState {
         return displayRangeNm * geometricNm / FIXED_DRAW_NM;
     }
 
+    /**
+     * Course-vector length in nautical miles for this world span.
+     * At {@link #FIXED_DRAW_NM} the length is {@code speedKnots} (one hour).
+     * A shorter world range shrinks the line by the same ratio, so it stays the same size on screen.
+     */
+    public static double courseVectorNm(double speedKnots, double worldRangeNm) {
+        if (speedKnots <= 0 || FIXED_DRAW_NM <= 0 || worldRangeNm <= 0) {
+            return 0;
+        }
+        return speedKnots * worldRangeNm / FIXED_DRAW_NM;
+    }
+
+    /**
+     * Arrowhead length in nautical miles for a course vector on this world span.
+     * The unscaled head is between 1 and 3 Nm, then the same world-range ratio as
+     * {@link #courseVectorNm(double, double)} is applied.
+     */
+    public static double courseHeadNm(double speedKnots, double worldRangeNm) {
+        if (speedKnots <= 0 || FIXED_DRAW_NM <= 0 || worldRangeNm <= 0) {
+            return 0;
+        }
+        double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
+        return headNm * worldRangeNm / FIXED_DRAW_NM;
+    }
+
     /** A ring number without a trailing ".0". */
     public static String ringText(double value) {
         double scaled = Math.round(value * 1000.0) / 1000.0;
@@ -241,7 +266,8 @@ public class GraphicsSceneState {
 
     /**
      * Own-ship speed in knots.
-     * The course vector length on the PPI is this many nautical miles (1 hour look-ahead).
+     * At {@link #FIXED_DRAW_NM} the course vector is this many nautical miles (1 hour).
+     * {@link #courseVectorNm(double, double)} shortens that line with the world range.
      */
     public double getSpeedKnots() {
         return ensureOwnship().getSpeedKnots();

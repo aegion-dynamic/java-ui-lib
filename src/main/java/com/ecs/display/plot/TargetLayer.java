@@ -87,7 +87,7 @@ public class TargetLayer implements Layer {
 
     /**
      * Pure: blue square at the target position plus a yellow course vector
-     * (length = speed knots as Nm) with a larger arrowhead.
+     * and arrowhead, both scaled by the world range.
      * @return screen point of the mark, or null when skipped
      */
     public static ScreenPoint paintTarget(Graphics2D g, ViewTransform tx, LatLon centre,
@@ -119,14 +119,15 @@ public class TargetLayer implements Layer {
         g.drawRect(x - HALF_BOX, y - HALF_BOX, HALF_BOX * 2, HALF_BOX * 2);
 
         double speedKnots = target.getSpeedKnots();
-        if (speedKnots > 0) {
+        double tipNm = GraphicsSceneState.courseVectorNm(speedKnots, tx.getRangeNm());
+        if (tipNm > 0) {
             double courseDeg = target.getCourseDeg();
-            ScreenPoint tip = Geom.toScreenFrom(tx, origin, speedKnots, courseDeg);
+            ScreenPoint tip = Geom.toScreenFrom(tx, origin, tipNm, courseDeg);
             g.setColor(ARROW);
             g.setStroke(new BasicStroke(2f));
             g.drawLine(x, y, tip.getX(), tip.getY());
-            double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
-            ScreenPoint[] head = arrowHeadFrom(tx, origin, speedKnots, courseDeg, headNm);
+            double headNm = GraphicsSceneState.courseHeadNm(speedKnots, tx.getRangeNm());
+            ScreenPoint[] head = arrowHeadFrom(tx, origin, tipNm, courseDeg, headNm);
             g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
         }
         return p;

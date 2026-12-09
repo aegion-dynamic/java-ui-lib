@@ -48,7 +48,8 @@ public class ShipVectorLayer implements Layer {
     }
 
     /**
-     * Pure: white course vector (length = speed knots as Nm), arrowhead, and ship mark.
+     * Pure: white course vector, arrowhead, and ship mark.
+     * Shaft and head are one hour of speed at 36 Nm, then scaled by the world range.
      */
     public static void paintShip(Graphics2D g, ViewTransform tx, double courseDeg,
             double speedKnots) {
@@ -56,13 +57,14 @@ public class ShipVectorLayer implements Layer {
             return;
         }
 
-        if (speedKnots > 0) {
-            ScreenPoint tip = Geom.toScreen(tx, speedKnots, courseDeg);
+        double tipNm = GraphicsSceneState.courseVectorNm(speedKnots, tx.getRangeNm());
+        if (tipNm > 0) {
+            ScreenPoint tip = Geom.toScreen(tx, tipNm, courseDeg);
             g.setColor(COURSE);
             g.setStroke(new BasicStroke(2f));
             g.drawLine(tx.centreX(), tx.centreY(), tip.getX(), tip.getY());
-            double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
-            ScreenPoint[] head = Geom.arrowHead(tx, speedKnots, courseDeg, headNm);
+            double headNm = GraphicsSceneState.courseHeadNm(speedKnots, tx.getRangeNm());
+            ScreenPoint[] head = Geom.arrowHead(tx, tipNm, courseDeg, headNm);
             g.fillPolygon(Geom.xs(head), Geom.ys(head), head.length);
         }
 

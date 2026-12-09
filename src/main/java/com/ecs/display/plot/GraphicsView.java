@@ -200,7 +200,7 @@ public class GraphicsView extends JPanel {
         return scene.getCourseDeg();
     }
 
-    /** Own-ship speed in knots; course vector length equals this in Nm. */
+    /** Own-ship speed in knots. The course vector is this many Nm at a 36 Nm world range. */
     public void setSpeedKnots(double speedKnots) {
         scene.setSpeedKnots(speedKnots);
         markDirty();
