@@ -399,6 +399,28 @@ public class WgView extends JPanel {
         forms.applyTrajectory(tube, value);
     }
 
+    /**
+     * Load one tube from the model array when a function key or the tube list selects it.
+     * Index 0 is tube 01. A missing tube or a null entry leaves the form as it is.
+     */
+    public void loadTube(String tube, Trajectory[] tubes) {
+        if (tube == null || tubes == null) {
+            return;
+        }
+        String key = tube.trim();
+        if (key.length() == 1) {
+            key = "0" + key;
+        }
+        int index = -1;
+        if (key.length() == 2 && key.charAt(0) == '0') {
+            index = key.charAt(1) - '1';
+        }
+        if (index < 0 || index >= tubes.length) {
+            return;
+        }
+        applyTrajectory(key, tubes[index]);
+    }
+
     /** The text now in that tube's boxes, or null when the tube is not 01 through 08. */
     public Trajectory readTrajectory(String tube) {
         return forms.readTrajectory(tube);
