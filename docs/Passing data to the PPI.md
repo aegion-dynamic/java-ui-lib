@@ -130,7 +130,7 @@ plot.setWeapons(new WeaponData[] { weapon });
 plot.setEngagements(new EngagementData[] { engagement });
 ```
 
-`setTargetBoxPosition(null)` hides that square. The trail, the cone, and the ASH lines are separate fields on the same weapon. Clearing the box does not clear them.
+`setTargetBoxPosition(null)` hides that square. The trail and the cone are separate fields on the same weapon. ASH lines are on the engagement. Clearing the box does not clear them.
 
 `setTargetBoxState` chooses the arms. Null uses both arms green.
 
@@ -153,7 +153,7 @@ The target id goes in `setTargetIds`. The weapon id goes in `setWeaponIds`. The 
 
 ### Torpedo trail
 
-The trail is the orange line. Each sample is a position and the bearing at that sample. Oldest first. The last sample is the tip. Its bearing aims the vision cone and the ASH lines.
+The trail is the orange weapon line. Each sample is a position and the bearing at that sample. Oldest first. The last sample is the tip. Its bearing aims the vision cone. The engagement trail is a separate lat/lon path on `EngagementData` and is not this array.
 
 ```java
 WeaponTrailPoint[] trail = new WeaponTrailPoint[] {
@@ -179,13 +179,13 @@ A range of 0 or an angle of 0 hides the cone. The trail still draws.
 
 ### ASH lines
 
-Both lines are drawn from own ship, not from the torpedo. Distances are metres. The chord width is nautical miles. The bearing is degrees added to the last trail bearing, or to own-ship course when the trail is empty.
+Both lines are drawn from own ship, not from the torpedo. They belong to the engagement, not the weapon. Distances are metres. The chord width is nautical miles. The bearing is degrees added to own-ship course.
 
 ```java
-weapon.setAshNominalDistanceM(4.0 * 1852.0);
-weapon.setAshCriticalDistanceM(3.0 * 1852.0);
-weapon.setAshBearingDeg(0.0);
-weapon.setAshNominalChordWidthNm(48.0);
+engagement.setAshNominalDistanceM(4.0 * 1852.0);
+engagement.setAshCriticalDistanceM(3.0 * 1852.0);
+engagement.setAshBearingDeg(0.0);
+engagement.setAshNominalChordWidthNm(48.0);
 ```
 
 A distance of 0 hides that line. A chord width of 0 hides both. The full bearing rule is in the ASH section below.
@@ -223,8 +223,8 @@ wire.addDepthPoint(timeIndex, depthMetres);
 | Null own-ship position | No centre. Layers that need a centre skip. |
 | Null target position | That target is skipped. Other targets still draw. |
 | Null target-box position | That gray square is hidden. |
-| Empty trail | No orange line, no tip name, no vision cone. ASH uses own-ship course. |
-| Null engagement array | No soft links, so no targets, trails, cones, ASH lines, or target boxes. Own ship stays. |
+| Empty weapon trail | No orange line, no tip name, no vision cone. ASH still follows own-ship course plus the engagement offset. |
+| Null engagement array | No engagement labels, R-range, engagement trail, or ASH lines. Own ship, targets, and weapons stay. |
 | Null id on a soft-link entry | That one entry is skipped. |
 
 Pass the bags again after you fill the missing value. The plot does not go back and fill it for you.
@@ -276,8 +276,8 @@ Pass an empty array for the bag you want gone. `null` is the same as empty for t
 | Call | What leaves the picture | What stays |
 |---|---|---|
 | `plot.setTargets(new TargetData[0])` | Blue squares, yellow arrows, R-range circles | Ship, trails, cones, ASH lines, target boxes |
-| `plot.setWeapons(new WeaponData[0])` | Trails, cones, ASH lines, target boxes | Ship and targets |
-| `plot.setEngagements(new EngagementData[0])` | Every soft link, so targets, trails, cones, ASH lines, and target boxes stop | Own ship. The bags are still stored. They draw again when an engagement names their ids |
+| `plot.setWeapons(new WeaponData[0])` | Orange trails, cones, target boxes | Ship, targets, and engagement ASH lines |
+| `plot.setEngagements(new EngagementData[0])` | Engagement labels, R-range, the engagement trail, and ASH lines | Own ship, targets, and weapon trails. The bags are still stored |
 | `plot.setOwnship(new OwnshipData())` | Ship position, course arrow, safety circle, ship name | Targets, weapons, engagements, range |
 
 `setOwnship(null)` is the same as `new OwnshipData()`. The label is blank, the position is null, course and speed and safety are 0.
@@ -493,7 +493,7 @@ There is no add-one-engagement method. Build the full arrays each time.
 
 ## 3. Draw more than one torpedo
 
-Torpedoes are weapons in the flat weapons bag. Every weapon in the bag keeps its own trail, vision cone, ASH numbers, and target box. No engagement lists them.
+Torpedoes are weapons in the flat weapons bag. Every weapon in the bag keeps its own trail, vision cone, and target box. ASH numbers live on the engagement. No engagement lists the weapons.
 
 ```java
 WeaponData tubeOne = new WeaponData();
@@ -511,13 +511,13 @@ tubeTwo.setVisionAngleDeg(40.0);
 plot.setWeapons(new WeaponData[] { tubeOne, tubeTwo });
 ```
 
-Two weapons in the bag draw two orange trails, two names, two green cones, and two ASH pairs. They do not share a trail. Give each one its own `WeaponTrailPoint` array.
+Two weapons in the bag draw two orange trails, two names, and two green cones. They do not share a trail. Give each one its own `WeaponTrailPoint` array. ASH pairs come from the engagements, not from these weapons.
 
 The plot does not care which tube number you use. The label is the text it paints. The id is stored text for a later id-based picture; nothing matches on it today.
 
 | Weapon field | Drawn as |
 |---|---|
-| `setTrailPoints` | Orange trail. Last point is the tip. Last bearing aims the cone and the ASH lines. |
+| `setTrailPoints` | Orange weapon trail. Last point is the tip. Last bearing aims the vision cone. |
 | `setLabel` | The name at the tip. |
 | `setVisionRangeNm`, `setVisionAngleDeg` | Green cone from the tip. A range or angle of 0 hides that cone. |
 | `setTargetBoxPosition` | Gray square. Null hides that square. |
@@ -615,21 +615,17 @@ Layer ids for `setLayerVisible`: `checkerboard`, `grid`, `rangeCircles`, `dial`,
 | Trail, oldest point first | `setTrailPoints(WeaponTrailPoint[])` | each point is a position and a bearing |
 | Gray square | `setTargetBoxPosition(LatLon)` | decimal degrees. Null hides it |
 | Arms of that square | `setTargetBoxState(WeaponTargetBoxState)` | green or red, each arm |
-| Green ASH distance | `setAshNominalDistanceM(double)` | metres from own ship |
-| Red ASH distance | `setAshCriticalDistanceM(double)` | metres from own ship |
-| ASH bearing offset | `setAshBearingDeg(double)` | degrees added to the last trail bearing |
-| ASH line length | `setAshNominalChordWidthNm(double)` | nautical miles. Both lines use this |
 | Vision cone length | `setVisionRangeNm(double)` | nautical miles. 0 hides the cone |
 | Vision cone width | `setVisionAngleDeg(double)` | degrees. 0 hides the cone |
 
-`setAshCriticalBearingDeg` and `setAshNominalBearingDeg` write the same offset as `setAshBearingDeg`. `setAshCriticalChordWidthNm` is stored and not drawn.
+ASH distances, the bearing offset, and the chord width are on `EngagementData`, not on the weapon. See the ASH section below.
 
 ### One trail sample — `WeaponTrailPoint`
 
 | Field | Setter | Unit |
 |---|---|---|
 | Latitude and longitude | `setPosition(LatLon)` or the constructor | decimal degrees |
-| Bearing at that sample | `setBearingDeg(double)` or the constructor | degrees true. The last sample aims the cone and the ASH lines |
+| Bearing at that sample | `setBearingDeg(double)` or the constructor | degrees true. The last sample aims the vision cone |
 
 ```java
 new WeaponTrailPoint(new LatLon(lat, lon), bearingDeg);
@@ -705,7 +701,7 @@ Call `plot.setEngagements`, `plot.setTargets`, and `plot.setWeapons` with every 
 
 ## ASH lines
 
-Each weapon draws two lines from own ship, not from the torpedo. The green line is the nominal ASH distance. The red line is the critical ASH distance. Both lines have the same bearing and the same length. They sit at different distances from the ship.
+Each engagement draws two lines from own ship, not from the torpedo. The green line is the nominal ASH distance. The red line is the critical ASH distance. Both lines have the same bearing and the same length. They sit at different distances from the ship.
 
 The colors are not on the weapon. They are fixed in `AshLinesLayer`:
 
@@ -716,35 +712,30 @@ private static final Color CRITICAL = new Color(210, 60, 60);
 
 Change those two lines to change the colors. There is no setter for an ASH color. `setTargetBoxState` does not change these lines.
 
-The numbers that do come from the weapon:
+The numbers come from the engagement:
 
 | Setter | Unit | What it changes |
 |---|---|---|
 | `setAshNominalDistanceM` | metres | How far from own ship the green line sits. |
 | `setAshCriticalDistanceM` | metres | How far from own ship the red line sits. |
-| `setAshBearingDeg` | degrees | Added to the torpedo bearing. Both lines use this one offset. |
+| `setAshBearingDeg` | degrees | Added to own-ship course. Both lines use this one offset. |
 | `setAshNominalChordWidthNm` | nautical miles | The length of both lines. |
 
 `setAshCriticalBearingDeg` and `setAshNominalBearingDeg` write the same offset. The layer reads `getAshNominalBearingDeg` for both lines. `setAshCriticalChordWidthNm` is stored and not used. Both lines take `getAshNominalChordWidthNm`.
 
 ```java
-weapon.setAshNominalDistanceM(4.0 * 1852.0);
-weapon.setAshCriticalDistanceM(3.0 * 1852.0);
-weapon.setAshBearingDeg(0.0);
-weapon.setAshNominalChordWidthNm(48.0);
+engagement.setAshNominalDistanceM(4.0 * 1852.0);
+engagement.setAshCriticalDistanceM(3.0 * 1852.0);
+engagement.setAshBearingDeg(0.0);
+engagement.setAshNominalChordWidthNm(48.0);
 ```
 
 1852 metres is one nautical mile. The layer divides the metres by 1852 before it draws. A nominal distance of 0 hides the green line. A critical distance of 0 hides the red line. A chord width of 0 hides both.
 
-The bearing is calculated like this:
+The bearing is own-ship course plus the engagement's ASH offset:
 
 ```text
-if the weapon has a trail point
-    weapon bearing = bearing on the last trail point
-else
-    weapon bearing = own-ship course
-
-line bearing = weapon bearing + ash bearing offset
+line bearing = own-ship course + ash bearing offset
 ```
 
 The line is then drawn perpendicular to that bearing. Its midpoint is `nominal` or `critical` nautical miles from own ship along the bearing. Each end is half the chord width to the side.
@@ -759,6 +750,4 @@ own ship
        +---- red line at the critical distance
 ```
 
-No trail yet means both lines follow own-ship course plus the offset. After the first trail point, they follow that point's bearing plus the offset. Put the bearing you want on every `WeaponTrailPoint`, not only on the weapon.
-
-The two lines of one weapon share one bearing. Two weapons in the bag each use their own last trail point, so their ASH lines can point different ways.
+The two lines of one engagement share one bearing. Two engagements in the bag each use their own offset, so their ASH lines can point different ways. The weapon trail does not aim these lines.

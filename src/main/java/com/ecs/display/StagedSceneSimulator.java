@@ -179,13 +179,18 @@ public final class StagedSceneSimulator {
         engagement.setId("1");
         engagement.setLabel("E1");
         engagement.setRRangeNm(R_RANGE_NM);
+        engagement.setAshCriticalDistanceM(ASH_CRITICAL_M);
+        engagement.setAshNominalDistanceM(ASH_NOMINAL_M);
+        engagement.setAshBearingDeg(ASH_BEARING_DEG);
+        engagement.setAshCriticalChordWidthNm(ASH_CHORD_WIDTH_NM);
+        engagement.setAshNominalChordWidthNm(ASH_CHORD_WIDTH_NM);
         engagement.setTargets(new TargetData[] { target });
         return engagement;
     }
 
     /**
      * One weapon: a trail from ownship toward the target, a box just short of
-     * the target, and the ASH and vision sizes the weapon layers already paint.
+     * the target, and the vision sizes the weapon layers already paint.
      */
     private WeaponData weapon(TargetData track) {
         LatLon trackAt = track.getPosition();
@@ -198,11 +203,6 @@ public final class StagedSceneSimulator {
                 wrap(track.getCourseDeg() + 180.0), 2.0);
         weapon.setTargetBoxPosition(box);
         weapon.setTargetBoxState(WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN);
-        weapon.setAshCriticalDistanceM(ASH_CRITICAL_M);
-        weapon.setAshNominalDistanceM(ASH_NOMINAL_M);
-        weapon.setAshBearingDeg(ASH_BEARING_DEG);
-        weapon.setAshCriticalChordWidthNm(ASH_CHORD_WIDTH_NM);
-        weapon.setAshNominalChordWidthNm(ASH_CHORD_WIDTH_NM);
         weapon.setVisionAngleDeg(VISION_ANGLE_DEG);
         weapon.setVisionRangeNm(VISION_RANGE_NM);
         return weapon;

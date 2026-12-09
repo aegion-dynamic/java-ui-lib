@@ -139,6 +139,13 @@ package com.ecs.display;
 //      *         data.setId(engagement.getId());
 //      *         data.setLabel(engagement.getLabel());
 //      *         data.setRRangeNm(engagement.getRRangeNm());
+//      *         // ASH chords from ownship. Distances are metres. Chord width is nautical miles.
+//      *         // One call sets both the critical and the nominal bearing.
+//      *         data.setAshCriticalDistanceM(engagement.getAshCriticalDistanceM());
+//      *         data.setAshNominalDistanceM(engagement.getAshNominalDistanceM());
+//      *         data.setAshBearingDeg(engagement.getAshBearingDeg());
+//      *         data.setAshCriticalChordWidthNm(engagement.getAshCriticalChordWidthNm());
+//      *         data.setAshNominalChordWidthNm(engagement.getAshNominalChordWidthNm());
 //      *         // getTargetId() is an int. One engagement has one track.
 //      *         // pullTargets has already run. Nest that whole TargetData.
 //      *         // setTargets copies it. The copy is the circle and the label.
@@ -245,22 +252,14 @@ package com.ecs.display;
 //      * }
 //      *
 //      * Marks on that same WeaponData. Call this after setTrailPoints.
-//      * A null box position skips the gray cross. Chord width 0 skips ASH.
-//      * Vision range or angle of 0 skips the cone. The cone and the ASH bearing
-//      * both use the bearing stored on the last trail sample.
+//      * A null box position skips the gray cross.
+//      * Vision range or angle of 0 skips the cone. The cone uses the bearing
+//      * stored on the last trail sample. ASH lives on EngagementData (pullEngagements).
 //      *
 //      * private void addMarks(WeaponData weapon, Torpedo torpedo) {
 //      *     // Gray square and coloured cross. State picks green or red on each arm.
 //      *     weapon.setTargetBoxPosition(torpedo.getTargetBoxPosition());
 //      *     weapon.setTargetBoxState(WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN);
-//      *
-//      *     // ASH chords from ownship. Distances are metres. Chord width is nautical miles.
-//      *     // One call sets both the critical and the nominal bearing.
-//      *     weapon.setAshCriticalDistanceM(torpedo.getAshCriticalDistanceM());
-//      *     weapon.setAshNominalDistanceM(torpedo.getAshNominalDistanceM());
-//      *     weapon.setAshBearingDeg(torpedo.getAshBearingDeg());
-//      *     weapon.setAshCriticalChordWidthNm(torpedo.getAshCriticalChordWidthNm());
-//      *     weapon.setAshNominalChordWidthNm(torpedo.getAshNominalChordWidthNm());
 //      *
 //      *     // Green vision cone at the trail tip. Angle is the full cone, range is nautical miles.
 //      *     weapon.setVisionAngleDeg(torpedo.getVisionAngleDeg());

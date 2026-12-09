@@ -1,42 +1,16 @@
 # Trails on each page
 
-The engagement page draws the engagement trail. The wire-guidance page draws the weapon trail. The same PPI is moved between the two pages, so both layers are on the plot and the page decides which one is showing.
+The engagement trail and the weapon trail are separate lines. They are not copies of each other, and a page does not move one trail's samples onto the other object.
 
-`SystemBackendAdapter` is the reference for the real pull. It is commented out. `SceneSimulator` is the live writer and follows the same publish shape.
+`EngagementTrailLayer` reads `EngagementData.getEngagementTrail()`, a lat/lon path. It draws a light-gray polyline from ownship through those points. `EcsView` shows that layer in engagement mode and hides it in wire-guidance mode.
 
-## Where the line is read
+`TorpedoTrailLayer` reads `WeaponData.getTrailPositions()`. It draws the orange weapon trail and puts the weapon name on the last sample. That layer stays on its own visibility flag. Switching pages does not clear it or fill it from the engagement trail.
 
-| Page | Layer | Reads |
-|---|---|---|
-| Eng | `EngagementTrailLayer` | `EngagementData.getTrailPositions()` |
-| WC | `TorpedoTrailLayer` | `WeaponData.getTrailPositions()` |
-
-A trail needs two positions. Samples are oldest first. A null position is dropped. The engagement trail is white. The weapon trail is the orange torpedo line, and the weapon name sits on the last sample.
-
-`setTrailPoints` takes `WeaponTrailPoint[]`. Each point is a latitude, a longitude, and a bearing in degrees true.
-
-## Passing the samples
-
-Build the array the way `trailOf` does in `SystemBackendAdapter`: walk the torpedo samples, skip a null sample or a null position, and add a `WeaponTrailPoint`.
-
-On the engagement page, put that array on the engagement and leave the weapon trail empty:
+`setEngagementTrail` takes `LatLon[]`. `setTrailPoints` on a weapon takes `WeaponTrailPoint[]`. Each weapon point is a latitude, a longitude, and a bearing in degrees true. A trail needs positions. Samples are oldest first. A null position is dropped.
 
 ```java
-engagement.setTrailPoints(trail);
-weapon.setTrailPoints(new WeaponTrailPoint[0]);
-view.setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, true);
-view.setLayerVisible(LayerVisibility.TORPEDO_TRAIL, false);
+engagement.setEngagementTrail(engagementPath);
+weapon.setTrailPoints(weaponTrail);
 ```
 
-On the wire-guidance page, put that array on the weapon and leave the engagement trail empty:
-
-```java
-weapon.setTrailPoints(trail);
-engagement.setTrailPoints(new WeaponTrailPoint[0]);
-view.setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, false);
-view.setLayerVisible(LayerVisibility.TORPEDO_TRAIL, true);
-```
-
-Do this in `publish`, after the engagement and the weapon exist and before `view.setScene`. `SystemBackendAdapter.publish` already calls `scene.setEngagements` and `scene.setWeapons` there. The page flag is known to the window: `EcsView.showPage` calls `SceneSimulator.setEngagementPage`. True is Eng. False is WC.
-
-`SceneSimulator.publish` currently copies one trail onto both objects and only flips the two layer flags. An empty array on the hidden object is the same picture, because the hidden layer does not paint. ASH, the vision cone, and the weapon box still read the weapon, so leave those fields filled on both pages. Only the trail line switches.
+ASH chords are on the engagement (`setAshBearingDeg` and the distance and chord-width setters), not on the weapon.

@@ -119,7 +119,7 @@ public final class PlotFields {
         return sb.toString();
     }
 
-    /** Weapon fields including trail and ASH/vision. */
+    /** Weapon fields including trail and vision. */
     public static String weapon(WeaponData weapon) {
         if (weapon == null) {
             return "weapon=null";
@@ -130,18 +130,12 @@ public final class PlotFields {
                 trail(weapon.getTrailPoints()),
                 "targetBoxPosition={" + latLon(weapon.getTargetBoxPosition()) + "}",
                 pair("targetBoxState", weapon.getTargetBoxState()),
-                pair("ashCriticalDistanceM", Double.valueOf(weapon.getAshCriticalDistanceM())),
-                pair("ashNominalDistanceM", Double.valueOf(weapon.getAshNominalDistanceM())),
-                pair("ashCriticalBearingDeg", Double.valueOf(weapon.getAshCriticalBearingDeg())),
-                pair("ashNominalBearingDeg", Double.valueOf(weapon.getAshNominalBearingDeg())),
-                pair("ashCriticalChordWidthNm", Double.valueOf(weapon.getAshCriticalChordWidthNm())),
-                pair("ashNominalChordWidthNm", Double.valueOf(weapon.getAshNominalChordWidthNm())),
                 pair("visionAngleDeg", Double.valueOf(weapon.getVisionAngleDeg())),
                 pair("visionRangeNm", Double.valueOf(weapon.getVisionRangeNm()))
         });
     }
 
-    /** Engagement id, label, RRange, and nested targets. */
+    /** Engagement id, label, RRange, ASH, and nested targets. */
     public static String engagement(EngagementData engagement) {
         if (engagement == null) {
             return "engagement=null";
@@ -151,6 +145,15 @@ public final class PlotFields {
                 pair("id", quote(engagement.getId())),
                 pair("label", quote(engagement.getLabel())),
                 pair("rRangeNm", Double.valueOf(engagement.getRRangeNm())),
+                pair("ashCriticalDistanceM", Double.valueOf(engagement.getAshCriticalDistanceM())),
+                pair("ashNominalDistanceM", Double.valueOf(engagement.getAshNominalDistanceM())),
+                pair("ashCriticalBearingDeg", Double.valueOf(engagement.getAshCriticalBearingDeg())),
+                pair("ashNominalBearingDeg", Double.valueOf(engagement.getAshNominalBearingDeg())),
+                pair("ashCriticalChordWidthNm",
+                        Double.valueOf(engagement.getAshCriticalChordWidthNm())),
+                pair("ashNominalChordWidthNm",
+                        Double.valueOf(engagement.getAshNominalChordWidthNm())),
+                trailPositions(engagement.getEngagementTrail()),
                 "nested{" + targets(targets) + "}"
         });
     }
