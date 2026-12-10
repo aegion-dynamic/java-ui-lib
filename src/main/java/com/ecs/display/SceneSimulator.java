@@ -129,7 +129,6 @@ public final class SceneSimulator {
 
     /** Start sending invented samples. */
     public void start() {
-        showTrailForPage();
         timer.start();
     }
 

@@ -9,9 +9,11 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -24,6 +26,7 @@ import javax.swing.SwingConstants;
 import com.ecs.display.common.MotionReadout;
 import com.ecs.display.model.TorpedoParameters;
 import com.ecs.display.plot.DepthGraph;
+import com.ecs.display.plot.log.PlotLog;
 import com.ecs.display.plot.GraphicsView;
 import com.ecs.display.model.Trajectory;
 
@@ -73,6 +76,35 @@ public class WgView extends JPanel {
         leftPanel = body();
         add(leftPanel, BorderLayout.CENTER);
         add(rightColumn, BorderLayout.EAST);
+        wireFormListeners();
+    }
+
+    /**
+     * Tube list loads the torpedo that was just picked.
+     * Send reads the boxes and writes them back with apply.
+     */
+    private void wireFormListeners() {
+        addTubeListener(new ActionListener() {
+            /** Runs when the tube drop-down changes. */
+            public void actionPerformed(ActionEvent event) {
+                if (isFilling()) {
+                    return;
+                }
+                loadSelectedTorpedo();
+            }
+        });
+        forms.addTrajectorySendListener(new ActionListener() {
+            /** Runs when Send is clicked on the trajectory form. */
+            public void actionPerformed(ActionEvent event) {
+                sendTrajectory();
+            }
+        });
+        forms.addParametersSendListener(new ActionListener() {
+            /** Runs when Send is clicked on the torpedo-parameter table. */
+            public void actionPerformed(ActionEvent event) {
+                sendParameters();
+            }
+        });
     }
 
     /** The note and the Depth Window. */
@@ -383,20 +415,212 @@ public class WgView extends JPanel {
 
     /** Blank one tube. The tube on screen stays as it is. */
     public void clearTrajectory(String tube) {
-        forms.clearTrajectory(tube);
+        applyTrajectory(tube, new Trajectory());
     }
 
     /** Blank the torpedo-parameter table. */
     public void clearTorpedoParameters() {
-        forms.clearTorpedoParameters();
+        applyTorpedoParameters(new TorpedoParameters());
     }
 
     /**
      * Write one tube's trajectory boxes.
      * "02" and "2" are the same tube. A missing tube or a null value leaves the form as it is.
+     * A null inside the record is logged and the rest of the load continues.
      */
     public void applyTrajectory(String tube, Trajectory value) {
-        forms.applyTrajectory(tube, value);
+        try {
+            forms.applyTrajectory(tube, value);
+        } catch (NullPointerException ex) {
+            PlotLog.missing("WgView.applyTrajectory", "null tube=" + tube);
+        }
+    }
+
+    /**
+     * Load every tube, then the parameter table, from the adapter.
+     * No arguments. Call this when the wire-guidance page opens, and again
+     * when the whole bag should be replaced:
+     *
+     * <pre>
+     *   wire.loadTorpedoes();
+     * </pre>
+     *
+     * A null list from the adapter means it is not wired yet, and the form
+     * stays as it is. An empty list clears every tube and the parameter table.
+     * Each later entry is cleared and then applied. The parameter table is one
+     * for the page: the last non-null parameters in the list is the one applied.
+     */
+    public void loadTorpedoes() {
+        List incoming = torpedoesFromAdapter();
+        if (incoming == null) {
+            return;
+        }
+        String[] tubes = new String[] {"01", "02", "03", "04", "05", "06", "07", "08"};
+        for (int i = 0; i < tubes.length; i++) {
+            clearTrajectory(tubes[i]);
+        }
+        clearTorpedoParameters();
+        TorpedoParameters parameters = null;
+        for (int i = 0; i < incoming.size(); i++) {
+            PulledTorpedo pulled = (PulledTorpedo) incoming.get(i);
+            if (pulled == null || pulled.trajectory == null) {
+                continue;
+            }
+            applyTrajectory(pulled.tube, pulled.trajectory);
+            if (pulled.parameters != null) {
+                parameters = pulled.parameters;
+            }
+        }
+        if (parameters != null) {
+            applyTorpedoParameters(parameters);
+        }
+    }
+
+    /**
+     * Load the tube on screen from the adapter.
+     * No arguments. The tube is {@link #getSelectedTube()}.
+     *
+     * Call it after a function key has shown that tube:
+     *
+     * <pre>
+     *   wire.showTube("02");
+     *   wire.loadSelectedTorpedo();
+     * </pre>
+     *
+     * The tube drop-down calls it too. That listener returns while
+     * {@link #isFilling()} is true, so a function key does not load twice:
+     *
+     * <pre>
+     *   wire.addTubeListener(new ActionListener() {
+     *       public void actionPerformed(ActionEvent event) {
+     *           if (wire.isFilling()) {
+     *               return;
+     *           }
+     *           wire.loadSelectedTorpedo();
+     *       }
+     *   });
+     * </pre>
+     *
+     * The matching entry is cleared, then applied. Its parameters, when
+     * present, clear the parameter table and then apply. A null list from
+     * the adapter leaves the form as it is.
+     */
+    public void loadSelectedTorpedo() {
+        String tube = getSelectedTube();
+        List incoming = torpedoesFromAdapter();
+        if (incoming == null || tube == null || tube.length() == 0) {
+            return;
+        }
+        PulledTorpedo pulled = torpedoForTube(incoming, tube);
+        clearTrajectory(tube);
+        if (pulled == null || pulled.trajectory == null) {
+            return;
+        }
+        applyTrajectory(tube, pulled.trajectory);
+        if (pulled.parameters != null) {
+            clearTorpedoParameters();
+            applyTorpedoParameters(pulled.parameters);
+        }
+    }
+
+    /**
+     * Send on the trajectory form. Read the tube on screen and write it back.
+     * Hand the same record to the adapter before apply when the system should
+     * keep it:
+     *
+     * <pre>
+     *   Trajectory value = wire.readTrajectory(wire.getSelectedTube());
+     *   TorpedoModel.sendTrajectory(wire.getSelectedTube(), value);
+     *   wire.applyTrajectory(wire.getSelectedTube(), value);
+     * </pre>
+     */
+    private void sendTrajectory() {
+        String tube = getSelectedTube();
+        Trajectory value = readTrajectory(tube);
+        applyTrajectory(tube, value);
+    }
+
+    /**
+     * Send on the parameter table. Read the table and write it back.
+     *
+     * <pre>
+     *   TorpedoParameters value = wire.readTorpedoParameters();
+     *   TorpedoModel.sendParameters(value);
+     *   wire.applyTorpedoParameters(value);
+     * </pre>
+     */
+    private void sendParameters() {
+        applyTorpedoParameters(readTorpedoParameters());
+    }
+
+    /**
+     * The adapter list. One {@link PulledTorpedo} is one tube.
+     * Null means the adapter is not wired. Do not invent samples here.
+     *
+     * <pre>
+     *   ArrayList incoming = TorpedoModel.getTorpedoes();
+     *   if (incoming == null) {
+     *       return null;
+     *   }
+     *   ArrayList pulled = new ArrayList();
+     *   for (int i = 0; i &lt; incoming.size(); i++) {
+     *       Torpedo torpedo = (Torpedo) incoming.get(i);
+     *       if (torpedo == null) {
+     *           continue;
+     *       }
+     *       Trajectory trajectory = new Trajectory();
+     *       trajectory.setRt(torpedo.getRunTime());
+     *       trajectory.setMaxRt(Convert.text(torpedo.getMaxRt()));
+     *       trajectory.setWCoOutput(Convert.text(torpedo.getWCo()));
+     *       trajectory.setWCo(Convert.text(torpedo.getWCoOrder()));
+     *       TorpedoParameters parameters = new TorpedoParameters();
+     *       parameters.setAchmOutput(torpedo.getAchm());
+     *       parameters.setAchmInput(torpedo.getAchmOrder());
+     *       pulled.add(new PulledTorpedo(torpedo.getTube(), trajectory, parameters));
+     *   }
+     *   return pulled;
+     * </pre>
+     */
+    private List torpedoesFromAdapter() {
+        return null;
+    }
+
+    /** The list entry for this tube, or null. "02" and "2" are the same tube. */
+    private static PulledTorpedo torpedoForTube(List incoming, String tube) {
+        String key = tubeKey(tube);
+        for (int i = 0; i < incoming.size(); i++) {
+            PulledTorpedo pulled = (PulledTorpedo) incoming.get(i);
+            if (pulled != null && key.equals(tubeKey(pulled.tube))) {
+                return pulled;
+            }
+        }
+        return null;
+    }
+
+    /** "2" becomes "02". Anything else is trimmed. */
+    private static String tubeKey(String tube) {
+        if (tube == null) {
+            return "";
+        }
+        String key = tube.trim();
+        if (key.length() == 1) {
+            key = "0" + key;
+        }
+        return key;
+    }
+
+    /** One tube from the adapter: its name, its trajectory, and the shared parameter table. */
+    private static final class PulledTorpedo {
+
+        private final String tube;
+        private final Trajectory trajectory;
+        private final TorpedoParameters parameters;
+
+        private PulledTorpedo(String tube, Trajectory trajectory, TorpedoParameters parameters) {
+            this.tube = tube;
+            this.trajectory = trajectory;
+            this.parameters = parameters;
+        }
     }
 
     /**
@@ -429,9 +653,14 @@ public class WgView extends JPanel {
     /**
      * Write the torpedo-parameter outputs and inputs.
      * A null value leaves the table as it is. A null property blanks that one cell.
+     * A null inside the record is logged and the rest of the load continues.
      */
     public void applyTorpedoParameters(TorpedoParameters value) {
-        forms.applyTorpedoParameters(value);
+        try {
+            forms.applyTorpedoParameters(value);
+        } catch (NullPointerException ex) {
+            PlotLog.missing("WgView.applyTorpedoParameters", "null");
+        }
     }
 
     /** The text now in the torpedo-parameter cells. */

@@ -136,7 +136,9 @@ The class is `Trajectory`. One object is one tube. The names match the labels on
 | NDB | |
 | Lat | Lon |
 | TTR | WTR |
-| | WCo, WSp, and WDp. Each is a white input on its own row |
+| WCo | WCo |
+| WSp | WSp |
+| WDp | WDp |
 | TGT ID, a drop-down | |
 
 RT often looks like a clock, `0:1:12`. Leave that as text. Do not pass it through `Convert`.
@@ -187,20 +189,20 @@ Every row has an output getter and, except the two rows below, an input getter. 
 | Row | Output | Input |
 |---|---|---|
 | Enable Dist | `short` as text | `short` as text |
-| SA Pattern | text | drop-down: `TorpedoSearchPattern` — Auto, SP1, SP2, SP3, SP4, SP5, SP6 |
+| SA Pattern | drop-down: `TorpedoSearchPattern` — Auto, SP1, SP2, SP3, SP4, SP5, SP6 | drop-down: same rows. Starts on Auto |
 | SA Width | `float` as text | `float` as text |
 | SA Length | `short` as text | `short` as text |
-| ASH | text | drop-down: `OnOff` — OFF, ON |
+| ASH | drop-down: `OnOff` — OFF, ON | drop-down: same rows. Starts on OFF |
 | UDL | `float` as text | `float` as text |
 | LDL | `float` as text | `float` as text |
-| ACHM | text | drop-down: `AcousticHeadMode` — Simultaneous, Passive |
-| Acoustic Mode | text | drop-down: `AcousticMode` — Active, Wake |
-| Attack Mode | text | drop-down: `TargetType` — Sub Surface, Surface |
-| Wake Sens | text | drop-down: `OnOff` — ON, OFF |
-| Fuse | text | drop-down: `OnOff` — OFF, ON |
-| Home Enab | text | drop-down: `OnOff` — ON, OFF |
-| Int Guide Mode | text | drop-down: Auto, Pursuit, PN |
-| Torpedo Stop | text | drop-down: Running, E Stop, Stop |
+| ACHM | drop-down: `AcousticHeadMode` — Passive, Simultaneous, Wake | drop-down: same rows. Starts on Simultaneous |
+| Acoustic Mode | drop-down: `AcousticMode` — Active, Wake | drop-down: same rows. Starts on Active |
+| Attack Mode | drop-down: `TargetType` — Sub Surface, Surface | drop-down: same rows. Starts on Sub Surface |
+| Wake Sens | drop-down: `OnOff` — OFF, ON | drop-down: same rows. Starts on OFF |
+| Fuse | drop-down: `OnOff` — OFF, ON | drop-down: same rows. Starts on OFF |
+| Home Enab | drop-down: `OnOff` — OFF, ON | drop-down: same rows. Starts on ON |
+| Int Guide Mode | drop-down: Auto, Pursuit, PN | drop-down: same rows. Starts on Auto |
+| Torpedo Stop | drop-down: Running, E Stop, Stop | drop-down: same rows. Starts on Stop |
 | Homing Contact | text | none. The cell beside it is the grey field `P Mod A` |
 | Battery Voltage | text | none. The cell beside it is the grey field `P Mod B` |
 | Motor Current | grey | grey. Not an integration value |
@@ -220,7 +222,7 @@ Float distance = Convert.toFloat(back.getEnableDistOutput());
 String pattern = back.getSaPatternInput();
 ```
 
-A drop-down selects the row with the same words. `SP2` selects SP2. A word that is not in the list is added, so it still shows. `""` clears the selection.
+A drop-down selects the row with the same words. `SP2` selects SP2. A word that is not in the list clears that drop-down. `""` clears the selection. The output drop-down is disabled. It shows the same rows and does not take a click.
 
 The same rule as trajectory applies: a property left at `""` clears that cell. Read the table first when you only want to change one row.
 
@@ -249,8 +251,11 @@ One `Trajectory` is one tube. Every getter and setter takes a `String`. Grey cel
 | Lon | white | `getLon` / `setLon` | Number as text. Decimal degrees if you are handing a longitude. |
 | TTR | grey | `getTtr` / `setTtr` | Number as text. |
 | WTR | white | `getWtr` / `setWtr` | Number as text. |
+| WCo | grey | `getWCoOutput` / `setWCoOutput` | Number as text. |
 | WCo | white | `getWCo` / `setWCo` | Number as text. The operator can type it. |
+| WSp | grey | `getWSpOutput` / `setWSpOutput` | Number as text. |
 | WSp | white | `getWSp` / `setWSp` | Number as text. The operator can type it. |
+| WDp | grey | `getWDpOutput` / `setWDpOutput` | Number as text. |
 | WDp | white | `getWDp` / `setWDp` | Number as text. The operator can type it. |
 | TGT ID | drop-down | `getTgtId` / `setTgtId` | Text id. The list starts with one blank row. Any other word is added and selected. |
 | Send | button | none | No value. It sits beside TGT ID. |
@@ -259,25 +264,25 @@ One `Trajectory` is one tube. Every getter and setter takes a `String`. Grey cel
 
 One `TorpedoParameters` is the whole table. Output is the grey cell. Input is the white cell or the drop-down. Both are `String`. Call `get` and `set` with the name in the table, for example `getEnableDistOutput` / `setEnableDistOutput`.
 
-A number cell is number-as-text: `Convert.text` in, `Convert.toFloat` out. A drop-down must use these words, including case. An unknown word is added and shown. `""` clears the selection.
+A number cell is number-as-text: `Convert.text` in, `Convert.toFloat` out. A drop-down must use these words, including case. An unknown word clears that drop-down. `""` clears the selection. The output drop-down is disabled and uses the same rows as the input.
 
 | Row | Output | Output data | Input | Input data |
 |---|---|---|---|---|
 | Enable Dist | `EnableDistOutput` | `short`. `Convert.text` in, `Convert.toShort` out | `EnableDistInput` | `short` |
-| SA Pattern | `SaPatternOutput` | text | `SaPatternInput` | `TorpedoSearchPattern`: `Auto`, `SP1`, `SP2`, `SP3`, `SP4`, `SP5`, `SP6`. Starts on `Auto`. |
+| SA Pattern | `SaPatternOutput` | drop-down, same rows as the input, disabled | `SaPatternInput` | `TorpedoSearchPattern`: `Auto`, `SP1`, `SP2`, `SP3`, `SP4`, `SP5`, `SP6`. Starts on `Auto`. |
 | SA Width | `SaWidthOutput` | `float`. `Convert.text` in, `Convert.toFloat` out | `SaWidthInput` | `float` |
 | SA Length | `SaLengthOutput` | `short`. `Convert.toShort` out | `SaLengthInput` | `short` |
-| ASH | `AshOutput` | text | `AshInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
+| ASH | `AshOutput` | drop-down, same rows as the input, disabled | `AshInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
 | UDL | `UdlOutput` | `float` | `UdlInput` | `float` |
 | LDL | `LdlOutput` | `float` | `LdlInput` | `float` |
-| ACHM | `AchmOutput` | text | `AchmInput` | `AcousticHeadMode`: `Simultaneous`, `Passive`. Starts on `Simultaneous`. |
-| Acoustic Mode | `AcousticModeOutput` | text | `AcousticModeInput` | `AcousticMode`: `Active`, `Wake`. Starts on `Active`. |
-| Attack Mode | `AttackModeOutput` | text | `AttackModeInput` | `TargetType`: `Sub Surface`, `Surface`. Starts on `Sub Surface`. |
-| Wake Sens | `WakeSensOutput` | text | `WakeSensInput` | `OnOff`: `ON`, `OFF`. Starts on `OFF`. |
-| Fuse | `FuseOutput` | text | `FuseInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
-| Home Enab | `HomeEnabOutput` | text | `HomeEnabInput` | `OnOff`: `ON`, `OFF`. Starts on `ON`. |
-| Int Guide Mode | `IntGuideModeOutput` | text | `IntGuideModeInput` | `Auto`, `Pursuit`, `PN`. Starts on `Auto`. |
-| Torpedo Stop | `TorpedoStopOutput` | text | `TorpedoStopInput` | `Running`, `E Stop`, `Stop`. Starts on `Stop`. |
+| ACHM | `AchmOutput` | drop-down, same rows as the input, disabled | `AchmInput` | `AcousticHeadMode`: `Passive`, `Simultaneous`, `Wake`. Starts on `Simultaneous`. |
+| Acoustic Mode | `AcousticModeOutput` | drop-down, same rows as the input, disabled | `AcousticModeInput` | `AcousticMode`: `Active`, `Wake`. Starts on `Active`. |
+| Attack Mode | `AttackModeOutput` | drop-down, same rows as the input, disabled | `AttackModeInput` | `TargetType`: `Sub Surface`, `Surface`. Starts on `Sub Surface`. |
+| Wake Sens | `WakeSensOutput` | drop-down, same rows as the input, disabled | `WakeSensInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
+| Fuse | `FuseOutput` | drop-down, same rows as the input, disabled | `FuseInput` | `OnOff`: `OFF`, `ON`. Starts on `OFF`. |
+| Home Enab | `HomeEnabOutput` | drop-down, same rows as the input, disabled | `HomeEnabInput` | `OnOff`: `OFF`, `ON`. Starts on `ON`. |
+| Int Guide Mode | `IntGuideModeOutput` | drop-down, same rows as the input, disabled | `IntGuideModeInput` | `Auto`, `Pursuit`, `PN`. Starts on `Auto`. |
+| Torpedo Stop | `TorpedoStopOutput` | drop-down, same rows as the input, disabled | `TorpedoStopInput` | `Running`, `E Stop`, `Stop`. Starts on `Stop`. |
 | Homing Contact | `HomingContactOutput` | text | none | `P Mod A` is a grey field beside this row. |
 | Battery Voltage | `BatteryVoltageOutput` | text | none | `P Mod B` is a grey field beside this row. |
 | Motor Current | `MotorCurrentOutput` | grey, not filled from the other system | `MotorCurrentInput` | grey |

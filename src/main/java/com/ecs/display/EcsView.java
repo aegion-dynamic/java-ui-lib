@@ -145,7 +145,19 @@ public class EcsView extends JFrame {
         }
     }
 
-    /** Tube 1 through Tube 8 on the swapped WG bar. F7 stays the swap key. */
+    /**
+     * Tube 1 through Tube 8 on the swapped WG bar. F7 stays the swap key.
+     * Show the tube, then load that torpedo. The drop-down listener does not
+     * load during showTube, because isFilling is true, so this call is the one
+     * that fills the boxes:
+     *
+     * wire.showTube("02");
+     * wire.loadSelectedTorpedo();
+     *
+     * Load every tube when the page should be replaced from the adapter:
+     *
+     * wire.loadTorpedoes();
+     */
     private void onWireTube(String key) {
         if ("F1".equals(key)) {
             wire.showTube("01");
@@ -163,7 +175,10 @@ public class EcsView extends JFrame {
             wire.showTube("07");
         } else if ("F9".equals(key)) {
             wire.showTube("08");
+        } else {
+            return;
         }
+        wire.loadSelectedTorpedo();
     }
 
     /** Home and the ENGM chip. The header stays put. Only the centre view changes. */

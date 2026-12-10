@@ -21,6 +21,9 @@ public class Trajectory {
     private String lon = "";
     private String ttr = "";
     private String wtr = "";
+    private String wCoOutput = "";
+    private String wSpOutput = "";
+    private String wDpOutput = "";
     private String wCo = "";
     private String wSp = "";
     private String wDp = "";
@@ -154,6 +157,36 @@ public class Trajectory {
     /** Sets WTR. */
     public void setWtr(String wtr) {
         this.wtr = wtr;
+    }
+
+    /** WCo. Grey output. */
+    public String getWCoOutput() {
+        return wCoOutput;
+    }
+
+    /** Sets WCo output. */
+    public void setWCoOutput(String wCoOutput) {
+        this.wCoOutput = wCoOutput;
+    }
+
+    /** WSp. Grey output. */
+    public String getWSpOutput() {
+        return wSpOutput;
+    }
+
+    /** Sets WSp output. */
+    public void setWSpOutput(String wSpOutput) {
+        this.wSpOutput = wSpOutput;
+    }
+
+    /** WDp. Grey output. */
+    public String getWDpOutput() {
+        return wDpOutput;
+    }
+
+    /** Sets WDp output. */
+    public void setWDpOutput(String wDpOutput) {
+        this.wDpOutput = wDpOutput;
     }
 
     /** WCo. White input. */
