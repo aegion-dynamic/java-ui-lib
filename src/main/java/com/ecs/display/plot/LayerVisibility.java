@@ -7,6 +7,7 @@ package com.ecs.display.plot;
 public class LayerVisibility {
 
     public static final String CHECKERBOARD = "checkerboard";
+    public static final String CARTOGRAPHY = "cartography";
     public static final String GRID = "grid";
     public static final String RANGE_CIRCLES = "rangeCircles";
     public static final String DIAL = "dial";
@@ -22,6 +23,7 @@ public class LayerVisibility {
     public static final String SHIP_VECTOR = "shipVector";
 
     private boolean checkerboard = true;
+    private boolean cartography = true;
     private boolean grid = true;
     private boolean rangeCircles = true;
     private boolean dial = true;
@@ -43,6 +45,7 @@ public class LayerVisibility {
     public LayerVisibility copy() {
         LayerVisibility other = new LayerVisibility();
         other.checkerboard = checkerboard;
+        other.cartography = cartography;
         other.grid = grid;
         other.rangeCircles = rangeCircles;
         other.dial = dial;
@@ -63,6 +66,9 @@ public class LayerVisibility {
     public boolean isVisible(String layerId) {
         if (CHECKERBOARD.equals(layerId)) {
             return checkerboard;
+        }
+        if (CARTOGRAPHY.equals(layerId)) {
+            return cartography;
         }
         if (GRID.equals(layerId)) {
             return grid;
@@ -113,6 +119,10 @@ public class LayerVisibility {
     public boolean setVisible(String layerId, boolean visible) {
         if (CHECKERBOARD.equals(layerId)) {
             checkerboard = visible;
+            return true;
+        }
+        if (CARTOGRAPHY.equals(layerId)) {
+            cartography = visible;
             return true;
         }
         if (GRID.equals(layerId)) {
@@ -168,6 +178,14 @@ public class LayerVisibility {
             return true;
         }
         return false;
+    }
+
+    public boolean isCartography() {
+        return cartography;
+    }
+
+    public void setCartography(boolean cartography) {
+        this.cartography = cartography;
     }
 
     public boolean isCheckerboard() {

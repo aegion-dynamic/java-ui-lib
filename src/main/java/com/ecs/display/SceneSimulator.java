@@ -64,6 +64,7 @@ public final class SceneSimulator {
     };
 
     private final GraphicsView view;
+    private final CartographyClient cartography = new CartographyClient();
     private final WgView wire;
     private final EngagementView engagementView;
     private final Timer timer;
@@ -312,6 +313,9 @@ public final class SceneSimulator {
         scene.setEngagements(engagements);
         scene.setTargets(targets);
         scene.setWeapons(weapons);
+        /* Cartography section. Same inputs as the old updateCartography call. */
+        scene.setCartography(cartography.updateCartography(
+                view.getWidth(), view.getHeight(), shipLatDeg, shipLonDeg, scene.worldRangeNm()));
         view.setScene(scene);
     }
 

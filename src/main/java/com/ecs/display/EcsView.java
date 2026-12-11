@@ -122,15 +122,17 @@ public class EcsView extends JFrame {
     }
 
     /**
-     * Sets the view mode and syncs engagement-trail visibility.
-     * The weapon trail is a separate layer and is left as it is.
+     * Sets the view mode and syncs which trail layers draw.
+     * Engagement mode draws the engagement trail. Wire guidance draws the
+     * torpedo trail and the vision cone. The samples stay on their own objects.
      * Does not switch the Eng/WC page cards; {@link #showPage(boolean)} does that.
      */
     public void setMode(EcsViewMode mode) {
         this.mode = mode == null ? EcsViewMode.ENGAGEMENT_MODE : mode;
-        engagement.getPlot().setLayerVisible(
-                LayerVisibility.ENGAGEMENT_TRAIL,
-                this.mode == EcsViewMode.ENGAGEMENT_MODE);
+        boolean wire = this.mode == EcsViewMode.WIRE_GUIDANCE_MODE;
+        engagement.getPlot().setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, !wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.TORPEDO_TRAIL, wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.VISION_CONE, wire);
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */

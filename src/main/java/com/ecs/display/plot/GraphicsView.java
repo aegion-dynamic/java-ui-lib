@@ -54,6 +54,8 @@ public class GraphicsView extends JPanel {
 
         layers = new Layer[] {
             new CheckerboardLayer(),
+            /* Cartography section. The chart covers the checkerboard when an image arrives. */
+            new CartographyLayer(),
             new GridLayer(),
             new RangeCirclesLayer(),
             new DialLayer(),

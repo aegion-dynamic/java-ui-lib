@@ -1,5 +1,7 @@
 package com.ecs.display.plot;
 
+import java.awt.Image;
+
 import com.ecs.display.plot.geo.DistanceUnit;
 import com.ecs.display.plot.geo.GeoMath;
 import com.ecs.display.plot.geo.LatLon;
@@ -79,6 +81,8 @@ public class GraphicsSceneState {
     private TargetData[] targets;
     private WeaponData[] weapons;
     private String[] visibleEngagementIds;
+    /** Chart image from the cartography section. Null leaves the checkerboard showing. */
+    private Image cartography;
 
     public GraphicsSceneState() {
         ownship = new OwnshipData();
@@ -145,6 +149,7 @@ public class GraphicsSceneState {
         other.targets = copyTargets(targets);
         other.weapons = copyWeapons(weapons);
         other.visibleEngagementIds = copyIds(visibleEngagementIds);
+        other.cartography = cartography;
         return other;
     }
 
@@ -162,6 +167,15 @@ public class GraphicsSceneState {
             ownship = new OwnshipData();
         }
         return ownship;
+    }
+
+    /** Chart image for the cartography section, or null. */
+    public Image getCartography() {
+        return cartography;
+    }
+
+    public void setCartography(Image cartography) {
+        this.cartography = cartography;
     }
 
     /** Geographic point at view centre (ownship position adapter). */
