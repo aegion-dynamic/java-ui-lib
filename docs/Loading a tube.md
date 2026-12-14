@@ -2,6 +2,8 @@
 
 `WgView.loadTube` writes one entry from the model array into that tube's trajectory boxes. Index 0 is tube 01. Tube `"02"` and `"2"` are the same tube. A missing tube, a short array, or a null entry leaves the form as it is.
 
+While WC is showing, the 500 ms page scheduler also calls `loadTorpedoes()` every tick to refresh every tube and the parameter table from `torpedoesFromAdapter()`. That path is separate from `loadTube`. See `docs/Wire guidance.md` (Page scheduler).
+
 ```java
 wire.loadTube("02", tubes);
 ```

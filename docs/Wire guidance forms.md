@@ -310,7 +310,7 @@ A number cell is number-as-text: `Convert.text` in, `Convert.toFloat` out. A dro
 
 ## What these calls do not touch
 
-* The depth plot. Use `setDepthBulk`, `addDepthPoint`, and `clearDepth`.
+* The depth plot. Use `loadAllDepthPoints`, `addOneDepthPoint`, `clearDepth`, and the Depth Band methods (`setDepthOwnship`, `setDepthMarker`, …). While WC is showing, the 500 ms page scheduler also reloads forms and depth; see `docs/Wire guidance.md`.
 * The gauges, the note, Demon Spectrum, and LL Torpedo Distance.
 * Which tube is visible. Use `showTube` for that.
 * The Send buttons.

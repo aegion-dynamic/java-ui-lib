@@ -17,6 +17,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.awt.geom.GeneralPath;
 import java.util.ArrayList;
 
 import javax.swing.JLabel;
@@ -27,11 +28,13 @@ import com.ecs.display.form.Mono;
 import com.ecs.display.plot.log.PlotLog;
 
 /**
- * Depth Window curve. Nothing is drawn until data arrives.
- * X is a sim time index (not wall-clock seconds); Y is depth in metres.
+ * Depth Window time history. Nothing is drawn until data arrives.
+ * X is time in seconds; Y is depth in metres (0 at the top, deeper downward).
  * {@link #setBulk} replaces the whole line. {@link #addPoint} appends one sample.
+ * When the latest time reaches the visible X max, that max doubles and the plot
+ * redraws at the new scale (1000 → 2000 → 4000, …).
  * The gold cross follows the mouse along X. Its Y is the curve at that X.
- * Visible axis limits only change how much of that line is in view.
+ * Ownship is the white chevron at the latest sample.
  */
 public class DepthGraph extends JPanel {
 
@@ -39,9 +42,14 @@ public class DepthGraph extends JPanel {
 
     private static final Color BG = new Color(18, 18, 20);
     private static final Color AXIS = new Color(186, 186, 186);
-    private static final Color CURVE = new Color(226, 226, 226);
+    private static final Color CURVE = new Color(48, 196, 72);
+    private static final Color OWN_SHIP = new Color(236, 236, 236);
     private static final Color GOLD = new Color(214, 186, 96);
     private static final Font LABEL = new Font("Dialog", Font.PLAIN, 12);
+
+    /** First visible X max in seconds. Doubles each time the series reaches it. */
+    private static final double INITIAL_TIME_MAX_S = 1000.0;
+    private static final double INITIAL_DEPTH_MAX_M = 600.0;
 
     private final Plot plot = new Plot();
     private final JTextField xMinField = Mono.number(6);
@@ -50,23 +58,25 @@ public class DepthGraph extends JPanel {
     private final JTextField yMaxField = Mono.number(6);
 
     private double timeIndexMin = 0;
-    private double timeIndexMax = 40;
+    private double timeIndexMax = INITIAL_TIME_MAX_S;
     private double depthMinM = 0;
-    private double depthMaxM = 10;
+    private double depthMaxM = INITIAL_DEPTH_MAX_M;
     private final ArrayList<Double> timeIndexes = new ArrayList<Double>();
     private final ArrayList<Double> depthsM = new ArrayList<Double>();
     private double markerX;
     private double markerY;
     private boolean markerOn;
+    /** When true, X max doubles as samples reach it. */
+    private boolean autoGrowTime = true;
 
     public DepthGraph() {
         super(new BorderLayout());
         setBackground(BG);
         setOpaque(true);
-        xMinField.setText("0");
-        xMaxField.setText("40");
-        yMinField.setText("0");
-        yMaxField.setText("10");
+        xMinField.setText(format(timeIndexMin));
+        xMaxField.setText(format(timeIndexMax));
+        yMinField.setText(format(depthMinM));
+        yMaxField.setText(format(depthMaxM));
         add(plot, BorderLayout.CENTER);
         add(rangeBar(), BorderLayout.SOUTH);
         listen(xMinField);
@@ -75,7 +85,7 @@ public class DepthGraph extends JPanel {
         listen(yMaxField);
     }
 
-    /** Visible X axis (sim time index). The max has to be greater than the min. */
+    /** Visible X axis (time in seconds). The max has to be greater than the min. */
     public void setXRange(double min, double max) {
         if (max <= min) {
             return;
@@ -99,9 +109,33 @@ public class DepthGraph extends JPanel {
         plot.repaint();
     }
 
+    public double getTimeMin() {
+        return timeIndexMin;
+    }
+
+    public double getTimeMax() {
+        return timeIndexMax;
+    }
+
+    public double getDepthMinM() {
+        return depthMinM;
+    }
+
+    public double getDepthMaxM() {
+        return depthMaxM;
+    }
+
+    /**
+     * When true (default), X max doubles whenever a sample's time reaches the
+     * current max so the whole history stays in view.
+     */
+    public void setAutoGrowTime(boolean on) {
+        autoGrowTime = on;
+    }
+
     /**
      * Replace the line with this set. Both arrays are the same length.
-     * {@code x} values are sim time indexes; {@code y} values are depths in metres.
+     * {@code x} values are time in seconds; {@code y} values are depths in metres.
      * The cross stays where the mouse left it.
      */
     public void setBulk(double[] x, double[] y) {
@@ -122,24 +156,44 @@ public class DepthGraph extends JPanel {
             timeIndexes.add(new Double(x[i]));
             depthsM.add(new Double(y[i]));
         }
+        fitTimeAxis();
+        fitDepthAxis();
         plot.repaint();
     }
 
     /**
-     * Append one sample. {@code x} is a sim time index; {@code y} is depth in metres.
+     * Append one sample. {@code x} is time in seconds; {@code y} is depth in metres.
      * The cross stays where the mouse left it.
      */
     public void addPoint(double x, double y) {
         timeIndexes.add(new Double(x));
         depthsM.add(new Double(y));
+        fitTimeAxis();
+        fitDepthAxis();
         plot.repaint();
     }
 
-    /** Drop every sample. The axes stay. */
+    /** Drop every sample. The axes stay at their current limits. */
     public void clear() {
         timeIndexes.clear();
         depthsM.clear();
         plot.repaint();
+    }
+
+    /** Latest sample depth, or null when the line is empty. */
+    public Double latestDepthM() {
+        if (depthsM.isEmpty()) {
+            return null;
+        }
+        return depthsM.get(depthsM.size() - 1);
+    }
+
+    /** Latest sample time, or null when the line is empty. */
+    public Double latestTimeS() {
+        if (timeIndexes.isEmpty()) {
+            return null;
+        }
+        return timeIndexes.get(timeIndexes.size() - 1);
     }
 
     /** Move the cross without adding a sample. */
@@ -148,6 +202,52 @@ public class DepthGraph extends JPanel {
         markerY = y;
         markerOn = true;
         plot.repaint();
+    }
+
+    /** Doubles X max until the latest time fits, when auto-grow is on. */
+    private void fitTimeAxis() {
+        if (!autoGrowTime || timeIndexes.isEmpty()) {
+            return;
+        }
+        double latest = timeIndexes.get(timeIndexes.size() - 1).doubleValue();
+        if (latest < timeIndexMax) {
+            return;
+        }
+        double next = timeIndexMax;
+        if (next <= 0) {
+            next = INITIAL_TIME_MAX_S;
+        }
+        while (latest >= next) {
+            next = next * 2.0;
+        }
+        timeIndexMax = next;
+        xMaxField.setText(format(timeIndexMax));
+    }
+
+    /** Widens Y max by doubling when a sample is deeper than the visible range. */
+    private void fitDepthAxis() {
+        if (depthsM.isEmpty()) {
+            return;
+        }
+        double deepest = depthsM.get(0).doubleValue();
+        for (int i = 1; i < depthsM.size(); i++) {
+            double d = depthsM.get(i).doubleValue();
+            if (d > deepest) {
+                deepest = d;
+            }
+        }
+        if (deepest < depthMaxM) {
+            return;
+        }
+        double next = depthMaxM;
+        if (next <= 0) {
+            next = INITIAL_DEPTH_MAX_M;
+        }
+        while (deepest >= next) {
+            next = next * 2.0;
+        }
+        depthMaxM = next;
+        yMaxField.setText(format(depthMaxM));
     }
 
     /** The controls that set the axis limits. */
@@ -225,7 +325,7 @@ public class DepthGraph extends JPanel {
         plot.repaint();
     }
 
-    /** The number in an axis field, or the current limit when it is blank. */
+    /** The number in an axis field, or null when it is blank. */
     private static Double read(JTextField field) {
         String text = field.getText().trim();
         if (text.length() == 0 || ".".equals(text)) {
@@ -327,7 +427,7 @@ public class DepthGraph extends JPanel {
             repaint();
         }
 
-        /** Draws the axes, the curve, and the cross. */
+        /** Draws the axes, the curve, ownship, and the cross. */
         protected void paintComponent(Graphics graphics) {
             super.paintComponent(graphics);
             Graphics2D g = (Graphics2D) graphics.create();
@@ -346,7 +446,7 @@ public class DepthGraph extends JPanel {
             boolean xZero = timeIndexMin <= 0 && timeIndexMax >= 0;
             boolean yZero = depthMinM <= 0 && depthMaxM >= 0;
             int axisX = xZero ? originX : left;
-            int axisY = yZero ? originY : top + plotH;
+            int axisY = yZero ? originY : top;
 
             g.setColor(AXIS);
             g.setStroke(new BasicStroke(1f));
@@ -357,8 +457,9 @@ public class DepthGraph extends JPanel {
             Graphics2D clipped = (Graphics2D) g.create();
             clipped.setClip(left, top, plotW, plotH);
             clipped.setColor(CURVE);
-            clipped.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            clipped.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             drawCurve(clipped, left, top, plotW, plotH);
+            drawOwnship(clipped, left, top, plotW, plotH);
             if (markerInside()) {
                 clipped.setColor(GOLD);
                 clipped.setStroke(new BasicStroke(1.2f));
@@ -376,11 +477,11 @@ public class DepthGraph extends JPanel {
                 int my = yPixel(markerY, top, plotH);
                 g.drawString("y", 8, my + 4);
                 drawVertical(g, format(markerY), 22, my);
-                g.drawString("x", axisX + 8, axisY - 6);
-                g.drawString(format(markerX), mx + 6, axisY + 16);
+                g.drawString("x", axisX + 8, top + plotH - 6);
+                g.drawString(format(markerX), mx + 6, top + plotH + 16);
             } else {
-                g.drawString("y", 8, top + 14);
-                g.drawString("x", left + 8, axisY - 6);
+                g.drawString("depth", 6, top + 14);
+                g.drawString("time s", left + 8, top + plotH - 6);
             }
             g.dispose();
         }
@@ -405,6 +506,26 @@ public class DepthGraph extends JPanel {
             }
         }
 
+        /** White chevron at the latest sample (ownship). */
+        private void drawOwnship(Graphics2D g, int left, int top, int plotW, int plotH) {
+            if (timeIndexes.isEmpty()) {
+                return;
+            }
+            int i = timeIndexes.size() - 1;
+            int px = xPixel(timeIndexes.get(i).doubleValue(), left, plotW);
+            int py = yPixel(depthsM.get(i).doubleValue(), top, plotH);
+            GeneralPath ship = new GeneralPath();
+            ship.moveTo(px + 7, py);
+            ship.lineTo(px - 6, py - 5);
+            ship.lineTo(px - 2, py);
+            ship.lineTo(px - 6, py + 5);
+            ship.closePath();
+            g.setColor(OWN_SHIP);
+            g.fill(ship);
+            g.setStroke(new BasicStroke(1f));
+            g.draw(ship);
+        }
+
         /** Draws the axis marks and their numbers. */
         private void drawTicks(Graphics2D g, int left, int top, int plotW, int plotH, int axisX, int axisY) {
             g.setFont(LABEL);
@@ -419,7 +540,7 @@ public class DepthGraph extends JPanel {
                 g.setColor(GOLD);
                 String text = format(x);
                 int width = g.getFontMetrics().stringWidth(text);
-                g.drawString(text, px - width / 2, axisY + 16);
+                g.drawString(text, px - width / 2, top + plotH + 16);
             }
             double yStart = Math.ceil(depthMinM / yStep) * yStep;
             for (double y = yStart; y <= depthMaxM + yStep * 0.001; y += yStep) {
@@ -427,11 +548,13 @@ public class DepthGraph extends JPanel {
                 g.setColor(AXIS);
                 g.drawLine(axisX - 3, py, axisX + 3, py);
                 g.setColor(GOLD);
-                g.drawString(format(y), axisX - 28, py + 4);
+                String text = format(y);
+                int width = g.getFontMetrics().stringWidth(text);
+                g.drawString(text, axisX - 8 - width, py + 4);
             }
         }
 
-        /** Draws one dashed line of the cross. */
+        /** Draws one rotated label of the cross. */
         private void drawVertical(Graphics2D g, String text, int x, int y) {
             Graphics2D turned = (Graphics2D) g.create();
             turned.rotate(-Math.PI / 2, x, y);
@@ -458,9 +581,9 @@ public class DepthGraph extends JPanel {
             return left + (int) Math.round(t * plotW);
         }
 
-        /** The pixel for this Y value. */
+        /** The pixel for this Y value. Depth increases downward. */
         private int yPixel(double y, int top, int plotH) {
-            double t = (depthMaxM - y) / (depthMaxM - depthMinM);
+            double t = (y - depthMinM) / (depthMaxM - depthMinM);
             if (t < -1) {
                 t = -1;
             } else if (t > 2) {

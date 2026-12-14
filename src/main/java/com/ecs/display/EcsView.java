@@ -248,7 +248,11 @@ public class EcsView extends JFrame {
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
             footer.setLabels(FunctionKeyBar.KEYS, wireTubeSet ? WG_TUBE_TEXT : WG_TEXT);
+            wire.setPageActive(true);
+            simulator.setWirePageActive(true);
         } else {
+            wire.setPageActive(false);
+            simulator.setWirePageActive(false);
             setMode(EcsViewMode.ENGAGEMENT_MODE);
             engagement.attachReadout(wire.takeReadout());
             engagement.attachPlot(wire.takePlot());
@@ -267,6 +271,7 @@ public class EcsView extends JFrame {
         }
         boolean onWire = mode == EcsViewMode.WIRE_GUIDANCE_MODE;
         if (onWire) {
+            wire.setPageActive(false);
             engagement.attachReadout(wire.takeReadout());
             engagement.attachPlot(wire.takePlot());
         }
@@ -277,9 +282,11 @@ public class EcsView extends JFrame {
             wire.placeReadout(engagement.detachReadout());
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
+            wire.setPageActive(true);
         }
         simulator.stop();
         simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
+        simulator.setWirePageActive(onWire);
         simulator.start();
         // Real-data template. Not started. See SystemBackendAdapter.
         // backend.stop();

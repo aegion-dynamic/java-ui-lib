@@ -281,7 +281,7 @@ Until the server writes the scene, `SceneSimulator` invents it. `EcsView` starts
 | Target | Starts 12 Nm ahead and 6 Nm to starboard, then steers near 110 degrees at 16 knots | `setTarget` |
 | Torpedo | Launches from the ship at 40 knots and turns at most 6 degrees a tick toward the target | The last point of `setTrailPoints` |
 | Trail | Up to 64 torpedo positions, oldest first. Cleared after a hit | `setTrailPoints` |
-| Depth | Dives toward 80 m, then a small wobble | `WgView.addDepthPoint`, not the PPI |
+| Depth | Dives toward 80 m, then a small wobble — only while WC is showing | `WgView.addOneDepthPoint`, not the PPI. Production path is the 500 ms WG scheduler; see `docs/Wire guidance.md`. |
 
 `trailPoints` is the torpedo run. The ship's wake is not drawn. `TorpedoTrailLayer` and `TargetTraversalHeadLayer` are visible by default, so once those points exist the torpedo is on the PPI.
 

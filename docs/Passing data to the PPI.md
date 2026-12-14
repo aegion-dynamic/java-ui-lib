@@ -211,7 +211,7 @@ An id that is not in the targets bag or the weapons bag is skipped. The other id
 Depth is not part of the PPI snapshot. On the wire-guidance page, pass one sample at a time.
 
 ```java
-wire.addDepthPoint(timeIndex, depthMetres);
+wire.addOneDepthPoint(timeIndex, depthMetres);
 ```
 
 `clearDepth` drops the line. The axes stay.

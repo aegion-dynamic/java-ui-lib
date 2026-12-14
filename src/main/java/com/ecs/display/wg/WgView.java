@@ -22,9 +22,11 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 
 import com.ecs.display.common.MotionReadout;
 import com.ecs.display.model.TorpedoParameters;
+import com.ecs.display.plot.DepthBand;
 import com.ecs.display.plot.DepthGraph;
 import com.ecs.display.plot.log.PlotLog;
 import com.ecs.display.plot.GraphicsView;
@@ -37,6 +39,8 @@ import com.ecs.display.model.Trajectory;
  * Use {@link #getForms()} or build that panel on its own and add it to a layout.
  * COG/SOG is not built here. The window places that shared strip in {@link #placeReadout}
  * while this view is showing.
+ * A 500 ms scheduler runs only while the WG page is active: it reloads torpedo
+ * widgets and pulls depth samples into the Depth Window.
  */
 public class WgView extends JPanel {
 
@@ -49,6 +53,8 @@ public class WgView extends JPanel {
     private static final Color INK = new Color(16, 18, 20);
     private static final Color PURPLE = new Color(198, 140, 226);
     private static final int ROW = 26;
+    /** How often the WG page reloads torpedo widgets and depth while it is showing. */
+    private static final int PAGE_REFRESH_MS = 500;
 
     private JComponent leftPanel;
     private JComponent notePanel;
@@ -61,6 +67,9 @@ public class WgView extends JPanel {
     private final JPanel rightColumn = new JPanel(new BorderLayout(0, 4));
     private final WireGuidanceFormPanel forms = new WireGuidanceFormPanel();
     private DepthGraph depthGraph;
+    private DepthBand depthBand;
+    private final Timer pageRefresh;
+    private boolean pageActive;
 
     public WgView() {
         super(new BorderLayout(4, 0));
@@ -77,6 +86,66 @@ public class WgView extends JPanel {
         add(leftPanel, BorderLayout.CENTER);
         add(rightColumn, BorderLayout.EAST);
         wireFormListeners();
+        pageRefresh = new Timer(PAGE_REFRESH_MS, new ActionListener() {
+            /** Reloads torpedo widgets and depth while the WG page is showing. */
+            public void actionPerformed(ActionEvent event) {
+                refreshPage();
+            }
+        });
+        pageRefresh.setRepeats(true);
+    }
+
+    /**
+     * Start or stop the 500 ms page scheduler.
+     * {@link com.ecs.display.EcsView} calls this when the WG card is shown or hidden.
+     * When turned on, one refresh runs immediately, then every 500 ms.
+     */
+    public void setPageActive(boolean active) {
+        if (pageActive == active) {
+            return;
+        }
+        pageActive = active;
+        if (active) {
+            refreshPage();
+            pageRefresh.start();
+        } else {
+            pageRefresh.stop();
+        }
+    }
+
+    /** True while the WG page is showing and the 500 ms scheduler is running. */
+    public boolean isPageActive() {
+        return pageActive;
+    }
+
+    /**
+     * One WG refresh tick: load torpedo data into the widgets, then pull depth
+     * into the Depth Window (all points when the adapter has a series, otherwise
+     * one new point when the adapter has a sample).
+     */
+    private void refreshPage() {
+        if (!pageActive) {
+            return;
+        }
+        loadTorpedoes();
+        refreshDepth();
+    }
+
+    /**
+     * Pull depth from the adapter into the graph.
+     * Prefers a full series via {@link #loadAllDepthPoints}; otherwise appends
+     * one sample via {@link #addOneDepthPoint}. Null adapter data leaves the graph alone.
+     */
+    private void refreshDepth() {
+        double[][] series = depthSeriesFromAdapter();
+        if (series != null && series.length >= 2) {
+            loadAllDepthPoints(series[0], series[1]);
+            return;
+        }
+        double[] point = nextDepthPointFromAdapter();
+        if (point != null && point.length >= 2) {
+            addOneDepthPoint(point[0], point[1]);
+        }
     }
 
     /**
@@ -282,53 +351,159 @@ public class WgView extends JPanel {
         return area;
     }
 
-    /** The depth graph and its title. */
+    /**
+     * Depth Window: time history on the left, Depth Band on the right.
+     * Left X is time in seconds (starts at 1000 s, doubles when that limit is reached).
+     * Left Y and the band share depth in metres (0 at the top).
+     */
     private JPanel depthWindow() {
         JPanel depth = new JPanel(new BorderLayout());
         depth.setBackground(new Color(18, 18, 20));
         depth.setPreferredSize(new Dimension(100, 300));
         depth.setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, new Color(70, 70, 74)));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
         JLabel title = new JLabel("Depth Window");
         title.setForeground(new Color(220, 220, 220));
         title.setFont(new Font("Dialog", Font.PLAIN, 16));
         title.setBorder(BorderFactory.createEmptyBorder(6, 12, 0, 12));
-        depth.add(title, BorderLayout.NORTH);
+        JLabel bandTitle = new JLabel("Depth Band");
+        bandTitle.setForeground(new Color(220, 220, 220));
+        bandTitle.setFont(new Font("Dialog", Font.PLAIN, 13));
+        bandTitle.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 10));
+        bandTitle.setHorizontalAlignment(SwingConstants.RIGHT);
+        header.add(title, BorderLayout.WEST);
+        header.add(bandTitle, BorderLayout.EAST);
+        depth.add(header, BorderLayout.NORTH);
+
         depthGraph = new DepthGraph();
-        depth.add(depthGraph, BorderLayout.CENTER);
-        loadDummyDepth();
+        depthBand = new DepthBand();
+        depthBand.setPreferredSize(new Dimension(96, 100));
+        depthBand.setCeilingDepth(0);
+        depthBand.setFloorDepth(600);
+
+        JPanel plots = new JPanel(new BorderLayout(4, 0));
+        plots.setOpaque(false);
+        plots.add(depthGraph, BorderLayout.CENTER);
+        plots.add(depthBand, BorderLayout.EAST);
+        depth.add(plots, BorderLayout.CENTER);
         return depth;
     }
 
-    /** Temporary line so the mouse cross has a curve to sit on. Delete when real samples are wired. */
-    private void loadDummyDepth() {
-        int count = 70;
-        double[] x = new double[count];
-        double[] y = new double[count];
-        for (int i = 0; i < count; i++) {
-            double at = i * 40.0 / (count - 1);
-            x[i] = at;
-            double rise = at < 2.0 ? 0.0 : (1.0 - Math.exp(-(at - 2.0) / 3.5));
-            y[i] = 8.7 * rise;
-        }
-        depthGraph.setBulk(x, y);
-    }
-
-    /** Replace the Depth Window line. The mouse still owns the cross. */
+    /**
+     * Replace the Depth Window time history. Both arrays are the same length:
+     * {@code x} is time in seconds, {@code y} is depth in metres.
+     * Ownship on the Depth Band moves to the latest depth.
+     * Same work as {@link #loadAllDepthPoints(double[], double[])}.
+     */
     public void setDepthBulk(double[] x, double[] y) {
-        depthGraph.setBulk(x, y);
+        loadAllDepthPoints(x, y);
     }
 
     /**
-     * Append one Depth Window sample. {@code x} is a sim time index;
-     * {@code y} is depth in metres. The mouse still owns the cross.
+     * Load every depth sample into the graph at once (replace the line).
+     * {@code x} is time in seconds; {@code y} is depth in metres.
+     * Ownship on the Depth Band moves to the latest depth.
      */
-    public void addDepthPoint(double x, double y) {
-        depthGraph.addPoint(x, y);
+    public void loadAllDepthPoints(double[] x, double[] y) {
+        depthGraph.setBulk(x, y);
+        syncBandFromGraph();
+        syncBandDepthRange();
     }
 
-    /** Clear the Depth Window line. The axes stay. */
+    /**
+     * Append one Depth Window sample. {@code x} is time in seconds;
+     * {@code y} is depth in metres. Ownship on the Depth Band follows {@code y}.
+     * When {@code x} reaches the visible time max, that max doubles and the graph redraws.
+     * Same work as {@link #addOneDepthPoint(double, double)}.
+     */
+    public void addDepthPoint(double x, double y) {
+        addOneDepthPoint(x, y);
+    }
+
+    /**
+     * Append one depth sample to the graph.
+     * {@code x} is time in seconds; {@code y} is depth in metres.
+     * Ownship on the Depth Band follows {@code y}.
+     */
+    public void addOneDepthPoint(double x, double y) {
+        depthGraph.addPoint(x, y);
+        depthBand.setOwnshipDepth(y);
+        syncBandDepthRange();
+    }
+
+    /** Clear the Depth Window time history. The axes stay. The Depth Band marks stay. */
     public void clearDepth() {
         depthGraph.clear();
+    }
+
+    /**
+     * Ownship depth on the Depth Band, in metres.
+     * The blue right-angled triangle moves down as depth increases.
+     */
+    public void setDepthOwnship(double depthM) {
+        depthBand.setOwnshipDepth(depthM);
+    }
+
+    /**
+     * Reversed-rainbow marker depth on the Depth Band, in metres.
+     * Moves down as depth increases and up as it decreases.
+     */
+    public void setDepthMarker(double depthM) {
+        depthBand.setMarkerDepth(depthM);
+    }
+
+    /** Red ceiling line on the Depth Band, in metres. */
+    public void setDepthCeiling(double depthM) {
+        depthBand.setCeilingDepth(depthM);
+    }
+
+    /** Red floor line on the Depth Band, in metres. */
+    public void setDepthFloor(double depthM) {
+        depthBand.setFloorDepth(depthM);
+    }
+
+    /** Clears Depth Band marks. The depth axis stays. */
+    public void clearDepthBand() {
+        depthBand.clear();
+    }
+
+    /**
+     * Visible depth axis for both the time graph and the Depth Band.
+     * Max must be greater than min. Depth increases downward.
+     */
+    public void setDepthYRange(double minM, double maxM) {
+        depthGraph.setYRange(minM, maxM);
+        depthBand.setYRange(minM, maxM);
+    }
+
+    /**
+     * Visible time axis for the left graph, in seconds.
+     * Max must be greater than min. Auto-doubling still applies after later samples.
+     */
+    public void setDepthXRange(double minS, double maxS) {
+        depthGraph.setXRange(minS, maxS);
+    }
+
+    /** Turns time-axis auto-doubling on or off for the left graph. Default is on. */
+    public void setDepthAutoGrowTime(boolean on) {
+        depthGraph.setAutoGrowTime(on);
+    }
+
+    /** Moves band ownship to the latest history depth, when the line is not empty. */
+    private void syncBandFromGraph() {
+        Double latest = depthGraph.latestDepthM();
+        if (latest == null) {
+            PlotLog.debug("latest", latest, "null value encountered; returning");
+            return;
+        }
+        depthBand.setOwnshipDepth(latest.doubleValue());
+    }
+
+    /** Keeps the band on the same depth scale as the time graph. */
+    private void syncBandDepthRange() {
+        depthBand.setYRange(depthGraph.getDepthMinM(), depthGraph.getDepthMaxM());
     }
 
     /** The gauges, trajectory, and the other side sections. */
@@ -582,6 +757,47 @@ public class WgView extends JPanel {
      * </pre>
      */
     private List torpedoesFromAdapter() {
+        return null;
+    }
+
+    /**
+     * Full depth series from the adapter, or null when not wired.
+     * Return {@code new double[][] { timesSeconds, depthsMetres }} with equal lengths.
+     * The 500 ms scheduler prefers this and calls {@link #loadAllDepthPoints}.
+     *
+     * <pre>
+     *   ArrayList samples = TorpedoModel.getDepthSeries(getSelectedTube());
+     *   if (samples == null) {
+     *       return null;
+     *   }
+     *   double[] x = new double[samples.size()];
+     *   double[] y = new double[samples.size()];
+     *   for (int i = 0; i &lt; samples.size(); i++) {
+     *       DepthSample sample = (DepthSample) samples.get(i);
+     *       x[i] = sample.getTimeS();
+     *       y[i] = sample.getDepthM();
+     *   }
+     *   return new double[][] { x, y };
+     * </pre>
+     */
+    private double[][] depthSeriesFromAdapter() {
+        return null;
+    }
+
+    /**
+     * Next single depth sample from the adapter, or null when not wired.
+     * Return {@code new double[] { timeSeconds, depthMetres }}.
+     * Used by the 500 ms scheduler when {@link #depthSeriesFromAdapter()} is null.
+     *
+     * <pre>
+     *   DepthSample sample = TorpedoModel.pollDepthSample(getSelectedTube());
+     *   if (sample == null) {
+     *       return null;
+     *   }
+     *   return new double[] { sample.getTimeS(), sample.getDepthM() };
+     * </pre>
+     */
+    private double[] nextDepthPointFromAdapter() {
         return null;
     }
 

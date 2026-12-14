@@ -53,7 +53,7 @@ public final class SceneSimulator {
     private static final int BOX_STATE_CYCLE_TICKS = 40;
     /** Ordered dive depth for the wire depth graph, in metres. */
     private static final double ORDERED_DEPTH_M = 80.0;
-    /** Depth-graph X advance per tick (sim time index units). */
+    /** Depth-graph X advance per tick (seconds). */
     private static final double DEPTH_TIME_STEP = 0.4;
 
     private static final WeaponTargetBoxState[] BOX_STATES = new WeaponTargetBoxState[] {
@@ -107,12 +107,14 @@ public final class SceneSimulator {
     private boolean torpedoRunning;
     private int holdTicks = 6;
 
-    /** Depth-graph X: sim time index (not wall-clock seconds). */
+    /** Depth-graph X: time in seconds. */
     private double depthTimeIndex;
     /** Depth-graph Y: depth in metres. */
     private double depthM;
     private boolean depthCleared;
     private int legTicks;
+    /** Depth samples are only pushed while the WG page is showing. */
+    private boolean wirePageActive;
 
     public SceneSimulator(GraphicsView view, WgView wire, EngagementView engagementView) {
         this.view = view;
@@ -126,6 +128,14 @@ public final class SceneSimulator {
                 tick();
             }
         });
+    }
+
+    /**
+     * Depth feed follows the WG page. {@link com.ecs.display.EcsView} turns this
+     * on with the WG card and off when Eng is showing.
+     */
+    public void setWirePageActive(boolean active) {
+        wirePageActive = active;
     }
 
     /** Start sending invented samples. */
@@ -321,10 +331,11 @@ public final class SceneSimulator {
 
     /**
      * Dive toward {@link #ORDERED_DEPTH_M}, then hold with a small search wobble.
-     * Publishes (time index, depth metres) to the wire depth graph.
+     * Publishes (time seconds, depth metres) to the Depth Window and ordered depth to the band marker.
+     * Runs only while the WG page is active so Eng is not fed depth ticks.
      */
     private void sampleDepth() {
-        if (wire == null || !torpedoRunning) {
+        if (!wirePageActive || wire == null || !torpedoRunning) {
             return;
         }
         if (!depthCleared) {
@@ -334,7 +345,8 @@ public final class SceneSimulator {
         depthTimeIndex = depthTimeIndex + DEPTH_TIME_STEP;
         depthM = depthM + (ORDERED_DEPTH_M - depthM) * 0.08;
         double wobbleM = depthM > 60.0 ? 4.0 * Math.sin(depthTimeIndex / 3.0) : 0.0;
-        wire.addDepthPoint(depthTimeIndex, depthM + wobbleM);
+        wire.addOneDepthPoint(depthTimeIndex, depthM + wobbleM);
+        wire.setDepthMarker(ORDERED_DEPTH_M);
     }
 
     /** Own-ship speed, knots. It stays in a narrow band around 12. */
