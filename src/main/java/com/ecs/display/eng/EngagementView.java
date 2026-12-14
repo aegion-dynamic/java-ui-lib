@@ -135,14 +135,22 @@ public class EngagementView extends JPanel {
     public void setStatus(String text) {
     }
 
-    /** Take COG/SOG off this view so the parent can place it on wire guidance. */
+    /**
+     * The shared COG / SOG / DSM strip. Same instance Eng and WC pass around.
+     * Use this to load values; do not build a second readout.
+     */
+    public MotionReadout getReadout() {
+        return readout;
+    }
+
+    /** Take COG/SOG/DSM off this view so the parent can place it on wire guidance. */
     public MotionReadout detachReadout() {
         rightColumn.remove(readout);
         rightColumn.revalidate();
         return readout;
     }
 
-    /** Put COG/SOG back above the forms. */
+    /** Put COG/SOG/DSM back above the forms. */
     public void attachReadout(MotionReadout strip) {
         if (strip == null) {
             return;

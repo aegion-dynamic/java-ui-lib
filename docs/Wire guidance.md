@@ -2,7 +2,7 @@
 
 Class: `WgView`. This is the centre of the window while wire guidance is showing. The header and the footer stay on the window. This page leaves them there. See `docs/Footer.md` for why that bar is built once.
 
-COG/SOG is one `MotionReadout`. The window calls `placeReadout` to put that strip at the top of this page, and `takeReadout` to take the same strip back to Eng.
+COG / SOG / DSM is one `MotionReadout` (COG in degrees, SOG in knots, DSM in metres). The window calls `placeReadout` to put that strip at the top of this page, and `takeReadout` to take the same strip back to Eng. Load values with `setCog`, `setSog`, `setDsm`, or `setMotion` on the shared strip from `engagement.getReadout()`. `SystemBackendAdapter.loadMotionReadout` is the template pull that writes those three fields.
 
 The PPI is the same `GraphicsView` Eng uses. The window calls `placePlot` to put it in the left centre, where the note used to sit, and `takePlot` to put it back beside the Eng forms. The Depth Window stays under that plot.
 

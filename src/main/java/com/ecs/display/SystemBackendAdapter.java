@@ -13,6 +13,7 @@ package com.ecs.display;
 //
 // import javax.swing.Timer;
 //
+// import com.ecs.display.common.MotionReadout;
 // import com.ecs.display.eng.EngagementView;
 // import com.ecs.display.plot.EngagementData;
 // import com.ecs.display.plot.GraphicsSceneState;
@@ -324,6 +325,13 @@ package com.ecs.display;
 //         } catch (NullPointerException ex) {
 //             stopAfterNull("pullDepth");
 //         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.loadMotionReadout", "start");
+//             loadMotionReadout();
+//             PlotLog.info("SystemBackendAdapter.loadMotionReadout", "done");
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("loadMotionReadout");
+//         }
 //     }
 //
 //     /**
@@ -396,6 +404,56 @@ package com.ecs.display;
 //         }
 //         wire.clearDepth();
 //         depthCleared = true;
+//     }
+//
+//     /**
+//      * Load COG, SOG, and DSM onto the shared {@link MotionReadout}.
+//      * The strip lives on {@link EngagementView} and is moved onto WC while that
+//      * page is showing; always write through {@link EngagementView#getReadout()}.
+//      * Until wired, leave the dashes. Do not invent course, speed, or DSM here.
+//      *
+//      * <pre>
+//      *   MotionReadout readout = engagementView.getReadout();
+//      *   if (readout == null) {
+//      *       return;
+//      *   }
+//      *   NavigationOwnship navigation = NavigationModel.getOwnShipData();
+//      *   if (navigation == null) {
+//      *       readout.setMotion("", "", "");
+//      *       return;
+//      *   }
+//      *   readout.setCog(formatMotion(navigation.getCourseDeg()));
+//      *   readout.setSog(formatMotion(navigation.getSpeedKnots()));
+//      *   readout.setDsm(formatMotion(navigation.getDsmM()));
+//      * </pre>
+//      */
+//     private void loadMotionReadout() {
+//         if (engagementView == null) {
+//             return;
+//         }
+//         MotionReadout readout = engagementView.getReadout();
+//         if (readout == null) {
+//             PlotLog.missing("SystemBackendAdapter.loadMotionReadout", "readout");
+//             return;
+//         }
+//         // Replace with the real system read. Sample above.
+//         // readout.setCog(...);
+//         // readout.setSog(...);
+//         // readout.setDsm(...);
+//     }
+//
+//     /**
+//      * Number text for a motion field, or "" when the value should show dashes.
+//      * Adjust formatting when the system type is known.
+//      */
+//     private static String formatMotion(double value) {
+//         if (Double.isNaN(value)) {
+//             return "";
+//         }
+//         if (Math.abs(value - Math.rint(value)) < 0.000001d) {
+//             return Long.toString(Math.round(value));
+//         }
+//         return Double.toString(value);
 //     }
 //
 //     /**

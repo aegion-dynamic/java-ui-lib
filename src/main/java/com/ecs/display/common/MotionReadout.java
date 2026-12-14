@@ -13,18 +13,20 @@ import javax.swing.JPanel;
 
 /**
  * COG, SOG, and DSM. One panel, shown on Eng and on WC.
- * SOG is knots. DSM is metres. An empty value shows the dashes.
+ * COG is degrees. SOG is knots. DSM is metres. An empty value shows the dashes.
  */
 public class MotionReadout extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
     private static final Color MAROON = new Color(112, 24, 40);
+    private static final String COG_EMPTY = "-----°";
     private static final String SOG_EMPTY = "-----Kt";
     private static final String DSM_EMPTY = "------m";
     private static final Font FONT = new Font("Dialog", Font.PLAIN, 13);
     private static final int ROW = 26;
 
+    private final JLabel cogValue = valueLabel(COG_EMPTY);
     private final JLabel sogValue = valueLabel(SOG_EMPTY);
     private final JLabel dsmValue = valueLabel(DSM_EMPTY);
 
@@ -32,11 +34,16 @@ public class MotionReadout extends JPanel {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(new Color(28, 28, 30));
         setOpaque(true);
-        add(titleRow("COG"));
+        add(measureRow("COG", cogValue));
         add(Box.createVerticalStrut(3));
         add(measureRow("SOG", sogValue));
         add(Box.createVerticalStrut(3));
         add(measureRow("DSM", dsmValue));
+    }
+
+    /** Course over ground in degrees. Pass "" to show the dashes again. */
+    public void setCog(String value) {
+        show(cogValue, value, COG_EMPTY, "°");
     }
 
     /** Speed over ground. Pass "" to show the dashes again. */
@@ -49,6 +56,11 @@ public class MotionReadout extends JPanel {
         show(dsmValue, value, DSM_EMPTY, "m");
     }
 
+    /** The course-over-ground text. */
+    public String getCog() {
+        return read(cogValue, COG_EMPTY, "°");
+    }
+
     /** The speed-over-ground text. */
     public String getSog() {
         return read(sogValue, SOG_EMPTY, "Kt");
@@ -59,15 +71,13 @@ public class MotionReadout extends JPanel {
         return read(dsmValue, DSM_EMPTY, "m");
     }
 
-    /** The COG and SOG titles. */
-    private static JPanel titleRow(String name) {
-        JPanel row = row();
-        JLabel label = new JLabel(name);
-        label.setFont(FONT);
-        label.setForeground(Color.WHITE);
-        label.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
-        row.add(label, BorderLayout.WEST);
-        return row;
+    /**
+     * Write COG, SOG, and DSM in one call. Null or empty clears that field to dashes.
+     */
+    public void setMotion(String cog, String sog, String dsm) {
+        setCog(cog);
+        setSog(sog);
+        setDsm(dsm);
     }
 
     /** One labelled motion value. */
