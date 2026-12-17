@@ -75,6 +75,11 @@ public class WgView extends JPanel {
     private JComponent depthPanel;
     private JComponent sections;
     private JComponent gaugesBody;
+    private JLabel osWireValue;
+    private JLabel weaponWireValue;
+    private JLabel batteryValue;
+    private JLabel osWpnDpValue;
+    private JLabel wpnTgtDValue;
     private JComponent demonBody;
     private JComponent distanceBody;
     private final JPanel readoutSlot = new JPanel(new BorderLayout());
@@ -290,6 +295,29 @@ public class WgView extends JPanel {
     /** Replace the open body under Gauges. The cyan bar stays. */
     public void setGauges(JComponent next) {
         gaugesBody = swap(gaugesBody, next);
+    }
+
+    /**
+     * Update the gauge value labels. Null leaves that label unchanged.
+     * Bars stay; only the numeric text is refreshed.
+     */
+    public void setGaugeReadings(String osWireNm, String weaponWireNm, String batteryKwh,
+            String osWpnDp, String wpnTgtD) {
+        if (osWireValue != null && osWireNm != null) {
+            osWireValue.setText(osWireNm);
+        }
+        if (weaponWireValue != null && weaponWireNm != null) {
+            weaponWireValue.setText(weaponWireNm);
+        }
+        if (batteryValue != null && batteryKwh != null) {
+            batteryValue.setText(batteryKwh);
+        }
+        if (osWpnDpValue != null && osWpnDp != null) {
+            osWpnDpValue.setText(osWpnDp);
+        }
+        if (wpnTgtDValue != null && wpnTgtD != null) {
+            wpnTgtDValue.setText(wpnTgtD);
+        }
     }
 
     /** Replace the body under Torpedo Trajectory. The cyan bar stays. */
@@ -725,10 +753,15 @@ public class WgView extends JPanel {
         body.setOpaque(false);
         body.setAlignmentX(0f);
         body.add(gap());
-        body.add(meter("OS WIRE (Nm)", GREEN));
-        body.add(meter("Weapon Wire (Nm)", GREEN));
-        body.add(meter("Battery Auto (KWh)", GREEN));
-        body.add(ends("OS/WpnDp", "Wpn/TgtD"));
+        osWireValue = new JLabel("--");
+        weaponWireValue = new JLabel("--");
+        batteryValue = new JLabel("--");
+        body.add(meter("OS WIRE (Nm)", GREEN, osWireValue));
+        body.add(meter("Weapon Wire (Nm)", GREEN, weaponWireValue));
+        body.add(meter("Battery Auto (KWh)", GREEN, batteryValue));
+        osWpnDpValue = new JLabel("--");
+        wpnTgtDValue = new JLabel("--");
+        body.add(ends("OS/WpnDp", "Wpn/TgtD", osWpnDpValue, wpnTgtDValue));
         body.add(bar(RED));
         body.add(gap());
         return body;
@@ -1034,18 +1067,26 @@ public class WgView extends JPanel {
         return block;
     }
 
-    /** One named coloured gauge. */
-    private static JPanel meter(String name, Color color) {
+    /** One named coloured gauge with a live value label. */
+    private static JPanel meter(String name, Color color, JLabel value) {
         JPanel block = new JPanel();
         block.setLayout(new BoxLayout(block, BoxLayout.Y_AXIS));
         block.setOpaque(false);
         block.setAlignmentX(0f);
+        JPanel title = new JPanel(new BorderLayout());
+        title.setOpaque(false);
+        title.setAlignmentX(0f);
         JLabel label = new JLabel(name);
         label.setForeground(Color.WHITE);
         label.setFont(new Font("Dialog", Font.PLAIN, 13));
         label.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
-        label.setAlignmentX(0f);
-        block.add(label);
+        value.setForeground(Color.WHITE);
+        value.setFont(new Font("Dialog", Font.PLAIN, 13));
+        value.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
+        value.setHorizontalAlignment(SwingConstants.RIGHT);
+        title.add(label, BorderLayout.WEST);
+        title.add(value, BorderLayout.EAST);
+        block.add(title);
         block.add(bar(color));
         return block;
     }
@@ -1084,24 +1125,35 @@ public class WgView extends JPanel {
         return line;
     }
 
-    /** The two end labels of a gauge. */
-    private static JPanel ends(String leftText, String rightText) {
+    /** The two end labels of a gauge, each with a live value under the name. */
+    private static JPanel ends(String leftText, String rightText, JLabel leftValue, JLabel rightValue) {
         JPanel line = new JPanel(new BorderLayout());
         line.setOpaque(false);
-        line.setPreferredSize(new Dimension(280, 22));
-        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+        line.setPreferredSize(new Dimension(280, 36));
+        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         line.setAlignmentX(0f);
-        JLabel left = new JLabel(leftText);
-        left.setForeground(Color.WHITE);
-        left.setFont(new Font("Dialog", Font.PLAIN, 13));
-        left.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
-        JLabel right = new JLabel(rightText);
-        right.setForeground(Color.WHITE);
-        right.setFont(new Font("Dialog", Font.PLAIN, 13));
-        right.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
-        line.add(left, BorderLayout.WEST);
-        line.add(right, BorderLayout.EAST);
+        line.add(endColumn(leftText, leftValue), BorderLayout.WEST);
+        line.add(endColumn(rightText, rightValue), BorderLayout.EAST);
         return line;
+    }
+
+    /** Name above value for one gauge end. */
+    private static JPanel endColumn(String name, JLabel value) {
+        JPanel column = new JPanel();
+        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        column.setOpaque(false);
+        JLabel title = new JLabel(name);
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Dialog", Font.PLAIN, 13));
+        title.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
+        title.setAlignmentX(0f);
+        value.setForeground(Color.WHITE);
+        value.setFont(new Font("Dialog", Font.PLAIN, 13));
+        value.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+        value.setAlignmentX(0f);
+        column.add(title);
+        column.add(value);
+        return column;
     }
 
     /** The small marks at the ends of a gauge. */

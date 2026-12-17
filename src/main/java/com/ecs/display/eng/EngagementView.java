@@ -114,6 +114,22 @@ public class EngagementView extends JPanel {
         return selectedEngmId;
     }
 
+    /**
+     * Seed the parameters form for a demo: ENGM ids, engagement boxes, and weapon boxes.
+     * Leaves the parameters card showing.
+     */
+    public void loadDemoParameters(String[] engmIds, Engagement engagement, WeaponConfig weapon) {
+        parameters.setEngmIds(engmIds);
+        if (engagement != null) {
+            parameters.apply(engagement);
+        }
+        if (weapon != null) {
+            parameters.applyWeapon(weapon);
+        }
+        selectedEngmId = parameters.getEngmId();
+        showParameters();
+    }
+
     /** Take the PPI off this view so wire guidance can show it. */
     public GraphicsView detachPlot() {
         remove(plot);

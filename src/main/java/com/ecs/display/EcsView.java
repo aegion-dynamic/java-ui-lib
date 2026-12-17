@@ -133,6 +133,7 @@ public class EcsView extends JFrame {
         engagement.getPlot().setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, !wire);
         engagement.getPlot().setLayerVisible(LayerVisibility.TORPEDO_TRAIL, wire);
         engagement.getPlot().setLayerVisible(LayerVisibility.VISION_CONE, wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.WEAPON_TARGET_BOX, wire);
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */
