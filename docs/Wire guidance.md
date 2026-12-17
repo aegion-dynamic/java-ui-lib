@@ -15,7 +15,7 @@ The left side is a note and the Depth Window. The right side is a column of sect
 | Piece | What you see | How to replace it |
 |---|---|---|
 | PPI | The plot in the left centre. | `placePlot` / `takePlot` on the window. `setNote` still replaces that centre. |
-| Depth Window | Time history (left) and Depth Band (right) under the note. | `setDepthWindow` replaces the panel. Depth data still goes through the methods below. |
+| Depth Window strip | Under the PPI: blue drop-down picks Depth Window, Acoustic Panorama, or Torpedo Perception. | `showDepthPlot(name)`. Depth / panorama / perception data APIs below and in `docs/Depth window plots.md`. |
 | Gauges | The coloured meters. | `setGauges` |
 | Trajectory | The tube drop-down and the trajectory fields. `showTube` sets the tube, for example `"02"`. | `setTrajectory` |
 | Torpedo parameters | A name, an output, and an input on each row. | `setTorpedoParameters` |
@@ -25,9 +25,23 @@ The left side is a note and the Depth Window. The right side is a column of sect
 
 ---
 
-## Depth Window
+## Depth Window strip
 
-The Depth Window is the dark strip under the PPI. It has two plots side by side.
+The dark strip under the PPI hosts **three** graphs. The blue bar is a drop-down:
+
+* **Depth Window** — time history + Depth Band (this section)
+* **Acoustic Panorama** — bearing × elevation style hits (`docs/Depth window plots.md`)
+* **Torpedo Perception** — contact list + plot (`docs/Depth window plots.md`)
+
+```java
+wc.showDepthPlot("Depth Window");
+wc.showDepthPlot("Acoustic Panorama");
+wc.showDepthPlot("Torpedo Perception");
+```
+
+### Depth Window (when selected)
+
+Two plots side by side.
 
 | Side | Class | Axes | What you see |
 |---|---|---|---|

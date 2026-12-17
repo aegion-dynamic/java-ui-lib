@@ -1,6 +1,7 @@
 package com.ecs.display.wg;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -18,6 +19,7 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -26,8 +28,12 @@ import javax.swing.Timer;
 
 import com.ecs.display.common.MotionReadout;
 import com.ecs.display.model.TorpedoParameters;
+import com.ecs.display.plot.AcousticPanoramaGraph;
 import com.ecs.display.plot.DepthBand;
 import com.ecs.display.plot.DepthGraph;
+import com.ecs.display.plot.PanoramaHit;
+import com.ecs.display.plot.PerceptionContact;
+import com.ecs.display.plot.TorpedoPerceptionGraph;
 import com.ecs.display.plot.log.PlotLog;
 import com.ecs.display.plot.GraphicsView;
 import com.ecs.display.model.Trajectory;
@@ -52,9 +58,17 @@ public class WgView extends JPanel {
     private static final Color CYAN = new Color(0, 206, 209);
     private static final Color INK = new Color(16, 18, 20);
     private static final Color PURPLE = new Color(198, 140, 226);
+    private static final Color PLOT_BAR = new Color(70, 150, 210);
     private static final int ROW = 26;
     /** How often the WG page reloads torpedo widgets and depth while it is showing. */
     private static final int PAGE_REFRESH_MS = 500;
+
+    private static final String PLOT_DEPTH = "Depth Window";
+    private static final String PLOT_PANORAMA = "Acoustic Panorama";
+    private static final String PLOT_PERCEPTION = "Torpedo Perception";
+    private static final String CARD_DEPTH = "depth";
+    private static final String CARD_PANORAMA = "panorama";
+    private static final String CARD_PERCEPTION = "perception";
 
     private JComponent leftPanel;
     private JComponent notePanel;
@@ -68,6 +82,11 @@ public class WgView extends JPanel {
     private final WireGuidanceFormPanel forms = new WireGuidanceFormPanel();
     private DepthGraph depthGraph;
     private DepthBand depthBand;
+    private AcousticPanoramaGraph panoramaGraph;
+    private TorpedoPerceptionGraph perceptionGraph;
+    private CardLayout depthPlotCards;
+    private JPanel depthPlotDeck;
+    private JComboBox depthPlotChoice;
     private final Timer pageRefresh;
     private boolean pageActive;
 
@@ -352,9 +371,8 @@ public class WgView extends JPanel {
     }
 
     /**
-     * Depth Window: time history on the left, Depth Band on the right.
-     * Left X is time in seconds (starts at 1000 s, doubles when that limit is reached).
-     * Left Y and the band share depth in metres (0 at the top).
+     * Plot strip under the PPI. The blue bar chooses among Depth Window,
+     * Acoustic Panorama, and Torpedo Perception.
      */
     private JPanel depthWindow() {
         JPanel depth = new JPanel(new BorderLayout());
@@ -362,19 +380,26 @@ public class WgView extends JPanel {
         depth.setPreferredSize(new Dimension(100, 300));
         depth.setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, new Color(70, 70, 74)));
 
+        depthPlotChoice = new JComboBox(new String[] {
+            PLOT_DEPTH, PLOT_PANORAMA, PLOT_PERCEPTION
+        });
+        depthPlotChoice.setFont(new Font("Dialog", Font.PLAIN, 14));
+        depthPlotChoice.setBackground(PLOT_BAR);
+        depthPlotChoice.setForeground(Color.WHITE);
+        depthPlotChoice.setFocusable(false);
+        depthPlotChoice.addActionListener(new ActionListener() {
+            /** Shows the plot named in the blue strip. */
+            public void actionPerformed(ActionEvent event) {
+                showSelectedDepthPlot();
+            }
+        });
+
         JPanel header = new JPanel(new BorderLayout());
-        header.setOpaque(false);
-        JLabel title = new JLabel("Depth Window");
-        title.setForeground(new Color(220, 220, 220));
-        title.setFont(new Font("Dialog", Font.PLAIN, 16));
-        title.setBorder(BorderFactory.createEmptyBorder(6, 12, 0, 12));
-        JLabel bandTitle = new JLabel("Depth Band");
-        bandTitle.setForeground(new Color(220, 220, 220));
-        bandTitle.setFont(new Font("Dialog", Font.PLAIN, 13));
-        bandTitle.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 10));
-        bandTitle.setHorizontalAlignment(SwingConstants.RIGHT);
-        header.add(title, BorderLayout.WEST);
-        header.add(bandTitle, BorderLayout.EAST);
+        header.setBackground(PLOT_BAR);
+        header.setOpaque(true);
+        header.setPreferredSize(new Dimension(100, 28));
+        header.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
+        header.add(depthPlotChoice, BorderLayout.CENTER);
         depth.add(header, BorderLayout.NORTH);
 
         depthGraph = new DepthGraph();
@@ -382,13 +407,51 @@ public class WgView extends JPanel {
         depthBand.setPreferredSize(new Dimension(96, 100));
         depthBand.setCeilingDepth(0);
         depthBand.setFloorDepth(600);
+        JPanel depthPlots = new JPanel(new BorderLayout(4, 0));
+        depthPlots.setOpaque(false);
+        depthPlots.add(depthGraph, BorderLayout.CENTER);
+        depthPlots.add(depthBand, BorderLayout.EAST);
 
-        JPanel plots = new JPanel(new BorderLayout(4, 0));
-        plots.setOpaque(false);
-        plots.add(depthGraph, BorderLayout.CENTER);
-        plots.add(depthBand, BorderLayout.EAST);
-        depth.add(plots, BorderLayout.CENTER);
+        panoramaGraph = new AcousticPanoramaGraph();
+        perceptionGraph = new TorpedoPerceptionGraph();
+
+        depthPlotCards = new CardLayout();
+        depthPlotDeck = new JPanel(depthPlotCards);
+        depthPlotDeck.setOpaque(false);
+        depthPlotDeck.add(depthPlots, CARD_DEPTH);
+        depthPlotDeck.add(panoramaGraph, CARD_PANORAMA);
+        depthPlotDeck.add(perceptionGraph, CARD_PERCEPTION);
+        depth.add(depthPlotDeck, BorderLayout.CENTER);
+        depthPlotCards.show(depthPlotDeck, CARD_DEPTH);
         return depth;
+    }
+
+    /** Shows the plot chosen in the blue strip drop-down. */
+    private void showSelectedDepthPlot() {
+        if (depthPlotChoice == null || depthPlotCards == null) {
+            return;
+        }
+        Object item = depthPlotChoice.getSelectedItem();
+        String name = item == null ? PLOT_DEPTH : item.toString();
+        if (PLOT_PANORAMA.equals(name)) {
+            depthPlotCards.show(depthPlotDeck, CARD_PANORAMA);
+        } else if (PLOT_PERCEPTION.equals(name)) {
+            depthPlotCards.show(depthPlotDeck, CARD_PERCEPTION);
+        } else {
+            depthPlotCards.show(depthPlotDeck, CARD_DEPTH);
+        }
+    }
+
+    /**
+     * Select which plot is under the PPI: {@code "Depth Window"},
+     * {@code "Acoustic Panorama"}, or {@code "Torpedo Perception"}.
+     */
+    public void showDepthPlot(String name) {
+        if (depthPlotChoice == null || name == null) {
+            return;
+        }
+        depthPlotChoice.setSelectedItem(name);
+        showSelectedDepthPlot();
     }
 
     /**
@@ -489,6 +552,109 @@ public class WgView extends JPanel {
     /** Turns time-axis auto-doubling on or off for the left graph. Default is on. */
     public void setDepthAutoGrowTime(boolean on) {
         depthGraph.setAutoGrowTime(on);
+    }
+
+    /**
+     * Replace every acoustic-panorama hit for the selected torpedo.
+     * {@code x} / {@code y} are axis values (defaults: bearing −60…60, elevation 30…−30).
+     * {@code level} is optional strength 0…1 (null → all 1.0).
+     */
+    public void loadAllPanoramaHits(double[] x, double[] y, double[] level) {
+        panoramaGraph.setBulk(x, y, level);
+    }
+
+    /** Replace every acoustic-panorama hit. */
+    public void loadAllPanoramaHits(PanoramaHit[] hits) {
+        panoramaGraph.setBulk(hits);
+    }
+
+    /** Append one panorama hit. Level 0…1. */
+    public void addPanoramaHit(double x, double y, double level) {
+        panoramaGraph.addHit(x, y, level);
+    }
+
+    /** Append one panorama hit. */
+    public void addPanoramaHit(PanoramaHit hit) {
+        panoramaGraph.addHit(hit);
+    }
+
+    /** Clear panorama hits. Axes stay. */
+    public void clearPanorama() {
+        panoramaGraph.clear();
+    }
+
+    /** Panorama X range (default −60…60). Max must be greater than min. */
+    public void setPanoramaXRange(double min, double max) {
+        panoramaGraph.setXRange(min, max);
+    }
+
+    /**
+     * Panorama Y range. {@code top} is drawn at the top, {@code bottom} at the bottom
+     * (default top=30, bottom=−30).
+     */
+    public void setPanoramaYRange(double top, double bottom) {
+        panoramaGraph.setYRange(top, bottom);
+    }
+
+    /**
+     * Replace Torpedo Perception contact rows.
+     * {@code bearings} / {@code ranges} same length. {@code ids} optional.
+     */
+    public void loadAllPerceptionContacts(double[] bearings, double[] ranges, String[] ids) {
+        perceptionGraph.setContactsBulk(bearings, ranges, ids);
+    }
+
+    /** Replace Torpedo Perception contact rows. */
+    public void loadAllPerceptionContacts(PerceptionContact[] contacts) {
+        perceptionGraph.setContactsBulk(contacts);
+    }
+
+    /** Append one perception contact row. */
+    public void addPerceptionContact(double bearing, double range) {
+        perceptionGraph.addContact(bearing, range);
+    }
+
+    /** Append one perception contact row. */
+    public void addPerceptionContact(PerceptionContact contact) {
+        perceptionGraph.addContact(contact);
+    }
+
+    /** Clear perception contact rows. Plot points stay. */
+    public void clearPerceptionContacts() {
+        perceptionGraph.clearContacts();
+    }
+
+    /**
+     * Replace the Torpedo Perception plot line.
+     * Defaults: X 0…6, Y 0…600 (Y increases downward).
+     */
+    public void loadAllPerceptionPlotPoints(double[] x, double[] y) {
+        perceptionGraph.setPlotBulk(x, y);
+    }
+
+    /** Append one perception plot sample. */
+    public void addPerceptionPlotPoint(double x, double y) {
+        perceptionGraph.addPlotPoint(x, y);
+    }
+
+    /** Clear the perception plot line. Contact rows stay. */
+    public void clearPerceptionPlot() {
+        perceptionGraph.clearPlot();
+    }
+
+    /** Clear perception contacts and plot. */
+    public void clearPerception() {
+        perceptionGraph.clear();
+    }
+
+    /** Perception plot X range (default 0…6). */
+    public void setPerceptionPlotXRange(double min, double max) {
+        perceptionGraph.setPlotXRange(min, max);
+    }
+
+    /** Perception plot Y range (default 0…600, downward). */
+    public void setPerceptionPlotYRange(double min, double max) {
+        perceptionGraph.setPlotYRange(min, max);
     }
 
     /** Moves band ownship to the latest history depth, when the line is not empty. */
