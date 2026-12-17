@@ -2,7 +2,7 @@
 
 This page is the wire-guidance view. The class is `WgView`. Two forms on it hold values you can load and read:
 
-* **Torpedo Trajectory.** One copy of the boxes for each tube. There are eight tubes, `01` through `08`.
+* **Torpedo Trajectory.** One form for the selected tube. The drop-down chooses among `01` through `08`; load refreshes that same form.
 * **Torpedo Parameters.** One table for the whole page. It is not split by tube.
 
 A box holds text. A number is still text while it is on the form. `Convert` turns text into a number, and a number back into text.
@@ -20,7 +20,7 @@ You build one record and call one apply method. The engagement form and the weap
 | Engagement Parameters | One engagement on screen | `apply(engagement)` writes every box. `applyWeapon(config)` writes the weapon boxes. |
 | Weapon configuration | One config on the create or modify form | The panel takes one `WeaponConfig` and writes the boxes. OK checks the limits. |
 | Torpedo Parameters | One table for the whole page | `applyTorpedoParameters(value)` |
-| Torpedo Trajectory | One record per tube, `01` through `08` | `applyTrajectory("02", value)` |
+| Torpedo Trajectory | One form for the selected tube (`01`–`08`) | `applyTrajectory("02", value)` writes that shared form |
 
 Torpedo parameters is one apply, the same as one engagement. Build a `TorpedoParameters`, set the strings, call apply once. A null property blanks that cell.
 

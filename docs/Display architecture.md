@@ -96,7 +96,7 @@ The depth graph already keeps the points it is drawing. `WgView` calls `loadAllD
 
 If their torpedo model has no depth series, the depth points are the one drawing struct we add, and only the graph holds them. Nothing else stores them.
 
-While WC is showing, `WgView` runs a 500 ms timer (`setPageActive`). Each tick reloads torpedo widgets with `loadTorpedoes` and pulls depth from the adapter stubs into those two depth calls. Eng does not run that timer. See `docs/Wire guidance.md` (Page scheduler).
+While WC is showing, `WgView` runs a 500 ms timer (`setPageActive`). Each tick reloads the selected tube with `loadSelectedTorpedo` and pulls depth from the adapter stubs into those two depth calls. Eng does not run that timer. See `docs/Wire guidance.md` (Page scheduler).
 
 ---
 
@@ -117,9 +117,9 @@ EngagementView, on the event thread
     graphics.setScene(snapshot)
 
 WgView, on the event thread (500 ms page scheduler while WC is showing)
-    loadTorpedoes()
-        reads every tube from their collection
-        applyTrajectory / applyTorpedoParameters onto the widgets
+    loadSelectedTorpedo()
+        reads the selected tube from their collection
+        applyTrajectory / applyTorpedoParameters onto the one form
     refreshDepth()
         loadAllDepthPoints(x, y) when a full series is ready
         or addOneDepthPoint(x, y) for one new sample

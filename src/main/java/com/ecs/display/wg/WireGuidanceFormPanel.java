@@ -1,7 +1,6 @@
 package com.ecs.display.wg;
 
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -42,8 +41,9 @@ import com.ecs.display.model.Trajectory;
 
 /**
  * Wire guidance forms, as one panel.
- * Torpedo Trajectory (tubes 01 through 08) and Torpedo Parameters.
- * Add this panel to a layout. Call apply and read on it.
+ * Torpedo Trajectory (one form for the selected tube) and Torpedo Parameters.
+ * The tube drop-down only chooses which tube is showing; load that tube's data
+ * into the same fields. Add this panel to a layout. Call apply and read on it.
  * The body scrolls when the slot is shorter than the fields.
  * {@link WgView} shows this same panel in its right column.
  */
@@ -64,34 +64,32 @@ public class WireGuidanceFormPanel extends JPanel {
 
     private JLabel trajectoryTitle;
     private JComponent trajectoryBlock;
-    private CardLayout trajectoryCards;
-    private JPanel trajectoryDeck;
     private JComboBox trajectoryTubes;
     private boolean choosingTube;
     private boolean filling;
     private final List trajectorySendListeners = new ArrayList();
     private final List parametersSendListeners = new ArrayList();
     private JComponent torpedoParametersBody;
-    private final JTextField[] rt = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] maxRt = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wtb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] tthb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] ttvb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wr = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] apfDtn = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] achm = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] ndb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] lat = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] lon = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] ttr = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wtr = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wCoOutput = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wSpOutput = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wDpOutput = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wCo = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wSp = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wDp = new JTextField[TUBE_NAMES.length];
-    private final JComboBox[] tgtId = new JComboBox[TUBE_NAMES.length];
+    private JTextField rt;
+    private JTextField maxRt;
+    private JTextField wtb;
+    private JTextField tthb;
+    private JTextField ttvb;
+    private JTextField wr;
+    private JTextField apfDtn;
+    private JTextField achm;
+    private JTextField ndb;
+    private JTextField lat;
+    private JTextField lon;
+    private JTextField ttr;
+    private JTextField wtr;
+    private JTextField wCoOutput;
+    private JTextField wSpOutput;
+    private JTextField wDpOutput;
+    private JTextField wCo;
+    private JTextField wSp;
+    private JTextField wDp;
+    private JComboBox tgtId;
     private JTextField enableDistOutput;
     private JTextField enableDistInput;
     private JComboBox saPatternOutput;
@@ -173,7 +171,11 @@ public class WireGuidanceFormPanel extends JPanel {
         torpedoParametersBody = swap(torpedoParametersBody, next);
     }
 
-    /** Show one tube, 01 through 08, and open the trajectory section. */
+    /**
+     * Show one tube, 01 through 08, and open the trajectory section.
+     * Only the title and drop-down change; the same form fields stay on screen.
+     * Call {@link #applyTrajectory} (or load from {@link WgView}) to fill them.
+     */
     public void showTube(String tube) {
         int index = tubeIndex(tube);
         if (choosingTube || index < 0) {
@@ -182,7 +184,6 @@ public class WireGuidanceFormPanel extends JPanel {
         String name = TUBE_NAMES[index];
         choosingTube = true;
         trajectoryTubes.setSelectedItem(name);
-        trajectoryCards.show(trajectoryDeck, name);
         trajectoryTitle.setText("Torpedo Trajectory - Tube:" + name);
         trajectoryBlock.setVisible(true);
         packOpenSections();
@@ -213,7 +214,10 @@ public class WireGuidanceFormPanel extends JPanel {
         return filling || choosingTube;
     }
 
-    /** Blank one tube. "02" and "2" are the same tube. The visible tube does not change. */
+    /**
+     * Blank the trajectory form. {@code tube} must be 01 through 08 (same rules as apply).
+     * There is only one form, so this clears whatever is on screen.
+     */
     public void clearTrajectory(String tube) {
         applyTrajectory(tube, new Trajectory());
     }
@@ -247,68 +251,71 @@ public class WireGuidanceFormPanel extends JPanel {
     }
 
     /**
-     * Write one tube's trajectory boxes.
+     * Write the trajectory form (the selected tube's boxes on screen).
+     * {@code tube} must be 01 through 08 so callers keep the same signature;
+     * the form is shared, so the values always go to the visible fields.
      * "02" and "2" are the same tube. A missing tube or a null value leaves the form as it is.
      */
     public void applyTrajectory(String tube, Trajectory value) {
-        int index = tubeIndex(tube);
-        if (index < 0 || value == null) {
+        if (tubeIndex(tube) < 0 || value == null) {
             return;
         }
         filling = true;
         try {
-            text(rt[index], value.getRt());
-            text(maxRt[index], value.getMaxRt());
-            text(wtb[index], value.getWtb());
-            text(tthb[index], value.getTthb());
-            text(ttvb[index], value.getTtvb());
-            text(wr[index], value.getWr());
-            text(apfDtn[index], value.getApfDtn());
-            text(achm[index], value.getAchm());
-            text(ndb[index], value.getNdb());
-            text(lat[index], value.getLat());
-            text(lon[index], value.getLon());
-            text(ttr[index], value.getTtr());
-            text(wtr[index], value.getWtr());
-            text(wCoOutput[index], value.getWCoOutput());
-            text(wSpOutput[index], value.getWSpOutput());
-            text(wDpOutput[index], value.getWDpOutput());
-            text(wCo[index], value.getWCo());
-            text(wSp[index], value.getWSp());
-            text(wDp[index], value.getWDp());
-            select(tgtId[index], value.getTgtId());
+            text(rt, value.getRt());
+            text(maxRt, value.getMaxRt());
+            text(wtb, value.getWtb());
+            text(tthb, value.getTthb());
+            text(ttvb, value.getTtvb());
+            text(wr, value.getWr());
+            text(apfDtn, value.getApfDtn());
+            text(achm, value.getAchm());
+            text(ndb, value.getNdb());
+            text(lat, value.getLat());
+            text(lon, value.getLon());
+            text(ttr, value.getTtr());
+            text(wtr, value.getWtr());
+            text(wCoOutput, value.getWCoOutput());
+            text(wSpOutput, value.getWSpOutput());
+            text(wDpOutput, value.getWDpOutput());
+            text(wCo, value.getWCo());
+            text(wSp, value.getWSp());
+            text(wDp, value.getWDp());
+            select(tgtId, value.getTgtId());
         } finally {
             filling = false;
         }
     }
 
-    /** The text now in that tube's boxes, or null when the tube is not 01 through 08. */
+    /**
+     * The text now in the trajectory form, or null when {@code tube} is not 01 through 08.
+     * There is one form for the selected tube; {@code tube} is only checked for validity.
+     */
     public Trajectory readTrajectory(String tube) {
-        int index = tubeIndex(tube);
-        if (index < 0) {
+        if (tubeIndex(tube) < 0) {
             return null;
         }
         Trajectory value = new Trajectory();
-        value.setRt(rt[index].getText());
-        value.setMaxRt(maxRt[index].getText());
-        value.setWtb(wtb[index].getText());
-        value.setTthb(tthb[index].getText());
-        value.setTtvb(ttvb[index].getText());
-        value.setWr(wr[index].getText());
-        value.setApfDtn(apfDtn[index].getText());
-        value.setAchm(achm[index].getText());
-        value.setNdb(ndb[index].getText());
-        value.setLat(lat[index].getText());
-        value.setLon(lon[index].getText());
-        value.setTtr(ttr[index].getText());
-        value.setWtr(wtr[index].getText());
-        value.setWCoOutput(wCoOutput[index].getText());
-        value.setWSpOutput(wSpOutput[index].getText());
-        value.setWDpOutput(wDpOutput[index].getText());
-        value.setWCo(wCo[index].getText());
-        value.setWSp(wSp[index].getText());
-        value.setWDp(wDp[index].getText());
-        value.setTgtId(selected(tgtId[index]));
+        value.setRt(rt.getText());
+        value.setMaxRt(maxRt.getText());
+        value.setWtb(wtb.getText());
+        value.setTthb(tthb.getText());
+        value.setTtvb(ttvb.getText());
+        value.setWr(wr.getText());
+        value.setApfDtn(apfDtn.getText());
+        value.setAchm(achm.getText());
+        value.setNdb(ndb.getText());
+        value.setLat(lat.getText());
+        value.setLon(lon.getText());
+        value.setTtr(ttr.getText());
+        value.setWtr(wtr.getText());
+        value.setWCoOutput(wCoOutput.getText());
+        value.setWSpOutput(wSpOutput.getText());
+        value.setWDpOutput(wDpOutput.getText());
+        value.setWCo(wCo.getText());
+        value.setWSp(wSp.getText());
+        value.setWDp(wDp.getText());
+        value.setTgtId(selected(tgtId));
         return value;
     }
 
@@ -434,8 +441,8 @@ public class WireGuidanceFormPanel extends JPanel {
     }
 
     /**
-     * Torpedo Trajectory. Tubes are 01 through 08. Each tube keeps its own fields.
-     * The cyan title shows the tube that is selected.
+     * Torpedo Trajectory. One form for the selected tube (01 through 08).
+     * The cyan title shows which tube is selected.
      */
     private JPanel trajectorySection() {
         trajectoryTitle = new JLabel("Torpedo Trajectory - Tube:06", SwingConstants.CENTER);
@@ -474,16 +481,8 @@ public class WireGuidanceFormPanel extends JPanel {
         return group;
     }
 
-    /** The tube choice and the trajectory fields. */
+    /** The tube choice and the single trajectory form. */
     private JPanel trajectoryBody() {
-        trajectoryCards = new CardLayout();
-        trajectoryDeck = new JPanel(trajectoryCards);
-        trajectoryDeck.setOpaque(false);
-        for (int i = 0; i < TUBE_NAMES.length; i++) {
-            trajectoryDeck.add(trajectoryForm(i), TUBE_NAMES[i]);
-        }
-        trajectoryCards.show(trajectoryDeck, "06");
-
         trajectoryTubes = new JComboBox(TUBE_NAMES);
         trajectoryTubes.setSelectedItem("06");
         trajectoryTubes.setFont(new Font("Dialog", Font.PLAIN, 11));
@@ -509,7 +508,7 @@ public class WireGuidanceFormPanel extends JPanel {
         stack.add(gap());
         stack.add(trajRow(null, sideField("Tube", shell)));
         stack.add(gap());
-        stack.add(trajectoryDeck);
+        stack.add(trajectoryForm());
         return stack;
     }
 
@@ -564,56 +563,56 @@ public class WireGuidanceFormPanel extends JPanel {
         return item == null ? "" : item.toString();
     }
 
-    /** One tube. Left bars are output. White boxes on the right are input. */
-    private JPanel trajectoryForm(int index) {
-        rt[index] = readout("0:0:0");
-        maxRt[index] = whiteBox();
-        wtb[index] = readout("");
-        tthb[index] = readout("");
-        ttvb[index] = whiteBox();
-        wr[index] = readout("");
-        apfDtn[index] = whiteBox();
-        achm[index] = readout("");
-        ndb[index] = readout("");
-        lat[index] = readout("");
-        lon[index] = whiteBox();
-        ttr[index] = readout("");
-        wtr[index] = whiteBox();
-        wCoOutput[index] = readout("");
-        wSpOutput[index] = readout("");
-        wDpOutput[index] = readout("");
-        wCo[index] = whiteBox();
-        wSp[index] = whiteBox();
-        wDp[index] = whiteBox();
-        tgtId[index] = tinyChoice();
+    /** The selected tube's fields. Left bars are output. White boxes on the right are input. */
+    private JPanel trajectoryForm() {
+        rt = readout("0:0:0");
+        maxRt = whiteBox();
+        wtb = readout("");
+        tthb = readout("");
+        ttvb = whiteBox();
+        wr = readout("");
+        apfDtn = whiteBox();
+        achm = readout("");
+        ndb = readout("");
+        lat = readout("");
+        lon = whiteBox();
+        ttr = readout("");
+        wtr = whiteBox();
+        wCoOutput = readout("");
+        wSpOutput = readout("");
+        wDpOutput = readout("");
+        wCo = whiteBox();
+        wSp = whiteBox();
+        wDp = whiteBox();
+        tgtId = tinyChoice();
 
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
         form.setAlignmentX(0f);
-        form.add(trajRow(greyBar("RT", rt[index]), sideField("Max RT", maxRt[index])));
+        form.add(trajRow(greyBar("RT", rt), sideField("Max RT", maxRt)));
         form.add(gap());
-        form.add(trajRow(greyBar("WTB", wtb[index]), null));
+        form.add(trajRow(greyBar("WTB", wtb), null));
         form.add(gap());
-        form.add(trajRow(greyBar("TTHB", tthb[index]), sideField("TTVB", ttvb[index])));
+        form.add(trajRow(greyBar("TTHB", tthb), sideField("TTVB", ttvb)));
         form.add(gap());
-        form.add(trajRow(greyBar("WR", wr[index]), sideField("ApfDtn", apfDtn[index])));
+        form.add(trajRow(greyBar("WR", wr), sideField("ApfDtn", apfDtn)));
         form.add(gap());
-        form.add(trajRow(greyBar("Achm", achm[index]), null));
+        form.add(trajRow(greyBar("Achm", achm), null));
         form.add(gap());
-        form.add(trajRow(greyBar("NDB", ndb[index]), null));
+        form.add(trajRow(greyBar("NDB", ndb), null));
         form.add(gap());
-        form.add(trajRow(greyBar("Lat", lat[index]), sideField("Lon", lon[index])));
+        form.add(trajRow(greyBar("Lat", lat), sideField("Lon", lon)));
         form.add(gap());
-        form.add(trajRow(greyBar("TTR", ttr[index]), sideField("WTR", wtr[index])));
+        form.add(trajRow(greyBar("TTR", ttr), sideField("WTR", wtr)));
         form.add(gap());
-        form.add(trajRow(greyBar("WCo", wCoOutput[index]), sideField("WCo", wCo[index])));
+        form.add(trajRow(greyBar("WCo", wCoOutput), sideField("WCo", wCo)));
         form.add(gap());
-        form.add(trajRow(greyBar("WSp", wSpOutput[index]), sideField("WSp", wSp[index])));
+        form.add(trajRow(greyBar("WSp", wSpOutput), sideField("WSp", wSp)));
         form.add(gap());
-        form.add(trajRow(greyBar("WDp", wDpOutput[index]), sideField("WDp", wDp[index])));
+        form.add(trajRow(greyBar("WDp", wDpOutput), sideField("WDp", wDp)));
         form.add(gap());
-        form.add(trajRow(greyBar("TGT ID", tgtId[index]), sendBox(trajectorySendListeners, "trajectory-send")));
+        form.add(trajRow(greyBar("TGT ID", tgtId), sendBox(trajectorySendListeners, "trajectory-send")));
         return form;
     }
 

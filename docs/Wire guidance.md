@@ -102,14 +102,14 @@ Each tick calls `refreshPage()` on the event thread:
 
 ```text
 refreshPage
-    loadTorpedoes()          fill trajectory + parameter widgets from the adapter
+    loadSelectedTorpedo()    fill the one trajectory form + parameters for the selected tube
     refreshDepth()
         depthSeriesFromAdapter()     → loadAllDepthPoints(x, y)   if a full series is ready
         else nextDepthPointFromAdapter() → addOneDepthPoint(x, y) if one new sample is ready
         else leave the Depth Window as it is
 ```
 
-`loadTorpedoes()` is the same call used when a tube key loads the forms. A null list from `torpedoesFromAdapter()` means the adapter is not wired yet; the boxes stay as they are. An empty list clears every tube and the parameter table. Details are under **Loading and reading the forms** below and in `docs/Loading a tube.md`.
+`loadSelectedTorpedo()` (and `loadTorpedoes()`, which calls it) fills the single trajectory form for `getSelectedTube()`. There are not eight hidden tube forms. A null list from `torpedoesFromAdapter()` means the adapter is not wired yet; the boxes stay as they are. Details are under **Loading and reading the forms** below and in `docs/Loading a tube.md`.
 
 ### Depth load functions
 
@@ -138,7 +138,7 @@ Three private methods on `WgView` return null until you fill them in. The schedu
 
 | Stub | Return when ready | Scheduler uses it to |
 |---|---|---|
-| `torpedoesFromAdapter()` | `List` of tube / trajectory / parameters (see the sample in the source) | `loadTorpedoes()` |
+| `torpedoesFromAdapter()` | `List` of tube / trajectory / parameters (see the sample in the source) | `loadSelectedTorpedo()` |
 | `depthSeriesFromAdapter()` | `new double[][] { timesSeconds, depthsMetres }` | `loadAllDepthPoints` |
 | `nextDepthPointFromAdapter()` | `new double[] { timeSeconds, depthMetres }` | `addOneDepthPoint` |
 

@@ -119,7 +119,7 @@ public class WgView extends JPanel {
     }
 
     /**
-     * One WG refresh tick: load torpedo data into the widgets, then pull depth
+     * One WG refresh tick: load the selected tube into the widgets, then pull depth
      * into the Depth Window (all points when the adapter has a series, otherwise
      * one new point when the adapter has a sample).
      */
@@ -127,7 +127,7 @@ public class WgView extends JPanel {
         if (!pageActive) {
             return;
         }
-        loadTorpedoes();
+        loadSelectedTorpedo();
         refreshDepth();
     }
 
@@ -612,43 +612,16 @@ public class WgView extends JPanel {
     }
 
     /**
-     * Load every tube, then the parameter table, from the adapter.
-     * No arguments. Call this when the wire-guidance page opens, and again
-     * when the whole bag should be replaced:
+     * Load the selected tube (and its parameters) from the adapter.
+     * The trajectory form shows one tube at a time, so this matches
+     * {@link #loadSelectedTorpedo()}. Kept as a name callers already use.
      *
      * <pre>
      *   wire.loadTorpedoes();
      * </pre>
-     *
-     * A null list from the adapter means it is not wired yet, and the form
-     * stays as it is. An empty list clears every tube and the parameter table.
-     * Each later entry is cleared and then applied. The parameter table is one
-     * for the page: the last non-null parameters in the list is the one applied.
      */
     public void loadTorpedoes() {
-        List incoming = torpedoesFromAdapter();
-        if (incoming == null) {
-            return;
-        }
-        String[] tubes = new String[] {"01", "02", "03", "04", "05", "06", "07", "08"};
-        for (int i = 0; i < tubes.length; i++) {
-            clearTrajectory(tubes[i]);
-        }
-        clearTorpedoParameters();
-        TorpedoParameters parameters = null;
-        for (int i = 0; i < incoming.size(); i++) {
-            PulledTorpedo pulled = (PulledTorpedo) incoming.get(i);
-            if (pulled == null || pulled.trajectory == null) {
-                continue;
-            }
-            applyTrajectory(pulled.tube, pulled.trajectory);
-            if (pulled.parameters != null) {
-                parameters = pulled.parameters;
-            }
-        }
-        if (parameters != null) {
-            applyTorpedoParameters(parameters);
-        }
+        loadSelectedTorpedo();
     }
 
     /**
