@@ -13,7 +13,7 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 
 ## Which get and set is which box
 
-`Engagement` stores strings under abstract names. Each get and set below is the same string. `apply` calls the getter and writes the box. No screen code calls these setters. A name that is not in this table is stored on `Engagement` and is not a box on this form: `p7`, `field4`, `field5`, `field6`.
+`Engagement` stores strings. `apply` calls the getter and writes the box. TRACK, TR, TCo, TSp, ATB, and Type use those names on `Engagement`. The older boxes still use the abstract names. A name that is not in this table is stored on `Engagement` and is not a box on this form: `p7`, `field4`, `field5`, `field6`.
 
 | Form field | `Engagement` get and set | Data |
 |---|---|---|
@@ -24,8 +24,14 @@ The `get…` methods read the boxes back when you save. Their weapon-config type
 | TB | `getP1` / `setP1` | Number text. |
 | RB | `getP2` / `setP2` | Number text. |
 | Dp | `getP4` / `setP4` | Number text. |
-| Lng | `getP8` / `setP8` | Number text. |
-| Lat | `getP9` / `setP9` | Number text. |
+| Lng | `getP8` / `setP8` | Number text. The panel reads it with `getLng` and writes it with `setLng`. |
+| Lat | `getP9` / `setP9` | Number text. The panel reads it with `getLat` and writes it with `setLat`. |
+| TRACK | `getTrack` / `setTrack` | Number text. The panel reads it with `getTrack` and writes it with `setTrack`. |
+| TR | `getTr` / `setTr` | Number text. The panel reads it with `getTr` and writes it with `setTr`. |
+| TCo | `getTCo` / `setTCo` | Number text. Target course. The panel reads it with `getTCo` and writes it with `setTCo`. |
+| TSp | `getTSp` / `setTSp` | Number text. Target speed. The panel reads it with `getTSp` and writes it with `setTSp`. |
+| ATB | `getAtb` / `setAtb` | Number text. The panel reads it with `getAtb` and writes it with `setAtb`. |
+| Type | `getTargetType` / `setTargetType` | `Sub Surface` or `Surface`. `apply` selects that row. The panel `getTargetType` returns `TargetType`. `setTargetType` selects it. |
 | WCse | `getField1` / `setField1` | Number text. |
 | Prog CSe | `getGroup2` / `setGroup2` | Number text. |
 | ITA | `getGroup3` / `setGroup3` | Number text. |
@@ -60,7 +66,7 @@ Number text here is an unsigned decimal such as `12` or `12.5`. `apply` drops a 
 
 `getAsh` and `WeaponConfig.getAsh` share a combo that is not placed on the form. ASH is not a visible field.
 
-These labels are drawn and have no getter and no setter: TRACK, TR, TCo, TSp, ATB.
+TB, RB, and Dp use the same panel get and set names: `getTb` / `setTb`, `getRb` / `setRb`, `getDp` / `setDp`.
 
 ---
 
@@ -79,11 +85,13 @@ These labels are drawn and have no getter and no setter: TRACK, TR, TCo, TSp, AT
 | Attack mode | drop-down | `Sub Surface`, `Surface`. |
 | Wake Sensor | drop-down | `OFF`, `ON`. |
 | Guidance Mode | drop-down | `Bg Rider Out`, `CCM`, `TCCM`. |
-| TRACK, TB, TR, TSp, ATB, Lng | text | Target parameters. |
-| RB, Dp, TCo, Lat | text | Target parameters, right column. |
-| Type | drop-down | Target parameters. `Sub Surface`, `Surface`. Starts blank. |
+| TRACK, TB, TR, TSp, ATB, Lng | text | Target parameters. Each has a panel get and set. |
+| RB, Dp, TCo, Lat | text | Target parameters, right column. Each has a panel get and set. |
+| Type | drop-down | Target parameters. `Sub Surface`, `Surface`. Starts blank. `apply` writes `Engagement.getTargetType`. |
 
-ASH is not on this form. Sonar Range is the calculated box `applyWeapon` writes, from `getAttackSonarRange`. TRACK, TR, TCo, TSp, and ATB are drawn and are not read or written by `apply` or `applyWeapon`.
+ASH is not on this form. Sonar Range is the calculated box `applyWeapon` writes, from `getAttackSonarRange`. `apply` writes TRACK, TR, TCo, TSp, ATB, and Type from the engagement.
+
+Choosing an id in the ENGM drop-down calls `clearDetails` before any other listener. That blanks every box except the selected id. `apply` clears the same way, then writes the engagement, so a box the new engagement does not fill stays blank.
 
 List mode locks every field except ENGM and shows Cancel.
 

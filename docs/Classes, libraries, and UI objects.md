@@ -32,7 +32,7 @@ This project
     com.ecs.display.eng.EngagementView the Eng page
     com.ecs.display.wg.WgView          the wire-guidance page
     page.FunctionKeyBar                the F1–F12 footer
-    page.MotionReadout                 COG, SOG, and DSM, shared by Eng and WC
+    page.MotionReadout                 COG (°), SOG (Kt), and DSM (m), shared by Eng and WC
     page.EngagementParametersPanel     lower-right form when the window opens
     page.CreateWeaponConfigPanel      weapon form after F4, then the F1 key
     page.ModifyWeaponConfigPanel      weapon form after F4, then the F2 key
@@ -93,7 +93,7 @@ FunctionPage                         a JFrame, the operating-system window
    │  │  ├─ dark area
    │  │  └─ blue block                resultLabel
    │  └─ right
-   │     ├─ MotionReadout              COG, SOG (Kt), DSM (m)
+   │     ├─ MotionReadout              COG (°), SOG (Kt), DSM (m)
    │     └─ form slot
    │        ├─ EngagementParametersPanel    at open
    │        └─ ListEngagementPanel           F5, the same form locked

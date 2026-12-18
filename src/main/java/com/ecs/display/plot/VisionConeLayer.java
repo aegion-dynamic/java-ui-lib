@@ -37,7 +37,7 @@ public class VisionConeLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(centre, scene.worldRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         WeaponData[] weapons = scene.getWeapons();
         for (int i = 0; i < weapons.length; i++) {

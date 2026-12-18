@@ -3,7 +3,7 @@ package com.ecs.display.plot;
 import com.ecs.display.plot.geo.LatLon;
 
 /**
- * One weapon on the PPI: opaque id, trail points plus ASH and vision parameters.
+ * One weapon on the PPI: opaque id, trail points plus vision parameters.
  * Every weapon in the scene bag is painted; the id is stored text, not matched.
  */
 public class WeaponData {
@@ -13,12 +13,6 @@ public class WeaponData {
     private WeaponTrailPoint[] trailPoints;
     private LatLon targetBoxPosition;
     private WeaponTargetBoxState targetBoxState;
-    private double ashCriticalDistanceM;
-    private double ashNominalDistanceM;
-    private double ashCriticalBearingDeg;
-    private double ashNominalBearingDeg;
-    private double ashCriticalChordWidthNm;
-    private double ashNominalChordWidthNm;
     private double visionAngleDeg;
     private double visionRangeNm;
 
@@ -28,12 +22,6 @@ public class WeaponData {
         trailPoints = new WeaponTrailPoint[0];
         targetBoxPosition = null;
         targetBoxState = WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN;
-        ashCriticalDistanceM = 0.0;
-        ashNominalDistanceM = 0.0;
-        ashCriticalBearingDeg = 0.0;
-        ashNominalBearingDeg = 0.0;
-        ashCriticalChordWidthNm = 0.0;
-        ashNominalChordWidthNm = 0.0;
         visionAngleDeg = 0.0;
         visionRangeNm = 0.0;
     }
@@ -101,69 +89,6 @@ public class WeaponData {
         return out;
     }
 
-    /** ASH critical distance in metres. */
-    public double getAshCriticalDistanceM() {
-        return ashCriticalDistanceM;
-    }
-
-    public void setAshCriticalDistanceM(double ashCriticalDistanceM) {
-        this.ashCriticalDistanceM = ashCriticalDistanceM < 0 ? 0 : ashCriticalDistanceM;
-    }
-
-    /** ASH nominal distance in metres. */
-    public double getAshNominalDistanceM() {
-        return ashNominalDistanceM;
-    }
-
-    public void setAshNominalDistanceM(double ashNominalDistanceM) {
-        this.ashNominalDistanceM = ashNominalDistanceM < 0 ? 0 : ashNominalDistanceM;
-    }
-
-    /** ASH critical bearing in degrees true. */
-    public double getAshCriticalBearingDeg() {
-        return ashCriticalBearingDeg;
-    }
-
-    public void setAshCriticalBearingDeg(double ashCriticalBearingDeg) {
-        // Critical and nominal always share one bearing.
-        setAshBearingDeg(ashCriticalBearingDeg);
-    }
-
-    /** ASH nominal bearing in degrees true. */
-    public double getAshNominalBearingDeg() {
-        return ashNominalBearingDeg;
-    }
-
-    public void setAshNominalBearingDeg(double ashNominalBearingDeg) {
-        // Critical and nominal always share one bearing.
-        setAshBearingDeg(ashNominalBearingDeg);
-    }
-
-    /** Sets both ASH critical and nominal bearings to the same relative value. */
-    public void setAshBearingDeg(double ashBearingDeg) {
-        double normalized = normalizeDeg(ashBearingDeg);
-        this.ashCriticalBearingDeg = normalized;
-        this.ashNominalBearingDeg = normalized;
-    }
-
-    /** ASH critical chord width in nautical miles. */
-    public double getAshCriticalChordWidthNm() {
-        return ashCriticalChordWidthNm;
-    }
-
-    public void setAshCriticalChordWidthNm(double ashCriticalChordWidthNm) {
-        this.ashCriticalChordWidthNm = ashCriticalChordWidthNm < 0 ? 0 : ashCriticalChordWidthNm;
-    }
-
-    /** ASH nominal chord width in nautical miles. */
-    public double getAshNominalChordWidthNm() {
-        return ashNominalChordWidthNm;
-    }
-
-    public void setAshNominalChordWidthNm(double ashNominalChordWidthNm) {
-        this.ashNominalChordWidthNm = ashNominalChordWidthNm < 0 ? 0 : ashNominalChordWidthNm;
-    }
-
     /** Vision angle in degrees. */
     public double getVisionAngleDeg() {
         return visionAngleDeg;
@@ -190,12 +115,6 @@ public class WeaponData {
         other.trailPoints = copyTrail(trailPoints);
         other.targetBoxPosition = targetBoxPosition == null ? null : targetBoxPosition.copy();
         other.targetBoxState = targetBoxState;
-        other.ashCriticalDistanceM = ashCriticalDistanceM;
-        other.ashNominalDistanceM = ashNominalDistanceM;
-        other.ashCriticalBearingDeg = ashCriticalBearingDeg;
-        other.ashNominalBearingDeg = ashNominalBearingDeg;
-        other.ashCriticalChordWidthNm = ashCriticalChordWidthNm;
-        other.ashNominalChordWidthNm = ashNominalChordWidthNm;
         other.visionAngleDeg = visionAngleDeg;
         other.visionRangeNm = visionRangeNm;
         return other;

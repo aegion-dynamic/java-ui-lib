@@ -13,6 +13,7 @@ import javax.swing.SwingUtilities;
 import com.ecs.display.common.CommonHeader;
 import com.ecs.display.common.FunctionKeyBar;
 import com.ecs.display.eng.EngagementView;
+import com.ecs.display.plot.GraphicsSceneState;
 import com.ecs.display.plot.LayerVisibility;
 import com.ecs.display.wg.WgView;
 
@@ -53,8 +54,14 @@ public class EcsView extends JFrame {
     private SceneSimulator simulator;
     // Real-data template. Not started. See SystemBackendAdapter.
     // private SystemBackendAdapter backend;
-    private boolean wirePage;
+    private EcsViewMode mode = EcsViewMode.ENGAGEMENT_MODE;
     private boolean wireTubeSet;
+    /** Header Trail toggle. When false, engagement and torpedo trails stay hidden. */
+    private boolean trailOn = true;
+    /** Header Dial toggle. When false, the grey dial ring and degree marks stay hidden. */
+    private boolean dialOn = true;
+    /** Header Baffle toggle. When false, the baffle wedges stay hidden. */
+    private boolean baffleOn = true;
 
     /**
      * One listener for every function button.
@@ -64,7 +71,7 @@ public class EcsView extends JFrame {
         /** Runs when this control is used. */
         public void actionPerformed(ActionEvent event) {
             String key = event.getActionCommand();
-            if (wirePage) {
+            if (mode == EcsViewMode.WIRE_GUIDANCE_MODE) {
                 if ("F7".equals(key)) {
                     onWireF7();
                 } else if (wireTubeSet) {
@@ -106,12 +113,44 @@ public class EcsView extends JFrame {
         setSize(1180, 760);
         setLocationRelativeTo(null);
 
-        engagement.getPlot().setDisplayRangeNm(0.125);
+        engagement.getPlot().setDisplayRangeNm(GraphicsSceneState.FIXED_DRAW_NM);
+        setMode(EcsViewMode.ENGAGEMENT_MODE);
         simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
         simulator.start();
         // Real-data template. Not started. See SystemBackendAdapter.
         // backend = new SystemBackendAdapter(engagement.getPlot(), wire, engagement);
         // backend.start();
+    }
+
+    /** Current top-level view mode. */
+    public EcsViewMode getMode() {
+        return mode;
+    }
+
+    /**
+     * Sets the view mode and syncs which trail layers draw.
+     * Engagement mode draws the engagement trail. Wire guidance draws the
+     * torpedo trail and the vision cone. The samples stay on their own objects.
+     * Header Trail / Baffle toggles still gate visibility.
+     * Does not switch the Eng/WC page cards; {@link #showPage(boolean)} does that.
+     */
+    public void setMode(EcsViewMode mode) {
+        this.mode = mode == null ? EcsViewMode.ENGAGEMENT_MODE : mode;
+        applyLayerGates();
+    }
+
+    /**
+     * Applies page mode plus header Trail / Baffle toggles to PPI layer flags.
+     * Engagement trail on Eng, torpedo trail / vision / target box on WG.
+     */
+    private void applyLayerGates() {
+        boolean wire = this.mode == EcsViewMode.WIRE_GUIDANCE_MODE;
+        engagement.getPlot().setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, !wire && trailOn);
+        engagement.getPlot().setLayerVisible(LayerVisibility.TORPEDO_TRAIL, wire && trailOn);
+        engagement.getPlot().setLayerVisible(LayerVisibility.VISION_CONE, wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.WEAPON_TARGET_BOX, wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.DIAL, dialOn);
+        engagement.getPlot().setLayerVisible(LayerVisibility.BAFFLE, baffleOn);
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */
@@ -126,7 +165,19 @@ public class EcsView extends JFrame {
         }
     }
 
-    /** Tube 1 through Tube 8 on the swapped WG bar. F7 stays the swap key. */
+    /**
+     * Tube 1 through Tube 8 on the swapped WG bar. F7 stays the swap key.
+     * Show the tube, then load that torpedo. The drop-down listener does not
+     * load during showTube, because isFilling is true, so this call is the one
+     * that fills the boxes:
+     *
+     * wire.showTube("02");
+     * wire.loadSelectedTorpedo();
+     *
+     * Load every tube when the page should be replaced from the adapter:
+     *
+     * wire.loadTorpedoes();
+     */
     private void onWireTube(String key) {
         if ("F1".equals(key)) {
             wire.showTube("01");
@@ -144,7 +195,10 @@ public class EcsView extends JFrame {
             wire.showTube("07");
         } else if ("F9".equals(key)) {
             wire.showTube("08");
+        } else {
+            return;
         }
+        wire.loadSelectedTorpedo();
     }
 
     /** Home and the ENGM chip. The header stays put. Only the centre view changes. */
@@ -156,11 +210,15 @@ public class EcsView extends JFrame {
             return;
         }
         if ("page".equals(command)) {
-            showPage(!wirePage);
+            showPage(mode != EcsViewMode.WIRE_GUIDANCE_MODE);
             return;
         }
         if (command.endsWith(":ppi")) {
             onPpi(command);
+            return;
+        }
+        if (command.startsWith("select:")) {
+            engagement.setStatus(command);
             return;
         }
         engagement.setStatus(command);
@@ -169,7 +227,9 @@ public class EcsView extends JFrame {
     /**
      * Header icons whose command ends in ":ppi".
      * Grid state 0 is off and state 1 is on. R-ring state 0 is on and state 1 is off.
-     * The ring radii stay as they are. That scale comes later.
+     * Trail state 0 is off and state 1 is on. Dial state 0 is on and state 1 is off.
+     * Baffle state 0 is on and state 1 is off.
+     * range: scales ships, targets, and weapons. The rings stay put.
      */
     private void onPpi(String command) {
         if (command.startsWith("grid:")) {
@@ -180,14 +240,28 @@ public class EcsView extends JFrame {
             engagement.getPlot().setLayerVisible(LayerVisibility.RANGE_CIRCLES, "rring:0:ppi".equals(command));
             return;
         }
+        if (command.startsWith("trail:")) {
+            trailOn = "trail:1:ppi".equals(command);
+            applyLayerGates();
+            return;
+        }
+        if (command.startsWith("dial:")) {
+            dialOn = "dial:0:ppi".equals(command);
+            applyLayerGates();
+            return;
+        }
+        if (command.startsWith("baffle:")) {
+            baffleOn = "baffle:0:ppi".equals(command);
+            applyLayerGates();
+            return;
+        }
         if (command.startsWith("range:")) {
             applyRange(command);
         }
     }
 
     /**
-     * range:48:ppi changes the ring numbers to 0, 12, 24, 36, 48.
-     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     * range:48:ppi paints 0, 12, 24, 36, 48 and draws a 48 Nm contact on that outer number.
      */
     private void applyRange(String command) {
         String number = command.substring("range:".length(), command.length() - ":ppi".length());
@@ -200,18 +274,25 @@ public class EcsView extends JFrame {
 
     /** Eng is the engagement view. WC is the wire-guidance view. */
     private void showPage(boolean wireGuidance) {
-        if (wireGuidance == wirePage) {
+        EcsViewMode next = wireGuidance
+                ? EcsViewMode.WIRE_GUIDANCE_MODE
+                : EcsViewMode.ENGAGEMENT_MODE;
+        if (next == mode) {
             header.setPageName(wireGuidance ? "WC" : "ENGM");
             return;
         }
         if (wireGuidance) {
-            wirePage = true;
+            setMode(EcsViewMode.WIRE_GUIDANCE_MODE);
             wire.placeReadout(engagement.detachReadout());
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
             footer.setLabels(FunctionKeyBar.KEYS, wireTubeSet ? WG_TUBE_TEXT : WG_TEXT);
+            wire.setPageActive(true);
+            simulator.setWirePageActive(true);
         } else {
-            wirePage = false;
+            wire.setPageActive(false);
+            simulator.setWirePageActive(false);
+            setMode(EcsViewMode.ENGAGEMENT_MODE);
             engagement.attachReadout(wire.takeReadout());
             engagement.attachPlot(wire.takePlot());
             stageCards.show(stageDeck, "eng");
@@ -227,20 +308,24 @@ public class EcsView extends JFrame {
         if (next == null || next == wire) {
             return;
         }
-        if (wirePage) {
+        boolean onWire = mode == EcsViewMode.WIRE_GUIDANCE_MODE;
+        if (onWire) {
+            wire.setPageActive(false);
             engagement.attachReadout(wire.takeReadout());
             engagement.attachPlot(wire.takePlot());
         }
         stageDeck.remove(wire);
         wire = next;
         stageDeck.add(wire, "wg");
-        if (wirePage) {
+        if (onWire) {
             wire.placeReadout(engagement.detachReadout());
             wire.placePlot(engagement.detachPlot());
             stageCards.show(stageDeck, "wg");
+            wire.setPageActive(true);
         }
         simulator.stop();
         simulator = new SceneSimulator(engagement.getPlot(), wire, engagement);
+        simulator.setWirePageActive(onWire);
         simulator.start();
         // Real-data template. Not started. See SystemBackendAdapter.
         // backend.stop();

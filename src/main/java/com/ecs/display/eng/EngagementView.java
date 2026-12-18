@@ -33,7 +33,7 @@ public class EngagementView extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final Color DARK = new Color(28, 28, 30);
-    private static final int FORM_WIDTH = 640;
+    private static final int FORM_WIDTH = 450;
 
     private final CardLayout formCards = new CardLayout();
     private final JPanel formSlot = new JPanel(formCards);
@@ -114,6 +114,22 @@ public class EngagementView extends JPanel {
         return selectedEngmId;
     }
 
+    /**
+     * Seed the parameters form for a demo: ENGM ids, engagement boxes, and weapon boxes.
+     * Leaves the parameters card showing.
+     */
+    public void loadDemoParameters(String[] engmIds, Engagement engagement, WeaponConfig weapon) {
+        parameters.setEngmIds(engmIds);
+        if (engagement != null) {
+            parameters.apply(engagement);
+        }
+        if (weapon != null) {
+            parameters.applyWeapon(weapon);
+        }
+        selectedEngmId = parameters.getEngmId();
+        showParameters();
+    }
+
     /** Take the PPI off this view so wire guidance can show it. */
     public GraphicsView detachPlot() {
         remove(plot);
@@ -135,14 +151,22 @@ public class EngagementView extends JPanel {
     public void setStatus(String text) {
     }
 
-    /** Take COG/SOG off this view so the parent can place it on wire guidance. */
+    /**
+     * The shared COG / SOG / DSM strip. Same instance Eng and WC pass around.
+     * Use this to load values; do not build a second readout.
+     */
+    public MotionReadout getReadout() {
+        return readout;
+    }
+
+    /** Take COG/SOG/DSM off this view so the parent can place it on wire guidance. */
     public MotionReadout detachReadout() {
         rightColumn.remove(readout);
         rightColumn.revalidate();
         return readout;
     }
 
-    /** Put COG/SOG back above the forms. */
+    /** Put COG/SOG/DSM back above the forms. */
     public void attachReadout(MotionReadout strip) {
         if (strip == null) {
             return;

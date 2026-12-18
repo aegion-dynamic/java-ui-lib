@@ -1,0 +1,220 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Length 3608 >>
+stream
+q
+0.102 0.145 0.220 rg
+0 786 595 56 re f
+0.18 0.66 0.29 rg
+0 786 595 3 re f
+BT
+/F1 16 Tf
+1 1 1 rg
+48 816 Td
+(Course vector length on a short world range) Tj
+0 -16 Td
+/F1 9 Tf
+0.75 0.80 0.84 rg
+(PPI note   java-ui-lib   8 December 2026) Tj
+ET
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 758 Td
+14 TL
+(The course line is one hour of speed. Its length in nautical miles equals) Tj
+T*
+(the speed in knots. ShipVectorLayer and TargetLayer pass that length to) Tj
+T*
+(the view as a fixed distance. It does not change when a shorter range is) Tj
+T*
+(selected.) Tj
+ET
+BT
+/F1 12 Tf
+0.102 0.145 0.220 rg
+48 688 Td
+(Why the line grows) Tj
+ET
+0.18 0.66 0.29 rg
+48 682 120 1.5 re f
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 664 Td
+14 TL
+(ViewTransform turns nautical miles into pixels with:) Tj
+ET
+BT
+/F2 10 Tf
+0.15 0.22 0.32 rg
+48 642 Td
+(pixelsPerNm = half of the shorter side / worldRangeNm) Tj
+ET
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 620 Td
+14 TL
+(worldRangeNm\(\) is that span. A smaller header range makes it smaller,) Tj
+T*
+(so each nautical mile uses more pixels. A 12-knot ship is always a 12 Nm) Tj
+T*
+(line. On a 36 Nm world that is about a third of the way to the edge. On a) Tj
+T*
+(0.125 Nm world it is 96 times the half-span and leaves the plot.) Tj
+ET
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 548 Td
+14 TL
+(The arrowhead has the same problem. Its length is never under 1 Nm:) Tj
+ET
+BT
+/F2 9.5 Tf
+0.15 0.22 0.32 rg
+48 526 Td
+(headNm = max\(1.0, min\(speedKnots * 0.28, 3.0\)\)) Tj
+ET
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 504 Td
+(On a short world range that 1 Nm head is larger than the view.) Tj
+ET
+BT
+/F1 12 Tf
+0.102 0.145 0.220 rg
+48 470 Td
+(How to keep it on the plot) Tj
+ET
+0.18 0.66 0.29 rg
+48 464 168 1.5 re f
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 446 Td
+14 TL
+(Scale the nautical-mile length by the world span over the fixed draw) Tj
+T*
+(span of 36 Nm. At 36 Nm the line is still one hour of speed. On a shorter) Tj
+T*
+(range it shrinks by the same ratio, so the length on screen stays put.) Tj
+ET
+BT
+/F2 10 Tf
+0.15 0.22 0.32 rg
+48 392 Td
+13 TL
+(scale  = worldRangeNm / FIXED_DRAW_NM) Tj
+T*
+(tipNm  = speedKnots * scale) Tj
+T*
+(headNm = max\(1.0, min\(speedKnots * 0.28, 3.0\)\) * scale) Tj
+ET
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 342 Td
+14 TL
+(Pass tipNm to Geom.toScreen or Geom.toScreenFrom, and to the arrow tip.) Tj
+T*
+(Pass headNm to the arrowhead. Apply the same scale in both places:) Tj
+ET
+BT
+/F2 10 Tf
+0.15 0.22 0.32 rg
+48 306 Td
+13 TL
+(ShipVectorLayer.paintShip) Tj
+T*
+(TargetLayer.paintTarget) Tj
+ET
+BT
+/F1 11 Tf
+0.12 0.13 0.15 rg
+48 272 Td
+(tx.getRangeNm\(\) is already the world span used to build the transform.) Tj
+ET
+BT
+/F1 12 Tf
+0.102 0.145 0.220 rg
+48 240 Td
+(Example, 12 knots) Tj
+ET
+0.18 0.66 0.29 rg
+48 234 118 1.5 re f
+0.94 0.95 0.96 rg
+48 150 499 74 re f
+BT
+/F2 9 Tf
+0.35 0.38 0.42 rg
+58 204 Td
+(Header range     World span     Vector now        Vector scaled) Tj
+ET
+BT
+/F2 10 Tf
+0.12 0.13 0.15 rg
+58 184 Td
+(36 Nm            36 Nm          12 Nm             12 Nm) Tj
+0 -18 Td
+(0.125 Nm         0.125 Nm       12 Nm, off plot   0.042 Nm) Tj
+ET
+BT
+/F1 10 Tf
+0.25 0.28 0.32 rg
+48 126 Td
+13 TL
+(0.042 Nm is 12 times 0.125 / 36. It takes the same share of the screen as) Tj
+T*
+(the 12 Nm line at 36 Nm. The head scales with the shaft.) Tj
+ET
+BT
+/F1 9 Tf
+0.35 0.38 0.42 rg
+48 84 Td
+12 TL
+(This holds when rangeNm is the fixed 36 Nm draw span, the case where a) Tj
+T*
+(36 Nm header matches the rings. worldRangeNm then equals the header range.) Tj
+ET
+0.85 0.87 0.89 rg
+48 52 499 0.6 re f
+BT
+/F1 8 Tf
+0.45 0.48 0.52 rg
+48 36 Td
+(ShipVectorLayer    TargetLayer    ViewTransform    GraphicsSceneState.FIXED_DRAW_NM) Tj
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000389 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4031
+%%EOF

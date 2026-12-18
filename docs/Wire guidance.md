@@ -2,7 +2,7 @@
 
 Class: `WgView`. This is the centre of the window while wire guidance is showing. The header and the footer stay on the window. This page leaves them there. See `docs/Footer.md` for why that bar is built once.
 
-COG/SOG is one `MotionReadout`. The window calls `placeReadout` to put that strip at the top of this page, and `takeReadout` to take the same strip back to Eng.
+COG / SOG / DSM is one `MotionReadout` (COG in degrees, SOG in knots, DSM in metres). The window calls `placeReadout` to put that strip at the top of this page, and `takeReadout` to take the same strip back to Eng. Load values with `setCog`, `setSog`, `setDsm`, or `setMotion` on the shared strip from `engagement.getReadout()`. `SystemBackendAdapter.loadMotionReadout` is the template pull that writes those three fields.
 
 The PPI is the same `GraphicsView` Eng uses. The window calls `placePlot` to put it in the left centre, where the note used to sit, and `takePlot` to put it back beside the Eng forms. The Depth Window stays under that plot.
 
@@ -15,7 +15,7 @@ The left side is a note and the Depth Window. The right side is a column of sect
 | Piece | What you see | How to replace it |
 |---|---|---|
 | PPI | The plot in the left centre. | `placePlot` / `takePlot` on the window. `setNote` still replaces that centre. |
-| Depth Window | The dark plot under the note. | `setDepthWindow` replaces the panel. Depth data still goes through the methods below. |
+| Depth Window strip | Under the PPI: blue drop-down picks Depth Window, Acoustic Panorama, or Torpedo Perception. | `showDepthPlot(name)`. Depth / panorama / perception data APIs below and in `docs/Depth window plots.md`. |
 | Gauges | The coloured meters. | `setGauges` |
 | Trajectory | The tube drop-down and the trajectory fields. `showTube` sets the tube, for example `"02"`. | `setTrajectory` |
 | Torpedo parameters | A name, an output, and an input on each row. | `setTorpedoParameters` |
@@ -25,51 +25,142 @@ The left side is a note and the Depth Window. The right side is a column of sect
 
 ---
 
-## Depth Window
+## Depth Window strip
 
-The Depth Window is the dark plot titled **Depth Window**. The class that draws it is `DepthGraph`. `WgView` builds one graph and keeps it. Send samples to the page. The page forwards them to that graph.
+The dark strip under the PPI hosts **three** graphs. The blue bar is a drop-down:
 
-When WC opens you see the axes, the title, and four boxes along the bottom: X min, X max, Y min, Y max. They start at 0, 40, 0, and 10. Those boxes only change how much of the line is on screen. They do not change the samples.
+* **Depth Window** — time history + Depth Band (this section)
+* **Acoustic Panorama** — bearing × elevation style hits (`docs/Depth window plots.md`)
+* **Torpedo Perception** — contact list + plot (`docs/Depth window plots.md`)
+
+```java
+wc.showDepthPlot("Depth Window");
+wc.showDepthPlot("Acoustic Panorama");
+wc.showDepthPlot("Torpedo Perception");
+```
+
+### Depth Window (when selected)
+
+Two plots side by side.
+
+| Side | Class | Axes | What you see |
+|---|---|---|---|
+| Left | `DepthGraph` | X = time in seconds, Y = depth in metres | Green depth history. White ownship chevron at the latest sample. |
+| Right | `DepthBand` | Depth only (no time) | Waterfall strip. Blue right-angled triangle = ownship. White reversed-rainbow = a separate marker. |
+
+Depth increases **downward** on both (0 at the top). `WgView` builds both and keeps them. Send samples to the page; the page forwards them.
+
+The left time axis starts at **0…1000 s**. When the latest sample reaches the current max, that max **doubles** and the graph redraws (1000 → 2000 → 4000, …). The depth axis starts at **0…600 m** and likewise doubles if a sample is deeper. Four boxes under the left plot (X min, X max, Y min, Y max) still let you set the visible range by hand.
 
 ### What the mouse does
 
-Move the pointer across the plot. A gold cross follows it.
+Move the pointer across the **left** plot. A gold cross follows it.
 
 The vertical line is the pointer's X. The horizontal line is the curve's Y at that X, worked out between the two samples on either side. The numbers beside the cross are that X and that Y. The cross does not sit on the pointer's Y.
 
-The cross is drawn only while the pointer is over the plot and the curve passes that X. Leaving the plot removes the cross. Giving new samples does not move the cross. The mouse still owns it.
+The cross is drawn only while the pointer is over the plot and the curve passes that X. Leaving the plot removes the cross. Giving new samples does not move the cross. The mouse still owns it. The Depth Band has no mouse cross.
 
-### How a line gets onto the plot
+### How data gets onto the plots
 
-The axes are there as soon as the page opens. A line appears after you give at least two points. One point is stored and draws nothing, because a line needs a start and an end. The line connects the points in the order you gave them.
+The axes are there as soon as the page opens. A line on the left appears after you give at least two points. The Depth Band marks appear as soon as you set a depth.
 
 Call these on the `WgView` you are showing:
 
-| Call | What you pass | What the plot does |
+| Call | What you pass | What happens |
 |---|---|---|
-| `setDepthBulk(x, y)` | Two `double` arrays of the same length | Throws away the old line and draws this one. A second call replaces the first. It does not add to it. |
-| `addDepthPoint(x, y)` | One X and one Y | Adds that point at the end. Use this when samples keep arriving. |
-| `clearDepth()` | Nothing | Removes the line. The axes and the four range boxes stay. |
+| `loadAllDepthPoints(x, y)` / `setDepthBulk(x, y)` | Two `double` arrays of the same length | Replaces the left history. Ownship on the band moves to the latest depth. |
+| `addOneDepthPoint(x, y)` / `addDepthPoint(x, y)` | Time (s) and depth (m) | Appends one left sample and moves band ownship to that depth. Time max may double. |
+| `clearDepth()` | Nothing | Clears the left line. Axes stay. Band marks stay. |
+| `setDepthOwnship(depthM)` | Depth in metres | Moves the blue triangle on the band. |
+| `setDepthMarker(depthM)` | Depth in metres | Moves the reversed-rainbow mark on the band. |
+| `setDepthCeiling(depthM)` / `setDepthFloor(depthM)` | Depth in metres | Red limit lines on the band. |
+| `clearDepthBand()` | Nothing | Clears band marks. The depth axis stays. |
+| `setDepthYRange(minM, maxM)` | Depth limits | Same visible depth scale on both plots. |
+| `setDepthXRange(minS, maxS)` | Time limits | Visible time scale on the left plot. |
+| `setDepthAutoGrowTime(on)` | `true` / `false` | Turns time-axis doubling on or off (default on). |
 
-X and Y are plain numbers. This page does not turn them into `Depth` or `Distance`. You decide what one unit means before you pass them.
+X is time in seconds. Y is depth in metres. This page does not turn them into `Depth` or `Distance`.
 
 ```java
 double[] x = { 0, 2, 6, 14, 24 };
 double[] y = { 0, 0.4, 4.2, 7.8, 8.6 };
-wc.setDepthBulk(x, y);
+wc.loadAllDepthPoints(x, y);
 
-wc.addDepthPoint(28, 8.7);
+wc.addOneDepthPoint(28, 8.7);
+wc.setDepthMarker(80.0);
 ```
 
-After the first call the line is those five pairs. After the second call a new segment runs from `(24, 8.6)` to `(28, 8.7)`.
+After the first call the left line is those five pairs and band ownship sits at 8.6 m. After the second call a new segment runs to `(28, 8.7)` and ownship moves to 8.7 m. The rainbow mark sits at 80 m.
 
-An empty bulk clears the line. Pass two arrays of length 0. That matches `clearDepth()`. If the two arrays have different lengths, or either one is null, the call returns and the old line stays.
+An empty bulk clears the left line. Pass two arrays of length 0. That matches `clearDepth()`. If the two arrays have different lengths, or either one is null, the call returns and the old line stays.
 
 Points outside the axis boxes are still stored. Widen X max or Y max, or type a new limit and leave the field, and that part of the line comes into view. A max that is less than or equal to the min is ignored.
 
-### The sample line
+---
 
-`loadDummyDepth` runs when the Depth Window is built. It puts a 70-point curve on the graph so the cross has something to follow. Delete that call when your own samples are wired. The axes still show, and the cross still follows the mouse once your line has two points.
+## Page scheduler (500 ms)
+
+While WC is showing, `WgView` runs a Swing `Timer` every **500 ms**. Eng does not run this timer. The parent turns it on and off with the page card.
+
+| Who | Call | When |
+|---|---|---|
+| `EcsView.showPage(true)` | `wire.setPageActive(true)` | WC opens. One refresh runs immediately, then every 500 ms. |
+| `EcsView.showPage(false)` | `wire.setPageActive(false)` | Eng opens. The timer stops. |
+| `EcsView.setWireGuidance(next)` | Stops the old view, starts the new one if WC is still showing | The whole WG panel was replaced. |
+
+`isPageActive()` is true only while that timer is running.
+
+### What one tick does
+
+Each tick calls `refreshPage()` on the event thread:
+
+```text
+refreshPage
+    loadSelectedTorpedo()    fill the one trajectory form + parameters for the selected tube
+    refreshDepth()
+        depthSeriesFromAdapter()     → loadAllDepthPoints(x, y)   if a full series is ready
+        else nextDepthPointFromAdapter() → addOneDepthPoint(x, y) if one new sample is ready
+        else leave the Depth Window as it is
+```
+
+`loadSelectedTorpedo()` (and `loadTorpedoes()`, which calls it) fills the single trajectory form for `getSelectedTube()`. There are not eight hidden tube forms. A null list from `torpedoesFromAdapter()` means the adapter is not wired yet; the boxes stay as they are. Details are under **Loading and reading the forms** below and in `docs/Loading a tube.md`.
+
+### Depth load functions
+
+The scheduler (and any other caller) uses these two entry points to put samples on the graph:
+
+| Call | What you pass | What the plot does |
+|---|---|---|
+| `loadAllDepthPoints(x, y)` | Two `double` arrays of the same length: time (s) and depth (m) | Throws away the old line and draws this one. Band ownship moves to the latest depth. |
+| `addOneDepthPoint(x, y)` | One time (s) and one depth (m) | Appends that point. Band ownship follows `y`. Time max may double. |
+
+`setDepthBulk` and `addDepthPoint` are the older names for the same work. Prefer `loadAllDepthPoints` and `addOneDepthPoint` in new code.
+
+```java
+// Replace the whole history once (for example after opening the page).
+double[] times = { 0, 10, 20, 40 };
+double[] depths = { 0, 12, 40, 78 };
+wc.loadAllDepthPoints(times, depths);
+
+// Append as samples arrive.
+wc.addOneDepthPoint(45, 80.5);
+```
+
+### Wiring the adapters
+
+Three private methods on `WgView` return null until you fill them in. The scheduler is already calling them; you only change what they return.
+
+| Stub | Return when ready | Scheduler uses it to |
+|---|---|---|
+| `torpedoesFromAdapter()` | `List` of tube / trajectory / parameters (see the sample in the source) | `loadSelectedTorpedo()` |
+| `depthSeriesFromAdapter()` | `new double[][] { timesSeconds, depthsMetres }` | `loadAllDepthPoints` |
+| `nextDepthPointFromAdapter()` | `new double[] { timeSeconds, depthMetres }` | `addOneDepthPoint` |
+
+Prefer a full series when the model already has the history. Use the single-point poll when samples arrive one at a time. If both stubs stay null, the Depth Window only changes when something else calls `loadAllDepthPoints` or `addOneDepthPoint` (for example `SceneSimulator` while WC is showing).
+
+### Demo depth from the simulator
+
+Until the depth stubs are wired, `SceneSimulator` can still invent dive samples. It only pushes them while the WG page is active (`simulator.setWirePageActive(true)` from `EcsView`). On Eng, those depth ticks are skipped. Stop inventing depth when `depthSeriesFromAdapter` / `nextDepthPointFromAdapter` are live, or two writers will fight on the same graph.
 
 ## Loading and reading the forms
 
@@ -87,7 +178,7 @@ Each tube has its own trajectory. Loading tube 02 does not change the tube on sc
 
 Each field, the `String` it stores, and whether that string is a clock, a number, or one of a fixed word list, is in `docs/Wire guidance forms.md`.
 
-Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. The words `P Mod A` and `P Mod B` stay as they are. Wire Guidance Mode is the Send control and has no value.
+Grey cells are the output. White cells and drop-downs are the input. Homing Contact and Battery Voltage have an output only. `P Mod A` and `P Mod B` are grey cells beside those rows. Motor Current, FOC Recap, Bin Pressure, and ACCHM Echo are grey on both sides. Wire Guidance Mode is the Send control and has no value.
 
 ```java
 Trajectory tube = new Trajectory();
@@ -114,6 +205,6 @@ A drop-down selects the row whose text matches. A word that is not in the list i
 
 ### Replacing the panel
 
-`setDepthWindow` takes the visible panel out and puts your component in its place. `setDepthBulk`, `addDepthPoint`, and `clearDepth` keep talking to the `DepthGraph` this page created. After a replacement, call `setBulk`, `addPoint`, and `clear` on the graph you put in, or keep using the page methods and leave the original graph in the window.
+`setDepthWindow` takes the visible panel out and puts your component in its place. `loadAllDepthPoints`, `addOneDepthPoint`, `clearDepth`, and the Depth Band methods keep talking to the `DepthGraph` / `DepthBand` this page created. After a replacement, call those methods on the components you put in, or keep using the page methods and leave the original window in place. The 500 ms scheduler still talks to the graph this page built, not to a panel you swapped in.
 
 The same split is why the footer stays on the window: the page that is showing can change, and the object that receives the data stays the one the window already holds.

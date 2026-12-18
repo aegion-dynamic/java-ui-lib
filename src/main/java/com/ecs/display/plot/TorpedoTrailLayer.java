@@ -35,7 +35,7 @@ public class TorpedoTrailLayer implements Layer {
                 PlotFields.scene(scene))) {
             return;
         }
-        ViewTransform tx = new ViewTransform(centre, scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(centre, scene.worldRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
 
         // Every weapon in the bag draws its trail, linked to an engagement or not.

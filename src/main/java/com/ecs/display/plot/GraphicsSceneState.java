@@ -1,5 +1,7 @@
 package com.ecs.display.plot;
 
+import java.awt.Image;
+
 import com.ecs.display.plot.geo.DistanceUnit;
 import com.ecs.display.plot.geo.GeoMath;
 import com.ecs.display.plot.geo.LatLon;
@@ -59,14 +61,14 @@ public class GraphicsSceneState {
      * The drawing is fixed at this many nautical miles.
      * Ring numbers are the selected range spread across this length:
      * 36 shows 0, 9, 18, 27, 36. 48 shows 0, 12, 24, 36, 48.
-     * TODO: length calculations (ship vector, trails, contacts) should use the
-     * selected range. Until then the picture stays drawn at this fixed length.
+     * Ships, targets, and weapons are placed with {@link #worldRangeNm()}.
+     * The rings and the dial stay on {@link #getRangeNm()}.
      */
     public static final double FIXED_DRAW_NM = 36.0;
 
     private OwnshipData ownship;
     private double rangeNm;
-    /** Header range. Changes ring numbers only. Does not resize the drawing. */
+    /** Header range. Ring numbers use it. {@link #worldRangeNm()} places contacts. */
     private double displayRangeNm = FIXED_DRAW_NM;
     private DistanceUnit displayUnit;
     private double gridStepDeg;
@@ -79,6 +81,8 @@ public class GraphicsSceneState {
     private TargetData[] targets;
     private WeaponData[] weapons;
     private String[] visibleEngagementIds;
+    /** Chart image from the cartography section. Null leaves the checkerboard showing. */
+    private Image cartography;
 
     public GraphicsSceneState() {
         ownship = new OwnshipData();
@@ -145,6 +149,7 @@ public class GraphicsSceneState {
         other.targets = copyTargets(targets);
         other.weapons = copyWeapons(weapons);
         other.visibleEngagementIds = copyIds(visibleEngagementIds);
+        other.cartography = cartography;
         return other;
     }
 
@@ -162,6 +167,15 @@ public class GraphicsSceneState {
             ownship = new OwnshipData();
         }
         return ownship;
+    }
+
+    /** Chart image for the cartography section, or null. */
+    public Image getCartography() {
+        return cartography;
+    }
+
+    public void setCartography(Image cartography) {
+        this.cartography = cartography;
     }
 
     /** Geographic point at view centre (ownship position adapter). */
@@ -186,11 +200,27 @@ public class GraphicsSceneState {
     }
 
     /**
-     * The range chosen on the header. Ring labels use it.
-     * The drawing length stays {@link #FIXED_DRAW_NM}.
+     * The range chosen on the header.
+     * Ring labels use it. {@link #worldRangeNm()} fits true distances onto {@link #FIXED_DRAW_NM}.
      */
     public double getDisplayRangeNm() {
         return displayRangeNm;
+    }
+
+    /**
+     * Span for ships, targets, and weapons.
+     * 36 Nm on the header matches {@link #getRangeNm()}. A larger range draws contacts closer in.
+     * The rings and the dial do not use this.
+     */
+    public double worldRangeNm() {
+        if (displayRangeNm <= 0 || FIXED_DRAW_NM <= 0) {
+            return rangeNm;
+        }
+        double span = rangeNm * displayRangeNm / FIXED_DRAW_NM;
+        if (span < MIN_RANGE_NM) {
+            return MIN_RANGE_NM;
+        }
+        return span;
     }
 
     public void setDisplayRangeNm(double displayRangeNm) {
@@ -203,6 +233,31 @@ public class GraphicsSceneState {
             return geometricNm;
         }
         return displayRangeNm * geometricNm / FIXED_DRAW_NM;
+    }
+
+    /**
+     * Course-vector length in nautical miles for this world span.
+     * At {@link #FIXED_DRAW_NM} the length is {@code speedKnots} (one hour).
+     * A shorter world range shrinks the line by the same ratio, so it stays the same size on screen.
+     */
+    public static double courseVectorNm(double speedKnots, double worldRangeNm) {
+        if (speedKnots <= 0 || FIXED_DRAW_NM <= 0 || worldRangeNm <= 0) {
+            return 0;
+        }
+        // Target course vector: 4/10 of the hour-vector length.
+        return speedKnots * 0.4 * worldRangeNm / FIXED_DRAW_NM;
+    }
+
+    /**
+     * Arrowhead length in nautical miles for a course vector on this world span.
+     * The unscaled head is between 1 and 3 Nm, then scaled to 4/10 with the shaft.
+     */
+    public static double courseHeadNm(double speedKnots, double worldRangeNm) {
+        if (speedKnots <= 0 || FIXED_DRAW_NM <= 0 || worldRangeNm <= 0) {
+            return 0;
+        }
+        double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0)) * 0.4;
+        return headNm * worldRangeNm / FIXED_DRAW_NM;
     }
 
     /** A ring number without a trailing ".0". */
@@ -225,7 +280,8 @@ public class GraphicsSceneState {
 
     /**
      * Own-ship speed in knots.
-     * The course vector length on the PPI is this many nautical miles (1 hour look-ahead).
+     * At {@link #FIXED_DRAW_NM} the course vector is this many nautical miles (1 hour).
+     * {@link #courseVectorNm(double, double)} shortens that line with the world range.
      */
     public double getSpeedKnots() {
         return ensureOwnship().getSpeedKnots();
@@ -448,7 +504,7 @@ public class GraphicsSceneState {
         if (centre == null) {
             return null;
         }
-        ViewTransform tx = new ViewTransform(centre, rangeNm, width, height);
+        ViewTransform tx = new ViewTransform(centre, worldRangeNm(), width, height);
         return tx.bounds();
     }
 

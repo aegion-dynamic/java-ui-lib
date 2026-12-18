@@ -139,7 +139,7 @@ public class TorpedoParameters {
         this.ashOutput = ashOutput;
     }
 
-    /** ASH white cell. */
+    /** ASH drop-down. OnOff: OFF or ON. */
     public String getAshInput() {
         return ashInput;
     }
@@ -379,7 +379,7 @@ public class TorpedoParameters {
         this.motorCurrentOutput = motorCurrentOutput;
     }
 
-    /** Motor Current white cell. */
+    /** Motor Current grey cell. Not filled from the other system. */
     public String getMotorCurrentInput() {
         return motorCurrentInput;
     }
@@ -399,7 +399,7 @@ public class TorpedoParameters {
         this.focRecapOutput = focRecapOutput;
     }
 
-    /** FOC Recap white cell. */
+    /** FOC Recap grey cell. Not filled from the other system. */
     public String getFocRecapInput() {
         return focRecapInput;
     }
@@ -419,7 +419,7 @@ public class TorpedoParameters {
         this.binPressureOutput = binPressureOutput;
     }
 
-    /** Bin Pressure white cell. */
+    /** Bin Pressure grey cell. Not filled from the other system. */
     public String getBinPressureInput() {
         return binPressureInput;
     }
@@ -439,7 +439,7 @@ public class TorpedoParameters {
         this.acchmEchoOutput = acchmEchoOutput;
     }
 
-    /** ACCHM Echo white cell. */
+    /** ACCHM Echo grey cell. Not filled from the other system. */
     public String getAcchmEchoInput() {
         return acchmEchoInput;
     }

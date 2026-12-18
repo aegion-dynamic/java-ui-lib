@@ -11,6 +11,7 @@ import java.awt.event.MouseMotionAdapter;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -31,7 +32,9 @@ public class GraphicsView extends JPanel {
     private static final long serialVersionUID = 1L;
 
     private static final int REFRESH_MS = 30;
-    private static final Color BASE = new Color(28, 28, 30);
+    /** Night black with a blue cast. Shown when the checkerboard layer is off. */
+    private static final Color BASE = new Color(4, 10, 22);
+    private static final Color FRAME = new Color(46, 130, 220);
 
     private final Layer[] layers;
     private final SelectionRegistry selectionRegistry = new SelectionRegistry();
@@ -47,14 +50,18 @@ public class GraphicsView extends JPanel {
     public GraphicsView() {
         setOpaque(true);
         setBackground(BASE);
+        setBorder(BorderFactory.createLineBorder(FRAME, 2));
 
         layers = new Layer[] {
             new CheckerboardLayer(),
+            /* Cartography section. The chart covers the checkerboard when an image arrives. */
+            new CartographyLayer(),
             new GridLayer(),
             new RangeCirclesLayer(),
             new DialLayer(),
             new BaffleLayer(),
             new TorpedoTrailLayer(),
+            new EngagementTrailLayer(),
             new AshLinesLayer(),
             new VisionConeLayer(),
             new SafetyCircleLayer(),
@@ -172,8 +179,9 @@ public class GraphicsView extends JPanel {
     }
 
     /**
-     * Header range. Updates ring numbers only.
-     * TODO: length calculations should follow this range. The drawing stays fixed at 36 Nm.
+     * Header range. Ring numbers follow it.
+     * Ships, targets, and weapons scale onto {@link GraphicsSceneState#FIXED_DRAW_NM}.
+     * The rings and the dial stay where they are.
      */
     public void setDisplayRangeNm(double displayRangeNm) {
         scene.setDisplayRangeNm(displayRangeNm);
@@ -194,7 +202,7 @@ public class GraphicsView extends JPanel {
         return scene.getCourseDeg();
     }
 
-    /** Own-ship speed in knots; course vector length equals this in Nm. */
+    /** Own-ship speed in knots. The course vector is this many Nm at a 36 Nm world range. */
     public void setSpeedKnots(double speedKnots) {
         scene.setSpeedKnots(speedKnots);
         markDirty();

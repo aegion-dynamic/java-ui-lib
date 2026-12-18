@@ -33,7 +33,7 @@ public class GridLayer implements Layer {
             PlotLog.missing("GridLayer", "centre", PlotFields.scene(scene));
             return;
         }
-        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.getRangeNm(), width, height);
+        ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         Graphics2D local = (Graphics2D) g.create();
         paintGrid(local, tx, scene.getCentre(), scene.getGridStepDeg(), width, height);
         local.dispose();

@@ -13,6 +13,7 @@ package com.ecs.display;
 //
 // import javax.swing.Timer;
 //
+// import com.ecs.display.common.MotionReadout;
 // import com.ecs.display.eng.EngagementView;
 // import com.ecs.display.plot.EngagementData;
 // import com.ecs.display.plot.GraphicsSceneState;
@@ -139,6 +140,13 @@ package com.ecs.display;
 //      *         data.setId(engagement.getId());
 //      *         data.setLabel(engagement.getLabel());
 //      *         data.setRRangeNm(engagement.getRRangeNm());
+//      *         // ASH chords from ownship. Distances are metres. Chord width is nautical miles.
+//      *         // One call sets both the critical and the nominal bearing.
+//      *         data.setAshCriticalDistanceM(engagement.getAshCriticalDistanceM());
+//      *         data.setAshNominalDistanceM(engagement.getAshNominalDistanceM());
+//      *         data.setAshBearingDeg(engagement.getAshBearingDeg());
+//      *         data.setAshCriticalChordWidthNm(engagement.getAshCriticalChordWidthNm());
+//      *         data.setAshNominalChordWidthNm(engagement.getAshNominalChordWidthNm());
 //      *         // getTargetId() is an int. One engagement has one track.
 //      *         // pullTargets has already run. Nest that whole TargetData.
 //      *         // setTargets copies it. The copy is the circle and the label.
@@ -245,22 +253,14 @@ package com.ecs.display;
 //      * }
 //      *
 //      * Marks on that same WeaponData. Call this after setTrailPoints.
-//      * A null box position skips the gray cross. Chord width 0 skips ASH.
-//      * Vision range or angle of 0 skips the cone. The cone and the ASH bearing
-//      * both use the bearing stored on the last trail sample.
+//      * A null box position skips the gray cross.
+//      * Vision range or angle of 0 skips the cone. The cone uses the bearing
+//      * stored on the last trail sample. ASH lives on EngagementData (pullEngagements).
 //      *
 //      * private void addMarks(WeaponData weapon, Torpedo torpedo) {
 //      *     // Gray square and coloured cross. State picks green or red on each arm.
 //      *     weapon.setTargetBoxPosition(torpedo.getTargetBoxPosition());
 //      *     weapon.setTargetBoxState(WeaponTargetBoxState.HORIZONTAL_GREEN_VERTICAL_GREEN);
-//      *
-//      *     // ASH chords from ownship. Distances are metres. Chord width is nautical miles.
-//      *     // One call sets both the critical and the nominal bearing.
-//      *     weapon.setAshCriticalDistanceM(torpedo.getAshCriticalDistanceM());
-//      *     weapon.setAshNominalDistanceM(torpedo.getAshNominalDistanceM());
-//      *     weapon.setAshBearingDeg(torpedo.getAshBearingDeg());
-//      *     weapon.setAshCriticalChordWidthNm(torpedo.getAshCriticalChordWidthNm());
-//      *     weapon.setAshNominalChordWidthNm(torpedo.getAshNominalChordWidthNm());
 //      *
 //      *     // Green vision cone at the trail tip. Angle is the full cone, range is nautical miles.
 //      *     weapon.setVisionAngleDeg(torpedo.getVisionAngleDeg());
@@ -324,6 +324,13 @@ package com.ecs.display;
 //             PlotLog.info("SystemBackendAdapter.pullDepth", "done");
 //         } catch (NullPointerException ex) {
 //             stopAfterNull("pullDepth");
+//         }
+//         try {
+//             PlotLog.info("SystemBackendAdapter.loadMotionReadout", "start");
+//             loadMotionReadout();
+//             PlotLog.info("SystemBackendAdapter.loadMotionReadout", "done");
+//         } catch (NullPointerException ex) {
+//             stopAfterNull("loadMotionReadout");
 //         }
 //     }
 //
@@ -397,6 +404,56 @@ package com.ecs.display;
 //         }
 //         wire.clearDepth();
 //         depthCleared = true;
+//     }
+//
+//     /**
+//      * Load COG, SOG, and DSM onto the shared {@link MotionReadout}.
+//      * The strip lives on {@link EngagementView} and is moved onto WC while that
+//      * page is showing; always write through {@link EngagementView#getReadout()}.
+//      * Until wired, leave the dashes. Do not invent course, speed, or DSM here.
+//      *
+//      * <pre>
+//      *   MotionReadout readout = engagementView.getReadout();
+//      *   if (readout == null) {
+//      *       return;
+//      *   }
+//      *   NavigationOwnship navigation = NavigationModel.getOwnShipData();
+//      *   if (navigation == null) {
+//      *       readout.setMotion("", "", "");
+//      *       return;
+//      *   }
+//      *   readout.setCog(formatMotion(navigation.getCourseDeg()));
+//      *   readout.setSog(formatMotion(navigation.getSpeedKnots()));
+//      *   readout.setDsm(formatMotion(navigation.getDsmM()));
+//      * </pre>
+//      */
+//     private void loadMotionReadout() {
+//         if (engagementView == null) {
+//             return;
+//         }
+//         MotionReadout readout = engagementView.getReadout();
+//         if (readout == null) {
+//             PlotLog.missing("SystemBackendAdapter.loadMotionReadout", "readout");
+//             return;
+//         }
+//         // Replace with the real system read. Sample above.
+//         // readout.setCog(...);
+//         // readout.setSog(...);
+//         // readout.setDsm(...);
+//     }
+//
+//     /**
+//      * Number text for a motion field, or "" when the value should show dashes.
+//      * Adjust formatting when the system type is known.
+//      */
+//     private static String formatMotion(double value) {
+//         if (Double.isNaN(value)) {
+//             return "";
+//         }
+//         if (Math.abs(value - Math.rint(value)) < 0.000001d) {
+//             return Long.toString(Math.round(value));
+//         }
+//         return Double.toString(value);
 //     }
 //
 //     /**

@@ -40,7 +40,7 @@ Source: `SceneSimulator.publish`, `GraphicsSceneState`, `TargetLayer`, `RRangeCi
 | Engagement label | First nested target on that engagement with a position, and a non-empty label | Yes |
 | R-range circle | Every nested target with a position, and `rRangeNm` greater than 0 | Yes |
 | Torpedo trail and weapon label | `weapons[]` | No |
-| ASH chords | `weapons[]` | No |
+| ASH chords | `engagements[]` | No |
 | Vision cone | `weapons[]` | No |
 | Weapon target box | `weapons[]` | No |
 

@@ -88,13 +88,15 @@ Some pictures are not a row in a collection. They are a snapshot built so a pane
 | Picture | Snapshot | Where it comes from |
 |---|---|---|
 | PPI (grid, dial, ship, trail, target) | `GraphicsSceneState` | Own-ship and target fields on the engagement model, read by `EngagementView` |
-| Depth Window | The points already inside `DepthGraph` | Depth samples on the torpedo model, read by `WgView` |
+| Depth Window | Points inside `DepthGraph` plus band marks in `DepthBand` | Depth samples on the torpedo model, read by `WgView` on its 500 ms page scheduler |
 
 `GraphicsSceneState` holds the centre, the course, the speed, the trail, and the target for one paint. The next server update builds a new one and calls `setScene`. The old snapshot is not a record.
 
-The depth graph already keeps the points it is drawing. `WgView` calls `setDepthBulk` or `addDepthPoint`. It does not keep a second array of the same points.
+The depth graph already keeps the points it is drawing. `WgView` calls `loadAllDepthPoints` or `addOneDepthPoint`. It does not keep a second array of the same points.
 
 If their torpedo model has no depth series, the depth points are the one drawing struct we add, and only the graph holds them. Nothing else stores them.
+
+While WC is showing, `WgView` runs a 500 ms timer (`setPageActive`). Each tick reloads the selected tube with `loadSelectedTorpedo` and pulls depth from the adapter stubs into those two depth calls. Eng does not run that timer. See `docs/Wire guidance.md` (Page scheduler).
 
 ---
 
@@ -114,12 +116,13 @@ EngagementView, on the event thread
     builds a GraphicsSceneState from that model
     graphics.setScene(snapshot)
 
-WgView, on the event thread
-    reads tube 02 from their collection
-    applyTrajectory("02", that model)
-    reads the parameter row
-    applyTorpedoParameters(that model)
-    addDepthPoint for each new sample
+WgView, on the event thread (500 ms page scheduler while WC is showing)
+    loadSelectedTorpedo()
+        reads the selected tube from their collection
+        applyTrajectory / applyTorpedoParameters onto the one form
+    refreshDepth()
+        loadAllDepthPoints(x, y) when a full series is ready
+        or addOneDepthPoint(x, y) for one new sample
 ```
 
 Changing a box works the other way. The listener reads the box and sets the field on the model that is already in the collection. It does not call a second store.
@@ -138,10 +141,10 @@ It is started by the parent. It is not a collection and it is not a model. Each 
 | The target steers on its own course and speed | The target mark is not glued to the ship's bow |
 | A torpedo leaves the ship at 40 knots and turns toward the target | The orange trail is that run. The green line is from the torpedo to the target |
 | After a hit, a new torpedo is launched | The trail clears and starts again |
-| Depth dives toward 80 m, then wobbles | The Depth Window follows the torpedo, not the ship |
+| Depth dives toward 80 m, then wobbles | The Depth Window follows the torpedo, not the ship — only while WC is showing (`setWirePageActive`) |
 
 The torpedo layers are already switched on. `TorpedoTrailLayer` paints `trailPoints`. `TargetTraversalHeadLayer` draws from the last of those points to the target. The simulator fills those points with the torpedo. It does not draw a second torpedo symbol.
 
-Stop the simulator when the server is the thing writing the scene. Two writers on `setScene` will fight.
+Demo depth uses `addOneDepthPoint` and only runs while the WG page is active. Stop inventing depth when the `WgView` depth adapter stubs are wired, or stop the simulator when the server is the thing writing the scene. Two writers on `setScene` or on the Depth Window will fight.
 
 The class is `com.ecs.display.SceneSimulator`. `start` begins the timer. `stop` ends it. `EcsView.main` is the class Java starts. See `docs/Start, models, and the PPI.md`.

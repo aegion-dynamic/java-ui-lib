@@ -7,11 +7,13 @@ package com.ecs.display.plot;
 public class LayerVisibility {
 
     public static final String CHECKERBOARD = "checkerboard";
+    public static final String CARTOGRAPHY = "cartography";
     public static final String GRID = "grid";
     public static final String RANGE_CIRCLES = "rangeCircles";
     public static final String DIAL = "dial";
     public static final String BAFFLE = "baffle";
     public static final String TORPEDO_TRAIL = "torpedoTrail";
+    public static final String ENGAGEMENT_TRAIL = "engagementTrail";
     public static final String ASH_LINES = "ashLines";
     public static final String VISION_CONE = "visionCone";
     public static final String SAFETY_CIRCLE = "safetyCircle";
@@ -21,11 +23,13 @@ public class LayerVisibility {
     public static final String SHIP_VECTOR = "shipVector";
 
     private boolean checkerboard = true;
+    private boolean cartography = true;
     private boolean grid = true;
     private boolean rangeCircles = true;
     private boolean dial = true;
     private boolean baffle = true;
     private boolean torpedoTrail = true;
+    private boolean engagementTrail = true;
     private boolean ashLines = true;
     private boolean visionCone = true;
     private boolean safetyCircle = true;
@@ -41,11 +45,13 @@ public class LayerVisibility {
     public LayerVisibility copy() {
         LayerVisibility other = new LayerVisibility();
         other.checkerboard = checkerboard;
+        other.cartography = cartography;
         other.grid = grid;
         other.rangeCircles = rangeCircles;
         other.dial = dial;
         other.baffle = baffle;
         other.torpedoTrail = torpedoTrail;
+        other.engagementTrail = engagementTrail;
         other.ashLines = ashLines;
         other.visionCone = visionCone;
         other.safetyCircle = safetyCircle;
@@ -61,6 +67,9 @@ public class LayerVisibility {
         if (CHECKERBOARD.equals(layerId)) {
             return checkerboard;
         }
+        if (CARTOGRAPHY.equals(layerId)) {
+            return cartography;
+        }
         if (GRID.equals(layerId)) {
             return grid;
         }
@@ -75,6 +84,9 @@ public class LayerVisibility {
         }
         if (TORPEDO_TRAIL.equals(layerId)) {
             return torpedoTrail;
+        }
+        if (ENGAGEMENT_TRAIL.equals(layerId)) {
+            return engagementTrail;
         }
         if (ASH_LINES.equals(layerId)) {
             return ashLines;
@@ -109,6 +121,10 @@ public class LayerVisibility {
             checkerboard = visible;
             return true;
         }
+        if (CARTOGRAPHY.equals(layerId)) {
+            cartography = visible;
+            return true;
+        }
         if (GRID.equals(layerId)) {
             grid = visible;
             return true;
@@ -127,6 +143,10 @@ public class LayerVisibility {
         }
         if (TORPEDO_TRAIL.equals(layerId)) {
             torpedoTrail = visible;
+            return true;
+        }
+        if (ENGAGEMENT_TRAIL.equals(layerId)) {
+            engagementTrail = visible;
             return true;
         }
         if (ASH_LINES.equals(layerId)) {
@@ -158,6 +178,14 @@ public class LayerVisibility {
             return true;
         }
         return false;
+    }
+
+    public boolean isCartography() {
+        return cartography;
+    }
+
+    public void setCartography(boolean cartography) {
+        this.cartography = cartography;
     }
 
     public boolean isCheckerboard() {
@@ -206,6 +234,14 @@ public class LayerVisibility {
 
     public void setTorpedoTrail(boolean torpedoTrail) {
         this.torpedoTrail = torpedoTrail;
+    }
+
+    public boolean isEngagementTrail() {
+        return engagementTrail;
+    }
+
+    public void setEngagementTrail(boolean engagementTrail) {
+        this.engagementTrail = engagementTrail;
     }
 
     public boolean isAshLines() {

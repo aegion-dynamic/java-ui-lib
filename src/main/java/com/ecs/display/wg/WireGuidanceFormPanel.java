@@ -1,7 +1,6 @@
 package com.ecs.display.wg;
 
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
@@ -15,6 +14,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -28,14 +29,21 @@ import javax.swing.JTextField;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 
+import com.ecs.display.form.Choice;
 import com.ecs.display.form.Mono;
+import com.ecs.display.model.AcousticHeadMode;
+import com.ecs.display.model.AcousticMode;
+import com.ecs.display.model.OnOff;
+import com.ecs.display.model.TargetType;
 import com.ecs.display.model.TorpedoParameters;
+import com.ecs.display.model.TorpedoSearchPattern;
 import com.ecs.display.model.Trajectory;
 
 /**
  * Wire guidance forms, as one panel.
- * Torpedo Trajectory (tubes 01 through 08) and Torpedo Parameters.
- * Add this panel to a layout. Call apply and read on it.
+ * Torpedo Trajectory (one form for the selected tube) and Torpedo Parameters.
+ * The tube drop-down only chooses which tube is showing; load that tube's data
+ * into the same fields. Add this panel to a layout. Call apply and read on it.
  * The body scrolls when the slot is shorter than the fields.
  * {@link WgView} shows this same panel in its right column.
  */
@@ -56,58 +64,61 @@ public class WireGuidanceFormPanel extends JPanel {
 
     private JLabel trajectoryTitle;
     private JComponent trajectoryBlock;
-    private CardLayout trajectoryCards;
-    private JPanel trajectoryDeck;
     private JComboBox trajectoryTubes;
     private boolean choosingTube;
     private boolean filling;
+    private final List trajectorySendListeners = new ArrayList();
+    private final List parametersSendListeners = new ArrayList();
     private JComponent torpedoParametersBody;
-    private final JTextField[] rt = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] maxRt = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wtb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] tthb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] ttvb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wr = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] apfDtn = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] achm = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] ndb = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] lat = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] lon = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] ttr = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wtr = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wCo = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wSp = new JTextField[TUBE_NAMES.length];
-    private final JTextField[] wDp = new JTextField[TUBE_NAMES.length];
-    private final JComboBox[] tgtId = new JComboBox[TUBE_NAMES.length];
+    private JTextField rt;
+    private JTextField maxRt;
+    private JTextField wtb;
+    private JTextField tthb;
+    private JTextField ttvb;
+    private JTextField wr;
+    private JTextField apfDtn;
+    private JTextField achm;
+    private JTextField ndb;
+    private JTextField lat;
+    private JTextField lon;
+    private JTextField ttr;
+    private JTextField wtr;
+    private JTextField wCoOutput;
+    private JTextField wSpOutput;
+    private JTextField wDpOutput;
+    private JTextField wCo;
+    private JTextField wSp;
+    private JTextField wDp;
+    private JComboBox tgtId;
     private JTextField enableDistOutput;
     private JTextField enableDistInput;
-    private JTextField saPatternOutput;
+    private JComboBox saPatternOutput;
     private JComboBox saPatternInput;
     private JTextField saWidthOutput;
     private JTextField saWidthInput;
     private JTextField saLengthOutput;
     private JTextField saLengthInput;
-    private JTextField ashOutput;
-    private JTextField ashInput;
+    private JComboBox ashOutput;
+    private JComboBox ashInput;
     private JTextField udlOutput;
     private JTextField udlInput;
     private JTextField ldlOutput;
     private JTextField ldlInput;
-    private JTextField achmOutput;
+    private JComboBox achmOutput;
     private JComboBox achmInput;
-    private JTextField acousticModeOutput;
+    private JComboBox acousticModeOutput;
     private JComboBox acousticModeInput;
-    private JTextField attackModeOutput;
+    private JComboBox attackModeOutput;
     private JComboBox attackModeInput;
-    private JTextField wakeSensOutput;
+    private JComboBox wakeSensOutput;
     private JComboBox wakeSensInput;
-    private JTextField fuseOutput;
+    private JComboBox fuseOutput;
     private JComboBox fuseInput;
-    private JTextField homeEnabOutput;
+    private JComboBox homeEnabOutput;
     private JComboBox homeEnabInput;
-    private JTextField intGuideModeOutput;
+    private JComboBox intGuideModeOutput;
     private JComboBox intGuideModeInput;
-    private JTextField torpedoStopOutput;
+    private JComboBox torpedoStopOutput;
     private JComboBox torpedoStopInput;
     private JTextField homingContactOutput;
     private JTextField batteryVoltageOutput;
@@ -160,7 +171,11 @@ public class WireGuidanceFormPanel extends JPanel {
         torpedoParametersBody = swap(torpedoParametersBody, next);
     }
 
-    /** Show one tube, 01 through 08, and open the trajectory section. */
+    /**
+     * Show one tube, 01 through 08, and open the trajectory section.
+     * Only the title and drop-down change; the same form fields stay on screen.
+     * Call {@link #applyTrajectory} (or load from {@link WgView}) to fill them.
+     */
     public void showTube(String tube) {
         int index = tubeIndex(tube);
         if (choosingTube || index < 0) {
@@ -169,7 +184,6 @@ public class WireGuidanceFormPanel extends JPanel {
         String name = TUBE_NAMES[index];
         choosingTube = true;
         trajectoryTubes.setSelectedItem(name);
-        trajectoryCards.show(trajectoryDeck, name);
         trajectoryTitle.setText("Torpedo Trajectory - Tube:" + name);
         trajectoryBlock.setVisible(true);
         packOpenSections();
@@ -181,12 +195,29 @@ public class WireGuidanceFormPanel extends JPanel {
         trajectoryTubes.addActionListener(listener);
     }
 
+    /** Runs when Send is clicked beside TGT ID. The command is "trajectory-send". */
+    public void addTrajectorySendListener(ActionListener listener) {
+        if (listener != null) {
+            trajectorySendListeners.add(listener);
+        }
+    }
+
+    /** Runs when Send is clicked on the parameter table. The command is "parameters-send". */
+    public void addParametersSendListener(ActionListener listener) {
+        if (listener != null) {
+            parametersSendListeners.add(listener);
+        }
+    }
+
     /** True while showTube or apply is writing the boxes. Listeners should return. */
     public boolean isFilling() {
         return filling || choosingTube;
     }
 
-    /** Blank one tube. "02" and "2" are the same tube. The visible tube does not change. */
+    /**
+     * Blank the trajectory form. {@code tube} must be 01 through 08 (same rules as apply).
+     * There is only one form, so this clears whatever is on screen.
+     */
     public void clearTrajectory(String tube) {
         applyTrajectory(tube, new Trajectory());
     }
@@ -220,59 +251,71 @@ public class WireGuidanceFormPanel extends JPanel {
     }
 
     /**
-     * Write one tube's trajectory boxes.
+     * Write the trajectory form (the selected tube's boxes on screen).
+     * {@code tube} must be 01 through 08 so callers keep the same signature;
+     * the form is shared, so the values always go to the visible fields.
      * "02" and "2" are the same tube. A missing tube or a null value leaves the form as it is.
      */
     public void applyTrajectory(String tube, Trajectory value) {
-        int index = tubeIndex(tube);
-        if (index < 0 || value == null) {
+        if (tubeIndex(tube) < 0 || value == null) {
             return;
         }
         filling = true;
-        text(rt[index], value.getRt());
-        text(maxRt[index], value.getMaxRt());
-        text(wtb[index], value.getWtb());
-        text(tthb[index], value.getTthb());
-        text(ttvb[index], value.getTtvb());
-        text(wr[index], value.getWr());
-        text(apfDtn[index], value.getApfDtn());
-        text(achm[index], value.getAchm());
-        text(ndb[index], value.getNdb());
-        text(lat[index], value.getLat());
-        text(lon[index], value.getLon());
-        text(ttr[index], value.getTtr());
-        text(wtr[index], value.getWtr());
-        text(wCo[index], value.getWCo());
-        text(wSp[index], value.getWSp());
-        text(wDp[index], value.getWDp());
-        select(tgtId[index], value.getTgtId());
-        filling = false;
+        try {
+            text(rt, value.getRt());
+            text(maxRt, value.getMaxRt());
+            text(wtb, value.getWtb());
+            text(tthb, value.getTthb());
+            text(ttvb, value.getTtvb());
+            text(wr, value.getWr());
+            text(apfDtn, value.getApfDtn());
+            text(achm, value.getAchm());
+            text(ndb, value.getNdb());
+            text(lat, value.getLat());
+            text(lon, value.getLon());
+            text(ttr, value.getTtr());
+            text(wtr, value.getWtr());
+            text(wCoOutput, value.getWCoOutput());
+            text(wSpOutput, value.getWSpOutput());
+            text(wDpOutput, value.getWDpOutput());
+            text(wCo, value.getWCo());
+            text(wSp, value.getWSp());
+            text(wDp, value.getWDp());
+            select(tgtId, value.getTgtId());
+        } finally {
+            filling = false;
+        }
     }
 
-    /** The text now in that tube's boxes, or null when the tube is not 01 through 08. */
+    /**
+     * The text now in the trajectory form, or null when {@code tube} is not 01 through 08.
+     * There is one form for the selected tube; {@code tube} is only checked for validity.
+     */
     public Trajectory readTrajectory(String tube) {
-        int index = tubeIndex(tube);
-        if (index < 0) {
+        if (tubeIndex(tube) < 0) {
             return null;
         }
         Trajectory value = new Trajectory();
-        value.setRt(rt[index].getText());
-        value.setMaxRt(maxRt[index].getText());
-        value.setWtb(wtb[index].getText());
-        value.setTthb(tthb[index].getText());
-        value.setTtvb(ttvb[index].getText());
-        value.setWr(wr[index].getText());
-        value.setApfDtn(apfDtn[index].getText());
-        value.setAchm(achm[index].getText());
-        value.setNdb(ndb[index].getText());
-        value.setLat(lat[index].getText());
-        value.setLon(lon[index].getText());
-        value.setTtr(ttr[index].getText());
-        value.setWtr(wtr[index].getText());
-        value.setWCo(wCo[index].getText());
-        value.setWSp(wSp[index].getText());
-        value.setWDp(wDp[index].getText());
-        value.setTgtId(selected(tgtId[index]));
+        value.setRt(rt.getText());
+        value.setMaxRt(maxRt.getText());
+        value.setWtb(wtb.getText());
+        value.setTthb(tthb.getText());
+        value.setTtvb(ttvb.getText());
+        value.setWr(wr.getText());
+        value.setApfDtn(apfDtn.getText());
+        value.setAchm(achm.getText());
+        value.setNdb(ndb.getText());
+        value.setLat(lat.getText());
+        value.setLon(lon.getText());
+        value.setTtr(ttr.getText());
+        value.setWtr(wtr.getText());
+        value.setWCoOutput(wCoOutput.getText());
+        value.setWSpOutput(wSpOutput.getText());
+        value.setWDpOutput(wDpOutput.getText());
+        value.setWCo(wCo.getText());
+        value.setWSp(wSp.getText());
+        value.setWDp(wDp.getText());
+        value.setTgtId(selected(tgtId));
         return value;
     }
 
@@ -285,47 +328,50 @@ public class WireGuidanceFormPanel extends JPanel {
             return;
         }
         filling = true;
-        text(enableDistOutput, value.getEnableDistOutput());
-        text(enableDistInput, value.getEnableDistInput());
-        text(saPatternOutput, value.getSaPatternOutput());
-        select(saPatternInput, value.getSaPatternInput());
-        text(saWidthOutput, value.getSaWidthOutput());
-        text(saWidthInput, value.getSaWidthInput());
-        text(saLengthOutput, value.getSaLengthOutput());
-        text(saLengthInput, value.getSaLengthInput());
-        text(ashOutput, value.getAshOutput());
-        text(ashInput, value.getAshInput());
-        text(udlOutput, value.getUdlOutput());
-        text(udlInput, value.getUdlInput());
-        text(ldlOutput, value.getLdlOutput());
-        text(ldlInput, value.getLdlInput());
-        text(achmOutput, value.getAchmOutput());
-        select(achmInput, value.getAchmInput());
-        text(acousticModeOutput, value.getAcousticModeOutput());
-        select(acousticModeInput, value.getAcousticModeInput());
-        text(attackModeOutput, value.getAttackModeOutput());
-        select(attackModeInput, value.getAttackModeInput());
-        text(wakeSensOutput, value.getWakeSensOutput());
-        select(wakeSensInput, value.getWakeSensInput());
-        text(fuseOutput, value.getFuseOutput());
-        select(fuseInput, value.getFuseInput());
-        text(homeEnabOutput, value.getHomeEnabOutput());
-        select(homeEnabInput, value.getHomeEnabInput());
-        text(intGuideModeOutput, value.getIntGuideModeOutput());
-        select(intGuideModeInput, value.getIntGuideModeInput());
-        text(torpedoStopOutput, value.getTorpedoStopOutput());
-        select(torpedoStopInput, value.getTorpedoStopInput());
-        text(homingContactOutput, value.getHomingContactOutput());
-        text(batteryVoltageOutput, value.getBatteryVoltageOutput());
-        text(motorCurrentOutput, value.getMotorCurrentOutput());
-        text(motorCurrentInput, value.getMotorCurrentInput());
-        text(focRecapOutput, value.getFocRecapOutput());
-        text(focRecapInput, value.getFocRecapInput());
-        text(binPressureOutput, value.getBinPressureOutput());
-        text(binPressureInput, value.getBinPressureInput());
-        text(acchmEchoOutput, value.getAcchmEchoOutput());
-        text(acchmEchoInput, value.getAcchmEchoInput());
-        filling = false;
+        try {
+            text(enableDistOutput, value.getEnableDistOutput());
+            text(enableDistInput, value.getEnableDistInput());
+            Choice.select(saPatternOutput, value.getSaPatternOutput());
+            Choice.select(saPatternInput, value.getSaPatternInput());
+            text(saWidthOutput, value.getSaWidthOutput());
+            text(saWidthInput, value.getSaWidthInput());
+            text(saLengthOutput, value.getSaLengthOutput());
+            text(saLengthInput, value.getSaLengthInput());
+            Choice.select(ashOutput, value.getAshOutput());
+            Choice.select(ashInput, value.getAshInput());
+            text(udlOutput, value.getUdlOutput());
+            text(udlInput, value.getUdlInput());
+            text(ldlOutput, value.getLdlOutput());
+            text(ldlInput, value.getLdlInput());
+            Choice.select(achmOutput, value.getAchmOutput());
+            Choice.select(achmInput, value.getAchmInput());
+            Choice.select(acousticModeOutput, value.getAcousticModeOutput());
+            Choice.select(acousticModeInput, value.getAcousticModeInput());
+            Choice.select(attackModeOutput, value.getAttackModeOutput());
+            Choice.select(attackModeInput, value.getAttackModeInput());
+            Choice.select(wakeSensOutput, value.getWakeSensOutput());
+            Choice.select(wakeSensInput, value.getWakeSensInput());
+            Choice.select(fuseOutput, value.getFuseOutput());
+            Choice.select(fuseInput, value.getFuseInput());
+            Choice.select(homeEnabOutput, value.getHomeEnabOutput());
+            Choice.select(homeEnabInput, value.getHomeEnabInput());
+            Choice.select(intGuideModeOutput, value.getIntGuideModeOutput());
+            Choice.select(intGuideModeInput, value.getIntGuideModeInput());
+            Choice.select(torpedoStopOutput, value.getTorpedoStopOutput());
+            Choice.select(torpedoStopInput, value.getTorpedoStopInput());
+            text(homingContactOutput, value.getHomingContactOutput());
+            text(batteryVoltageOutput, value.getBatteryVoltageOutput());
+            text(motorCurrentOutput, value.getMotorCurrentOutput());
+            text(motorCurrentInput, value.getMotorCurrentInput());
+            text(focRecapOutput, value.getFocRecapOutput());
+            text(focRecapInput, value.getFocRecapInput());
+            text(binPressureOutput, value.getBinPressureOutput());
+            text(binPressureInput, value.getBinPressureInput());
+            text(acchmEchoOutput, value.getAcchmEchoOutput());
+            text(acchmEchoInput, value.getAcchmEchoInput());
+        } finally {
+            filling = false;
+        }
     }
 
     /** The text now in the torpedo-parameter cells. */
@@ -333,33 +379,33 @@ public class WireGuidanceFormPanel extends JPanel {
         TorpedoParameters value = new TorpedoParameters();
         value.setEnableDistOutput(enableDistOutput.getText());
         value.setEnableDistInput(enableDistInput.getText());
-        value.setSaPatternOutput(saPatternOutput.getText());
+        value.setSaPatternOutput(selected(saPatternOutput));
         value.setSaPatternInput(selected(saPatternInput));
         value.setSaWidthOutput(saWidthOutput.getText());
         value.setSaWidthInput(saWidthInput.getText());
         value.setSaLengthOutput(saLengthOutput.getText());
         value.setSaLengthInput(saLengthInput.getText());
-        value.setAshOutput(ashOutput.getText());
-        value.setAshInput(ashInput.getText());
+        value.setAshOutput(selected(ashOutput));
+        value.setAshInput(selected(ashInput));
         value.setUdlOutput(udlOutput.getText());
         value.setUdlInput(udlInput.getText());
         value.setLdlOutput(ldlOutput.getText());
         value.setLdlInput(ldlInput.getText());
-        value.setAchmOutput(achmOutput.getText());
+        value.setAchmOutput(selected(achmOutput));
         value.setAchmInput(selected(achmInput));
-        value.setAcousticModeOutput(acousticModeOutput.getText());
+        value.setAcousticModeOutput(selected(acousticModeOutput));
         value.setAcousticModeInput(selected(acousticModeInput));
-        value.setAttackModeOutput(attackModeOutput.getText());
+        value.setAttackModeOutput(selected(attackModeOutput));
         value.setAttackModeInput(selected(attackModeInput));
-        value.setWakeSensOutput(wakeSensOutput.getText());
+        value.setWakeSensOutput(selected(wakeSensOutput));
         value.setWakeSensInput(selected(wakeSensInput));
-        value.setFuseOutput(fuseOutput.getText());
+        value.setFuseOutput(selected(fuseOutput));
         value.setFuseInput(selected(fuseInput));
-        value.setHomeEnabOutput(homeEnabOutput.getText());
+        value.setHomeEnabOutput(selected(homeEnabOutput));
         value.setHomeEnabInput(selected(homeEnabInput));
-        value.setIntGuideModeOutput(intGuideModeOutput.getText());
+        value.setIntGuideModeOutput(selected(intGuideModeOutput));
         value.setIntGuideModeInput(selected(intGuideModeInput));
-        value.setTorpedoStopOutput(torpedoStopOutput.getText());
+        value.setTorpedoStopOutput(selected(torpedoStopOutput));
         value.setTorpedoStopInput(selected(torpedoStopInput));
         value.setHomingContactOutput(homingContactOutput.getText());
         value.setBatteryVoltageOutput(batteryVoltageOutput.getText());
@@ -395,8 +441,8 @@ public class WireGuidanceFormPanel extends JPanel {
     }
 
     /**
-     * Torpedo Trajectory. Tubes are 01 through 08. Each tube keeps its own fields.
-     * The cyan title shows the tube that is selected.
+     * Torpedo Trajectory. One form for the selected tube (01 through 08).
+     * The cyan title shows which tube is selected.
      */
     private JPanel trajectorySection() {
         trajectoryTitle = new JLabel("Torpedo Trajectory - Tube:06", SwingConstants.CENTER);
@@ -407,7 +453,7 @@ public class WireGuidanceFormPanel extends JPanel {
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(CYAN);
         header.setOpaque(true);
-        header.setPreferredSize(new Dimension(280, ROW));
+        header.setPreferredSize(new Dimension(380, ROW));
         header.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW));
         header.setAlignmentX(0f);
         header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -435,16 +481,8 @@ public class WireGuidanceFormPanel extends JPanel {
         return group;
     }
 
-    /** The tube choice and the trajectory fields. */
+    /** The tube choice and the single trajectory form. */
     private JPanel trajectoryBody() {
-        trajectoryCards = new CardLayout();
-        trajectoryDeck = new JPanel(trajectoryCards);
-        trajectoryDeck.setOpaque(false);
-        for (int i = 0; i < TUBE_NAMES.length; i++) {
-            trajectoryDeck.add(trajectoryForm(i), TUBE_NAMES[i]);
-        }
-        trajectoryCards.show(trajectoryDeck, "06");
-
         trajectoryTubes = new JComboBox(TUBE_NAMES);
         trajectoryTubes.setSelectedItem("06");
         trajectoryTubes.setFont(new Font("Dialog", Font.PLAIN, 11));
@@ -470,7 +508,7 @@ public class WireGuidanceFormPanel extends JPanel {
         stack.add(gap());
         stack.add(trajRow(null, sideField("Tube", shell)));
         stack.add(gap());
-        stack.add(trajectoryDeck);
+        stack.add(trajectoryForm());
         return stack;
     }
 
@@ -514,59 +552,67 @@ public class WireGuidanceFormPanel extends JPanel {
         box.setSelectedItem(word);
     }
 
-    /** The selected row, or an empty string. */
+    /** The selected drop-down row, or null. */
+    private static Object chosen(JComboBox box) {
+        return box.getSelectedItem();
+    }
+
+    /** The selected row as text, or an empty string. */
     private static String selected(JComboBox box) {
-        Object item = box.getSelectedItem();
+        Object item = chosen(box);
         return item == null ? "" : item.toString();
     }
 
-    /** One tube. Left bars are output. White boxes on the right are input. */
-    private JPanel trajectoryForm(int index) {
-        rt[index] = readout("0:0:0");
-        maxRt[index] = whiteBox();
-        wtb[index] = readout("");
-        tthb[index] = readout("");
-        ttvb[index] = whiteBox();
-        wr[index] = readout("");
-        apfDtn[index] = whiteBox();
-        achm[index] = readout("");
-        ndb[index] = readout("");
-        lat[index] = readout("");
-        lon[index] = whiteBox();
-        ttr[index] = readout("");
-        wtr[index] = whiteBox();
-        wCo[index] = readout("");
-        wSp[index] = readout("");
-        wDp[index] = readout("");
-        tgtId[index] = tinyChoice();
+    /** The selected tube's fields. Left bars are output. White boxes on the right are input. */
+    private JPanel trajectoryForm() {
+        rt = readout("0:0:0");
+        maxRt = whiteBox();
+        wtb = readout("");
+        tthb = readout("");
+        ttvb = whiteBox();
+        wr = readout("");
+        apfDtn = whiteBox();
+        achm = readout("");
+        ndb = readout("");
+        lat = readout("");
+        lon = whiteBox();
+        ttr = readout("");
+        wtr = whiteBox();
+        wCoOutput = readout("");
+        wSpOutput = readout("");
+        wDpOutput = readout("");
+        wCo = whiteBox();
+        wSp = whiteBox();
+        wDp = whiteBox();
+        tgtId = tinyChoice();
 
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setOpaque(false);
         form.setAlignmentX(0f);
-        form.add(trajRow(greyBar("RT", rt[index]), sideField("Max RT", maxRt[index])));
+        form.add(trajRow(greyBar("RT", rt), sideField("Max RT", maxRt)));
         form.add(gap());
-        form.add(trajRow(greyBar("WTB", wtb[index]), null));
+        form.add(trajRow(greyBar("WTB", wtb), null));
         form.add(gap());
-        form.add(trajRow(greyBar("TTHB", tthb[index]), sideField("TTVB", ttvb[index])));
+        form.add(trajRow(greyBar("TTHB", tthb), sideField("TTVB", ttvb)));
         form.add(gap());
-        form.add(trajRow(greyBar("WR", wr[index]), sideField("ApfDtn", apfDtn[index])));
+        form.add(trajRow(greyBar("WR", wr), sideField("ApfDtn", apfDtn)));
         form.add(gap());
-        form.add(trajRow(greyBar("Achm", achm[index]), null));
+        form.add(trajRow(greyBar("Achm", achm), null));
         form.add(gap());
-        form.add(trajRow(greyBar("NDB", ndb[index]), null));
+        form.add(trajRow(greyBar("NDB", ndb), null));
         form.add(gap());
-        form.add(trajRow(greyBar("Lat", lat[index]), sideField("Lon", lon[index])));
+        form.add(trajRow(greyBar("Lat", lat), sideField("Lon", lon)));
         form.add(gap());
-        form.add(trajRow(greyBar("TTR", ttr[index]), sideField("WTR", wtr[index])));
+        form.add(trajRow(greyBar("TTR", ttr), sideField("WTR", wtr)));
         form.add(gap());
-        form.add(trajRow(greyBar("WCo", wCo[index]), null));
+        form.add(trajRow(greyBar("WCo", wCoOutput), sideField("WCo", wCo)));
         form.add(gap());
-        form.add(trajRow(greyBar("WSp", wSp[index]), null));
+        form.add(trajRow(greyBar("WSp", wSpOutput), sideField("WSp", wSp)));
         form.add(gap());
-        form.add(trajRow(greyBar("WDp", wDp[index]), null));
+        form.add(trajRow(greyBar("WDp", wDpOutput), sideField("WDp", wDp)));
         form.add(gap());
-        form.add(trajRow(greyBar("TGT ID", tgtId[index]), sendBox()));
+        form.add(trajRow(greyBar("TGT ID", tgtId), sendBox(trajectorySendListeners, "trajectory-send")));
         return form;
     }
 
@@ -574,7 +620,7 @@ public class WireGuidanceFormPanel extends JPanel {
     private static JPanel trajRow(JComponent left, JComponent right) {
         JPanel line = new JPanel(new GridLayout(1, 2, 6, 0));
         line.setOpaque(false);
-        line.setPreferredSize(new Dimension(280, PARAM_ROW));
+        line.setPreferredSize(new Dimension(380, PARAM_ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, PARAM_ROW));
         line.setAlignmentX(0f);
         line.add(left == null ? spacer() : left);
@@ -653,8 +699,8 @@ public class WireGuidanceFormPanel extends JPanel {
         return box;
     }
 
-    /** The send control beside a trajectory field. */
-    private static JPanel sendBox() {
+    /** The send control beside a trajectory field. A click runs every listener. */
+    private static JPanel sendBox(List listeners, String command) {
         JLabel send = new JLabel("Send", SwingConstants.CENTER);
         send.setForeground(Color.WHITE);
         send.setFont(new Font("Dialog", Font.PLAIN, 12));
@@ -663,7 +709,9 @@ public class WireGuidanceFormPanel extends JPanel {
         hold.setOpaque(true);
         hold.setBorder(BorderFactory.createLineBorder(BOX_LINE));
         hold.setPreferredSize(new Dimension(72, PARAM_ROW));
+        hold.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         hold.add(send, BorderLayout.CENTER);
+        listenForSend(hold, listeners, command);
         JPanel align = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         align.setOpaque(false);
         align.add(hold);
@@ -677,44 +725,46 @@ public class WireGuidanceFormPanel extends JPanel {
     private JPanel torpedoParameters() {
         enableDistOutput = outputValue();
         enableDistInput = inputField();
-        saPatternOutput = outputValue();
-        saPatternInput = combo(new String[] {"Auto", "SP1", "SP2", "SP3", "SP4", "SP5", "SP6"}, "Auto");
+        saPatternOutput = outputChoice(TorpedoSearchPattern.values());
+        saPatternInput = inputChoice(TorpedoSearchPattern.values(), TorpedoSearchPattern.AUTO);
         saWidthOutput = outputValue();
         saWidthInput = inputField();
         saLengthOutput = outputValue();
         saLengthInput = inputField();
-        ashOutput = outputValue();
-        ashInput = inputField();
+        ashOutput = outputChoice(OnOff.values());
+        ashInput = inputChoice(OnOff.values(), OnOff.OFF);
         udlOutput = outputValue();
         udlInput = inputField();
         ldlOutput = outputValue();
         ldlInput = inputField();
-        achmOutput = outputValue();
-        achmInput = combo(new String[] {"Acoustic", "wake"}, "Acoustic");
-        acousticModeOutput = outputValue();
-        acousticModeInput = combo(new String[] {"Simultaneous", "Passive"}, "Simultaneous");
-        attackModeOutput = outputValue();
-        attackModeInput = combo(new String[] {"Sub Surface", "Surface"}, "Sub Surface");
-        wakeSensOutput = outputValue();
-        wakeSensInput = combo(new String[] {"ON", "OFF"}, "OFF");
-        fuseOutput = outputValue();
-        fuseInput = combo(new String[] {"Auto", "ON", "OFF"}, "Auto");
-        homeEnabOutput = outputValue();
-        homeEnabInput = combo(new String[] {"ON", "OFF"}, "ON");
-        intGuideModeOutput = outputValue();
-        intGuideModeInput = combo(new String[] {"Auto", "Pursuit", "PN"}, "Auto");
-        torpedoStopOutput = outputValue();
-        torpedoStopInput = combo(new String[] {"Running", "E Stop", "Stop"}, "Stop");
+        achmOutput = outputChoice(AcousticHeadMode.values());
+        achmInput = inputChoice(AcousticHeadMode.values(), AcousticHeadMode.SIMULTANEOUS);
+        acousticModeOutput = outputChoice(AcousticMode.values());
+        acousticModeInput = inputChoice(AcousticMode.values(), AcousticMode.ACTIVE);
+        attackModeOutput = outputChoice(TargetType.values());
+        attackModeInput = inputChoice(TargetType.values(), TargetType.SUB_SURFACE);
+        wakeSensOutput = outputChoice(OnOff.values());
+        wakeSensInput = inputChoice(OnOff.values(), OnOff.OFF);
+        fuseOutput = outputChoice(OnOff.values());
+        fuseInput = inputChoice(OnOff.values(), OnOff.OFF);
+        homeEnabOutput = outputChoice(OnOff.values());
+        homeEnabInput = inputChoice(OnOff.values(), OnOff.ON);
+        String[] guideModes = new String[] {"Auto", "Pursuit", "PN"};
+        intGuideModeOutput = outputChoice(guideModes);
+        intGuideModeInput = inputChoice(guideModes, "Auto");
+        String[] stopStates = new String[] {"Running", "E Stop", "Stop"};
+        torpedoStopOutput = outputChoice(stopStates);
+        torpedoStopInput = inputChoice(stopStates, "Stop");
         homingContactOutput = outputValue();
         batteryVoltageOutput = outputValue();
         motorCurrentOutput = outputValue();
-        motorCurrentInput = inputField();
+        motorCurrentInput = outputValue();
         focRecapOutput = outputValue();
-        focRecapInput = inputField();
+        focRecapInput = outputValue();
         binPressureOutput = outputValue();
-        binPressureInput = inputField();
+        binPressureInput = outputValue();
         acchmEchoOutput = outputValue();
-        acchmEchoInput = inputField();
+        acchmEchoInput = outputValue();
 
         JPanel table = new JPanel();
         table.setLayout(new BoxLayout(table, BoxLayout.Y_AXIS));
@@ -725,7 +775,7 @@ public class WireGuidanceFormPanel extends JPanel {
         table.add(paramLine("SA Pattern", outputCell(saPatternOutput), comboCell(saPatternInput)));
         table.add(paramLine("SA Width", outputCell(saWidthOutput), saWidthInput));
         table.add(paramLine("SA Length", outputCell(saLengthOutput), saLengthInput));
-        table.add(paramLine("ASH", outputCell(ashOutput), ashInput));
+        table.add(paramLine("ASH", outputCell(ashOutput), comboCell(ashInput)));
         table.add(paramLine("UDL", outputCell(udlOutput), udlInput));
         table.add(paramLine("LDL", outputCell(ldlOutput), ldlInput));
         table.add(paramLine("ACHM", outputCell(achmOutput), comboCell(achmInput)));
@@ -736,13 +786,13 @@ public class WireGuidanceFormPanel extends JPanel {
         table.add(paramLine("Home Enab", outputCell(homeEnabOutput), comboCell(homeEnabInput)));
         table.add(paramLine("Int Guide Mode", outputCell(intGuideModeOutput), comboCell(intGuideModeInput)));
         table.add(paramLine("Torpedo Stop", outputCell(torpedoStopOutput), comboCell(torpedoStopInput)));
-        table.add(paramLine("Homing Contact", outputBadge("P Mod A"), outputCell(homingContactOutput)));
-        table.add(paramLine("Battery Voltage", outputBadge("P Mod B"), outputCell(batteryVoltageOutput)));
-        table.add(paramLine("Motor Current", outputCell(motorCurrentOutput), motorCurrentInput));
-        table.add(paramLine("FOC Recap", outputCell(focRecapOutput), focRecapInput));
-        table.add(paramLine("Bin Pressure", outputCell(binPressureOutput), binPressureInput));
-        table.add(paramLine("ACCHM Echo", outputCell(acchmEchoOutput), acchmEchoInput));
-        table.add(sendLine());
+        table.add(paramLine("Homing Contact", greyWord("P Mod A"), outputCell(homingContactOutput)));
+        table.add(paramLine("Battery Voltage", greyWord("P Mod B"), outputCell(batteryVoltageOutput)));
+        table.add(paramLine("Motor Current", outputCell(motorCurrentOutput), outputCell(motorCurrentInput)));
+        table.add(paramLine("FOC Recap", outputCell(focRecapOutput), outputCell(focRecapInput)));
+        table.add(paramLine("Bin Pressure", outputCell(binPressureOutput), outputCell(binPressureInput)));
+        table.add(paramLine("ACCHM Echo", outputCell(acchmEchoOutput), outputCell(acchmEchoInput)));
+        table.add(sendLine(parametersSendListeners, "parameters-send"));
         return table;
     }
 
@@ -755,8 +805,8 @@ public class WireGuidanceFormPanel extends JPanel {
         return paramRow(name, values);
     }
 
-    /** The send control on a torpedo-parameter row. */
-    private static JPanel sendLine() {
+    /** The send control on a torpedo-parameter row. A click runs every listener. */
+    private static JPanel sendLine(List listeners, String command) {
         JLabel send = new JLabel("Send", SwingConstants.CENTER);
         send.setForeground(Color.WHITE);
         send.setFont(new Font("Dialog", Font.PLAIN, 12));
@@ -764,15 +814,32 @@ public class WireGuidanceFormPanel extends JPanel {
         hold.setBackground(SEND);
         hold.setOpaque(true);
         hold.setBorder(BorderFactory.createLineBorder(BOX_LINE));
+        hold.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         hold.add(send, BorderLayout.CENTER);
+        listenForSend(hold, listeners, command);
         return paramRow("Wire Guidance Mode", hold);
+    }
+
+    /** A click on this control, or on the word inside it, runs the listeners. */
+    private static void listenForSend(final JComponent hold, final List listeners, final String command) {
+        MouseAdapter click = new MouseAdapter() {
+            /** Runs when Send is clicked. */
+            public void mousePressed(MouseEvent event) {
+                ActionEvent sent = new ActionEvent(hold, ActionEvent.ACTION_PERFORMED, command);
+                for (int i = 0; i < listeners.size(); i++) {
+                    ActionListener listener = (ActionListener) listeners.get(i);
+                    listener.actionPerformed(sent);
+                }
+            }
+        };
+        listen(hold, click);
     }
 
     /** One parameter name and its values. */
     private static JPanel paramRow(String name, JComponent values) {
         JPanel line = new JPanel(new BorderLayout(1, 0));
         line.setOpaque(false);
-        line.setPreferredSize(new Dimension(280, PARAM_ROW));
+        line.setPreferredSize(new Dimension(380, PARAM_ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, PARAM_ROW));
         line.setAlignmentX(0f);
         line.add(nameCell(name), BorderLayout.WEST);
@@ -807,7 +874,7 @@ public class WireGuidanceFormPanel extends JPanel {
     }
 
     /** Grey output. It stays disabled until a launch fills it. */
-    private static JPanel outputCell(JTextField field) {
+    private static JPanel outputCell(JComponent field) {
         JPanel cell = new JPanel(new BorderLayout());
         cell.setBackground(OUTPUT_BG);
         cell.setOpaque(true);
@@ -816,17 +883,34 @@ public class WireGuidanceFormPanel extends JPanel {
         return cell;
     }
 
-    /** The coloured output value. */
-    private static JPanel outputBadge(String text) {
-        JLabel label = new JLabel(text, SwingConstants.CENTER);
-        label.setForeground(Color.WHITE);
-        label.setFont(new Font("Dialog", Font.PLAIN, 11));
-        JPanel cell = new JPanel(new BorderLayout());
-        cell.setBackground(INK);
-        cell.setOpaque(true);
-        cell.setBorder(BorderFactory.createLineBorder(BOX_LINE));
-        cell.add(label, BorderLayout.CENTER);
-        return cell;
+    /** A grey cell that shows a fixed word and does not take a value. */
+    private static JPanel greyWord(String text) {
+        JTextField field = outputValue();
+        field.setText(text);
+        field.setHorizontalAlignment(SwingConstants.CENTER);
+        return outputCell(field);
+    }
+
+    /** Drop-down of these rows. Nothing is selected until {@link Choice#select} loads one. */
+    private static JComboBox choiceBox(Object[] items) {
+        JComboBox box = Mono.combo(items);
+        box.setFont(new Font("Dialog", Font.PLAIN, 11));
+        box.setSelectedIndex(-1);
+        return box;
+    }
+
+    /** Grey output drop-down. Same rows as the input beside it. It stays disabled. */
+    private static JComboBox outputChoice(Object[] items) {
+        JComboBox box = choiceBox(items);
+        box.setEnabled(false);
+        return box;
+    }
+
+    /** White input drop-down. The named row starts selected. */
+    private static JComboBox inputChoice(Object[] items, Object selected) {
+        JComboBox box = choiceBox(items);
+        Choice.select(box, selected);
+        return box;
     }
 
     /** White input. Digits and one decimal point. */
@@ -837,16 +921,6 @@ public class WireGuidanceFormPanel extends JPanel {
             BorderFactory.createLineBorder(BOX_LINE),
             BorderFactory.createEmptyBorder(0, 4, 0, 4)));
         return field;
-    }
-
-    /** A drop-down with one row selected. */
-    private static JComboBox combo(String[] items, String selected) {
-        JComboBox box = new JComboBox(items);
-        box.setSelectedItem(selected);
-        box.setFont(new Font("Dialog", Font.PLAIN, 11));
-        box.setBackground(Color.WHITE);
-        box.setForeground(INK);
-        return box;
     }
 
     /** The white shell around a drop-down input. */
@@ -887,7 +961,7 @@ public class WireGuidanceFormPanel extends JPanel {
         JPanel line = new JPanel(new BorderLayout());
         line.setBackground(CYAN);
         line.setOpaque(true);
-        line.setPreferredSize(new Dimension(280, ROW));
+        line.setPreferredSize(new Dimension(380, ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW));
         line.setAlignmentX(0f);
         JLabel label = new JLabel(text, SwingConstants.CENTER);

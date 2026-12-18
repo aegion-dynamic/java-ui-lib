@@ -8,7 +8,7 @@ The header reports clicks. The window changes the centre page. `setPageName` onl
 
 ## Components
 
-Left to right: Home, the green page chip, Label, Vector, Trail, Trail time, Dial, Grid, Baffle, Map, RRing, North, the range slot, REL / TRU, MONIT, Clock, Calculator, Stopwatch.
+Left to right: Home, the green page chip, Label, Vector, Trail, Trail time, Dial, Grid, Baffle, Map, RRing, SINGLE/MULTIPLE, North, the range slot, REL / TRU, MONIT, Clock, Calculator, Stopwatch.
 
 | Control | What a click does |
 |---|---|
