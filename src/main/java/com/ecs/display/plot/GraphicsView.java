@@ -5,14 +5,18 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import javax.swing.Timer;
 
 import com.ecs.display.plot.geo.DistanceUnit;
@@ -26,6 +30,8 @@ import com.ecs.display.plot.log.PlotLog;
  * Layers paint in fixed z-order when their visibility flag is on.
  * Scene and visibility setters mark the view dirty; a 30 ms timer repaints when dirty.
  * Zoom is the geographic span ({@link GraphicsSceneState#getRangeNm()}).
+ * Double-click enables the measuring cursor (circle + line from ownship to the pointer);
+ * Esc disables it. While on, the radius follows the mouse.
  */
 public class GraphicsView extends JPanel {
 
@@ -51,6 +57,7 @@ public class GraphicsView extends JPanel {
         setOpaque(true);
         setBackground(BASE);
         setBorder(BorderFactory.createLineBorder(FRAME, 2));
+        setFocusable(true);
 
         layers = new Layer[] {
             new CheckerboardLayer(),
@@ -84,15 +91,16 @@ public class GraphicsView extends JPanel {
 
         addMouseListener(new MouseAdapter() {
             public void mousePressed(MouseEvent event) {
+                requestFocusInWindow();
                 if (selectionRegistry.selectAt(event.getX(), event.getY())) {
                     markDirty();
                 }
             }
 
-            public void mouseExited(MouseEvent event) {
-                if (cursorOn) {
-                    cursorOn = false;
-                    markDirty();
+            /** Double-click turns the measuring cursor on at the pointer. */
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2 && event.getButton() == MouseEvent.BUTTON1) {
+                    enableCursor(event.getX(), event.getY());
                 }
             }
         });
@@ -105,12 +113,43 @@ public class GraphicsView extends JPanel {
                 trackCursor(event);
             }
         });
+        // Esc while this window is focused (does not require the PPI to hold focus).
+        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "ppi-cursor-off");
+        getActionMap().put("ppi-cursor-off", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            public void actionPerformed(ActionEvent event) {
+                disableCursor();
+            }
+        });
     }
 
+    /** Turn on the measuring cursor at this tip and keep focus for Esc. */
+    private void enableCursor(int x, int y) {
+        cursorX = x;
+        cursorY = y;
+        cursorOn = true;
+        requestFocusInWindow();
+        markDirty();
+    }
+
+    /** Turn off the measuring cursor. */
+    private void disableCursor() {
+        if (!cursorOn) {
+            return;
+        }
+        cursorOn = false;
+        markDirty();
+    }
+
+    /** Update cursor tip while the measuring cursor is enabled. */
     private void trackCursor(MouseEvent event) {
+        if (!cursorOn) {
+            return;
+        }
         cursorX = event.getX();
         cursorY = event.getY();
-        cursorOn = true;
         markDirty();
     }
 

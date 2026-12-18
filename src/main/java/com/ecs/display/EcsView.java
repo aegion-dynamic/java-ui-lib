@@ -76,6 +76,8 @@ public class EcsView extends JFrame {
                     onWireF7();
                 } else if (wireTubeSet) {
                     onWireTube(key);
+                } else {
+                    onWireGuidanceKey(key);
                 }
                 return;
             }
@@ -162,6 +164,21 @@ public class EcsView extends JFrame {
         } else {
             footer.setLabels(FunctionKeyBar.KEYS, WG_TEXT);
             engagement.setStatus("WC");
+        }
+    }
+
+    /**
+     * Guidance-bar keys on WC (not the tube set).
+     * F2 swaps LL Torpedo Distance variant 1 / 2.
+     * F3 shows Wake Enable. F4 shows Offset.
+     */
+    private void onWireGuidanceKey(String key) {
+        if ("F2".equals(key)) {
+            wire.toggleLlDistance();
+        } else if ("F3".equals(key)) {
+            wire.showWakeEnable();
+        } else if ("F4".equals(key)) {
+            wire.showOffset();
         }
     }
 

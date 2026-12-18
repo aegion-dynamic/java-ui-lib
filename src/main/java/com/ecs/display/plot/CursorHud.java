@@ -1,5 +1,6 @@
 package com.ecs.display.plot;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -15,23 +16,27 @@ import com.ecs.display.plot.log.PlotFields;
 import com.ecs.display.plot.log.PlotLog;
 
 /**
- * Bottom-right cursor readout: lat, long, range, bearing under the pointer.
+ * PPI measuring cursor: circle centred on ownship, radius to the pointer,
+ * with a line (and tip mark) from centre to that point, plus a lat/long/range
+ * readout in the bottom-right.
  */
 public final class CursorHud {
 
+    private static final Color CURSOR = new Color(0x00, 0xE8, 0xD8);
     private static final Color LABEL = new Color(150, 160, 170);
     private static final Font FONT = new Font("Dialog", Font.PLAIN, 11);
     private static final int MARGIN = 10;
     /** Extra lift above the bottom grid lon labels. */
     private static final int BOTTOM_PAD = 18;
     private static final int LINE_GAP = 14;
+    private static final int TIP = 6;
 
     private CursorHud() {
     }
 
     /**
-     * Draw cursor lat, long, range, bearing at the bottom-right of the view.
-     * Conversion uses the current scene centre and range span.
+     * Draw the measuring circle and radius line, then the bottom-right readout.
+     * Radius is the screen distance from view centre to {@code (px, py)}.
      */
     public static void paint(Graphics2D g, int width, int height, GraphicsSceneState scene,
                              int px, int py) {
@@ -50,6 +55,23 @@ public final class CursorHud {
                     "view too small width=" + width + " height=" + height);
             return;
         }
+
+        int cx = width / 2;
+        int cy = height / 2;
+        double dx = px - cx;
+        double dy = py - cy;
+        int radius = (int) Math.round(Math.sqrt(dx * dx + dy * dy));
+        if (radius < 1) {
+            radius = 1;
+        }
+
+        g.setColor(CURSOR);
+        g.setStroke(new BasicStroke(1.5f));
+        g.drawOval(cx - radius, cy - radius, radius * 2, radius * 2);
+        g.drawLine(cx, cy, px, py);
+        // Tip mark at the pointer (arrow position).
+        g.drawLine(px - TIP, py, px + TIP, py);
+        g.drawLine(px, py - TIP, px, py + TIP);
 
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         Cartesian local = tx.fromScreen(px, py);

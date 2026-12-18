@@ -19,14 +19,18 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
 import com.ecs.display.common.MotionReadout;
+import com.ecs.display.form.Mono;
+import com.ecs.display.form.OptionGroup;
 import com.ecs.display.model.TorpedoParameters;
 import com.ecs.display.plot.AcousticPanoramaGraph;
 import com.ecs.display.plot.DepthBand;
@@ -82,6 +86,15 @@ public class WgView extends JPanel {
     private JLabel wpnTgtDValue;
     private JComponent demonBody;
     private JComponent distanceBody;
+    private JLabel distanceTitle;
+    private JPanel distanceGroup;
+    /** F2 press parity: false = next show distance-1, true = next show distance-2. */
+    private boolean llDistanceSecond;
+    private JTextField torpedoInBetweenVal;
+    private JTextField crossGuidanceDisVal;
+    private OptionGroup wakeEnable;
+    private JCheckBox enableOffset;
+    private JTextField offsetVal;
     private final JPanel readoutSlot = new JPanel(new BorderLayout());
     private final JPanel rightColumn = new JPanel(new BorderLayout(0, 4));
     private final WireGuidanceFormPanel forms = new WireGuidanceFormPanel();
@@ -338,6 +351,60 @@ public class WgView extends JPanel {
     /** Replace the body under LL Torpedo Distance. The cyan bar stays. */
     public void setLlTorpedoDistance(JComponent next) {
         distanceBody = swap(distanceBody, next);
+    }
+
+    /**
+     * F2 once: LL TORPEDO DISTANCE with Torpedo In Between Val.
+     * Opens the section and resets the F2 alternate so a later second press shows variant 2.
+     */
+    public void showLlDistanceBetween() {
+        llDistanceSecond = true;
+        showDistanceSlot("LL TORPEDO DISTANCE", llDistanceBetweenBody());
+    }
+
+    /**
+     * F2 twice: LL TORPEDO DISTANCE with Cross Guidance Dis Val.
+     * Opens the section; the next F2 returns to variant 1.
+     */
+    public void showLlDistanceCross() {
+        llDistanceSecond = false;
+        showDistanceSlot("LL TORPEDO DISTANCE", llDistanceCrossBody());
+    }
+
+    /** F2 toggle: first press → between, second → cross, then repeats. */
+    public void toggleLlDistance() {
+        if (llDistanceSecond) {
+            showLlDistanceCross();
+        } else {
+            showLlDistanceBetween();
+        }
+    }
+
+    /** F3: WAKE ENABLE with Yes / No. */
+    public void showWakeEnable() {
+        llDistanceSecond = false;
+        showDistanceSlot("WAKE ENABLE", wakeEnableBody());
+    }
+
+    /** F4: OFFSET with enable checkbox and value. */
+    public void showOffset() {
+        llDistanceSecond = false;
+        showDistanceSlot("OFFSET", offsetBody());
+    }
+
+    /** Swap the LL slot title and body, and open the section. */
+    private void showDistanceSlot(String title, JComponent body) {
+        if (distanceTitle != null) {
+            distanceTitle.setText(title);
+        }
+        setLlTorpedoDistance(body);
+        if (distanceBody != null) {
+            distanceBody.setVisible(true);
+        }
+        if (distanceGroup != null) {
+            distanceGroup.revalidate();
+            distanceGroup.repaint();
+        }
     }
 
     /** Replaces one block and returns the new one. */
@@ -716,8 +783,10 @@ public class WgView extends JPanel {
         demonBody = blankBody();
         column.add(section("Demon Spectrum", demonBody, false));
         column.add(gap());
-        distanceBody = blankBody();
-        column.add(section("LL Torpedo Distance", distanceBody, false));
+        distanceBody = llDistanceBetweenBody();
+        distanceGroup = section("LL TORPEDO DISTANCE", distanceBody, false);
+        distanceTitle = findSectionTitle(distanceGroup);
+        column.add(distanceGroup);
         column.add(Box.createVerticalGlue());
         return column;
     }
@@ -744,6 +813,109 @@ public class WgView extends JPanel {
         group.add(header);
         group.add(block);
         return group;
+    }
+
+    /** Title label on a section cyan bar, or null. */
+    private static JLabel findSectionTitle(JPanel group) {
+        if (group.getComponentCount() == 0) {
+            return null;
+        }
+        Component header = group.getComponent(0);
+        if (!(header instanceof Container)) {
+            return null;
+        }
+        Container bar = (Container) header;
+        for (int i = 0; i < bar.getComponentCount(); i++) {
+            if (bar.getComponent(i) instanceof JLabel) {
+                return (JLabel) bar.getComponent(i);
+            }
+        }
+        return null;
+    }
+
+    /** LL distance variant 1: Torpedo In Between Val. */
+    private JPanel llDistanceBetweenBody() {
+        if (torpedoInBetweenVal == null) {
+            torpedoInBetweenVal = Mono.field();
+            torpedoInBetweenVal.setText("abc");
+        }
+        return labeledFieldBody("Torpedo In Between Val", torpedoInBetweenVal);
+    }
+
+    /** LL distance variant 2: Cross Guidance Dis Val. */
+    private JPanel llDistanceCrossBody() {
+        if (crossGuidanceDisVal == null) {
+            crossGuidanceDisVal = Mono.field();
+        }
+        return labeledFieldBody("Cross Guidance Dis Val", crossGuidanceDisVal);
+    }
+
+    /** Wake Enable: Yes / No radios. */
+    private JPanel wakeEnableBody() {
+        if (wakeEnable == null) {
+            wakeEnable = new OptionGroup(new String[] { "Yes", "No" }, 0, 2);
+        }
+        JPanel body = slotBody();
+        body.add(Box.createVerticalStrut(8));
+        wakeEnable.setAlignmentX(0f);
+        body.add(wakeEnable);
+        body.add(Box.createVerticalStrut(8));
+        return body;
+    }
+
+    /** Offset: enable checkbox and value field. */
+    private JPanel offsetBody() {
+        if (enableOffset == null) {
+            enableOffset = Mono.check("Enable Off set");
+        }
+        if (offsetVal == null) {
+            offsetVal = Mono.field();
+        }
+        JPanel body = slotBody();
+        body.add(Box.createVerticalStrut(6));
+        enableOffset.setAlignmentX(0f);
+        body.add(enableOffset);
+        body.add(Box.createVerticalStrut(6));
+        JLabel label = new JLabel("Off Set Val");
+        label.setForeground(Color.WHITE);
+        label.setFont(new Font("Dialog", Font.PLAIN, 12));
+        label.setAlignmentX(0f);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 4, 2, 4));
+        body.add(label);
+        offsetVal.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        offsetVal.setAlignmentX(0f);
+        body.add(offsetVal);
+        body.add(Box.createVerticalStrut(8));
+        return body;
+    }
+
+    /** Dark body with a label above a text field. */
+    private JPanel labeledFieldBody(String caption, JTextField field) {
+        JPanel body = slotBody();
+        body.add(Box.createVerticalStrut(8));
+        JLabel label = new JLabel(caption);
+        label.setForeground(Color.WHITE);
+        label.setFont(new Font("Dialog", Font.PLAIN, 12));
+        label.setAlignmentX(0f);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 4));
+        body.add(label);
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        field.setAlignmentX(0f);
+        body.add(field);
+        body.add(Box.createVerticalStrut(8));
+        return body;
+    }
+
+    /** Shared dark shell for the LL / Wake / Offset slot body. */
+    private static JPanel slotBody() {
+        JPanel body = new JPanel();
+        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+        body.setBackground(DARK);
+        body.setOpaque(true);
+        body.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        body.setAlignmentX(0f);
+        body.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
+        return body;
     }
 
     /** The coloured meter column. Height is capped ~100 px below the prior open size. */
