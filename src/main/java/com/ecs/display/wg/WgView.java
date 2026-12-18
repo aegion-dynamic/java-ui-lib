@@ -409,7 +409,11 @@ public class WgView extends JPanel {
 
     /** Replaces one block and returns the new one. */
     private JComponent swap(JComponent current, JComponent next) {
-        Container parent = current.getParent();
+        Container parent = current == null ? null : current.getParent();
+        if (parent == null) {
+            next.setAlignmentX(0f);
+            return next;
+        }
         int index = 0;
         for (int i = 0; i < parent.getComponentCount(); i++) {
             if (parent.getComponent(i) == current) {
@@ -794,24 +798,32 @@ public class WgView extends JPanel {
     /** A cyan bar that opens and closes the rows under it. */
     private JPanel section(String title, final JComponent block, boolean open) {
         block.setVisible(open);
-        JPanel header = band(CYAN, INK, title);
+        final JPanel header = band(CYAN, INK, title);
         header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        MouseAdapter toggle = new MouseAdapter() {
-            /** Handles a click on this control. */
-            public void mousePressed(MouseEvent event) {
-                block.setVisible(!block.isVisible());
-                block.getParent().revalidate();
-                block.getParent().repaint();
-            }
-        };
-        listen(header, toggle);
 
-        JPanel group = new JPanel();
+        final JPanel group = new JPanel();
         group.setLayout(new BoxLayout(group, BoxLayout.Y_AXIS));
         group.setOpaque(false);
         group.setAlignmentX(0f);
         group.add(header);
         group.add(block);
+
+        MouseAdapter toggle = new MouseAdapter() {
+            /**
+             * Opens or closes the body currently under this header.
+             * Uses the live sibling in {@code group} so a swapped LL body still works.
+             */
+            public void mousePressed(MouseEvent event) {
+                if (group.getComponentCount() < 2) {
+                    return;
+                }
+                Component body = group.getComponent(1);
+                body.setVisible(!body.isVisible());
+                group.revalidate();
+                group.repaint();
+            }
+        };
+        listen(header, toggle);
         return group;
     }
 
@@ -836,7 +848,7 @@ public class WgView extends JPanel {
     /** LL distance variant 1: Torpedo In Between Val. */
     private JPanel llDistanceBetweenBody() {
         if (torpedoInBetweenVal == null) {
-            torpedoInBetweenVal = Mono.field();
+            torpedoInBetweenVal = Mono.field(16);
             torpedoInBetweenVal.setText("abc");
         }
         return labeledFieldBody("Torpedo In Between Val", torpedoInBetweenVal);
@@ -845,7 +857,7 @@ public class WgView extends JPanel {
     /** LL distance variant 2: Cross Guidance Dis Val. */
     private JPanel llDistanceCrossBody() {
         if (crossGuidanceDisVal == null) {
-            crossGuidanceDisVal = Mono.field();
+            crossGuidanceDisVal = Mono.field(16);
         }
         return labeledFieldBody("Cross Guidance Dis Val", crossGuidanceDisVal);
     }
@@ -869,7 +881,7 @@ public class WgView extends JPanel {
             enableOffset = Mono.check("Enable Off set");
         }
         if (offsetVal == null) {
-            offsetVal = Mono.field();
+            offsetVal = Mono.field(16);
         }
         JPanel body = slotBody();
         body.add(Box.createVerticalStrut(6));
