@@ -26,7 +26,20 @@ public class DialLayer implements Layer {
     private static final Font DEGREE_FONT = new Font("Dialog", Font.PLAIN, 10);
     private static final int[] CARDINALS = new int[] {0, 90, 180, 270};
     /** Solid grey band as a fraction of the inner-to-outer gap. */
-    private static final double GREY_THICKNESS = 0.7;
+    static final double GREY_THICKNESS = 0.7;
+
+    /**
+     * Inner edge of the thick grey dial band, in nautical miles on the ring transform.
+     * The ownship course needle tip should land on this radius.
+     */
+    public static double greyInnerNm(double innerNm, double outerNm) {
+        if (outerNm <= innerNm) {
+            return innerNm;
+        }
+        double midNm = (innerNm + outerNm) / 2.0;
+        double greyNm = (outerNm - innerNm) * GREY_THICKNESS;
+        return midNm - greyNm / 2.0;
+    }
 
     public String getId() {
         return LayerVisibility.DIAL;
@@ -91,7 +104,7 @@ public class DialLayer implements Layer {
 
         double greyNm = bandNm * GREY_THICKNESS;
         double greyOuterNm = midNm + greyNm / 2.0;
-        double greyInnerNm = midNm - greyNm / 2.0;
+        double greyInnerNm = greyInnerNm(innerNm, outerNm);
         paintDegreeTicks(g, tx, greyInnerNm, greyOuterNm);
 
         g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));

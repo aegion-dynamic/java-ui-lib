@@ -49,10 +49,10 @@ public final class SceneSimulator {
     private static final double TARGET_KNOTS = 12.0;
     private static final double SAFETY_NM = 2.0;
     private static final double R_RANGE_NM = 5.0;
-    private static final double ASH_NOMINAL_M = 4.0 * 1852.0;
-    private static final double ASH_CRITICAL_M = 3.0 * 1852.0;
+    private static final double ASH_NOMINAL_M = 2.3* 1852.0;
+    private static final double ASH_CRITICAL_M = 2.0 * 1852.0;
     private static final double ASH_BEARING_DEG = 0.0;
-    private static final double ASH_CHORD_WIDTH_NM = 48.0;
+    private static final double ASH_CHORD_WIDTH_NM = 12.0;
     private static final double VISION_ANGLE_DEG = 55.0;
     private static final double VISION_RANGE_NM = 10.0;
     private static final double ORDERED_DEPTH_M = 80.0;

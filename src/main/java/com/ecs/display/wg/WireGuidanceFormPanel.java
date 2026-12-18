@@ -453,7 +453,7 @@ public class WireGuidanceFormPanel extends JPanel {
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(CYAN);
         header.setOpaque(true);
-        header.setPreferredSize(new Dimension(280, ROW));
+        header.setPreferredSize(new Dimension(380, ROW));
         header.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW));
         header.setAlignmentX(0f);
         header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -620,7 +620,7 @@ public class WireGuidanceFormPanel extends JPanel {
     private static JPanel trajRow(JComponent left, JComponent right) {
         JPanel line = new JPanel(new GridLayout(1, 2, 6, 0));
         line.setOpaque(false);
-        line.setPreferredSize(new Dimension(280, PARAM_ROW));
+        line.setPreferredSize(new Dimension(380, PARAM_ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, PARAM_ROW));
         line.setAlignmentX(0f);
         line.add(left == null ? spacer() : left);
@@ -839,7 +839,7 @@ public class WireGuidanceFormPanel extends JPanel {
     private static JPanel paramRow(String name, JComponent values) {
         JPanel line = new JPanel(new BorderLayout(1, 0));
         line.setOpaque(false);
-        line.setPreferredSize(new Dimension(280, PARAM_ROW));
+        line.setPreferredSize(new Dimension(380, PARAM_ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, PARAM_ROW));
         line.setAlignmentX(0f);
         line.add(nameCell(name), BorderLayout.WEST);
@@ -961,7 +961,7 @@ public class WireGuidanceFormPanel extends JPanel {
         JPanel line = new JPanel(new BorderLayout());
         line.setBackground(CYAN);
         line.setOpaque(true);
-        line.setPreferredSize(new Dimension(280, ROW));
+        line.setPreferredSize(new Dimension(380, ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW));
         line.setAlignmentX(0f);
         JLabel label = new JLabel(text, SwingConstants.CENTER);

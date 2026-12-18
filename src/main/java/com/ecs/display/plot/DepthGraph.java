@@ -376,7 +376,7 @@ public class DepthGraph extends JPanel {
         private Plot() {
             setBackground(BG);
             setOpaque(true);
-            setPreferredSize(new Dimension(420, 170));
+            setPreferredSize(new Dimension(270, 170));
             setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
             addMouseMotionListener(new MouseMotionAdapter() {
                 /** Moves the cross with the pointer. */

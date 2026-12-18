@@ -56,6 +56,12 @@ public class EcsView extends JFrame {
     // private SystemBackendAdapter backend;
     private EcsViewMode mode = EcsViewMode.ENGAGEMENT_MODE;
     private boolean wireTubeSet;
+    /** Header Trail toggle. When false, engagement and torpedo trails stay hidden. */
+    private boolean trailOn = true;
+    /** Header Dial toggle. When false, the grey dial ring and degree marks stay hidden. */
+    private boolean dialOn = true;
+    /** Header Baffle toggle. When false, the baffle wedges stay hidden. */
+    private boolean baffleOn = true;
 
     /**
      * One listener for every function button.
@@ -125,15 +131,26 @@ public class EcsView extends JFrame {
      * Sets the view mode and syncs which trail layers draw.
      * Engagement mode draws the engagement trail. Wire guidance draws the
      * torpedo trail and the vision cone. The samples stay on their own objects.
+     * Header Trail / Baffle toggles still gate visibility.
      * Does not switch the Eng/WC page cards; {@link #showPage(boolean)} does that.
      */
     public void setMode(EcsViewMode mode) {
         this.mode = mode == null ? EcsViewMode.ENGAGEMENT_MODE : mode;
+        applyLayerGates();
+    }
+
+    /**
+     * Applies page mode plus header Trail / Baffle toggles to PPI layer flags.
+     * Engagement trail on Eng, torpedo trail / vision / target box on WG.
+     */
+    private void applyLayerGates() {
         boolean wire = this.mode == EcsViewMode.WIRE_GUIDANCE_MODE;
-        engagement.getPlot().setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, !wire);
-        engagement.getPlot().setLayerVisible(LayerVisibility.TORPEDO_TRAIL, wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.ENGAGEMENT_TRAIL, !wire && trailOn);
+        engagement.getPlot().setLayerVisible(LayerVisibility.TORPEDO_TRAIL, wire && trailOn);
         engagement.getPlot().setLayerVisible(LayerVisibility.VISION_CONE, wire);
         engagement.getPlot().setLayerVisible(LayerVisibility.WEAPON_TARGET_BOX, wire);
+        engagement.getPlot().setLayerVisible(LayerVisibility.DIAL, dialOn);
+        engagement.getPlot().setLayerVisible(LayerVisibility.BAFFLE, baffleOn);
     }
 
     /** F7 on the WG page. Swaps the bottom bar between the two WG word sets. */
@@ -200,12 +217,18 @@ public class EcsView extends JFrame {
             onPpi(command);
             return;
         }
+        if (command.startsWith("select:")) {
+            engagement.setStatus(command);
+            return;
+        }
         engagement.setStatus(command);
     }
 
     /**
      * Header icons whose command ends in ":ppi".
      * Grid state 0 is off and state 1 is on. R-ring state 0 is on and state 1 is off.
+     * Trail state 0 is off and state 1 is on. Dial state 0 is on and state 1 is off.
+     * Baffle state 0 is on and state 1 is off.
      * range: scales ships, targets, and weapons. The rings stay put.
      */
     private void onPpi(String command) {
@@ -215,6 +238,21 @@ public class EcsView extends JFrame {
         }
         if (command.startsWith("rring:")) {
             engagement.getPlot().setLayerVisible(LayerVisibility.RANGE_CIRCLES, "rring:0:ppi".equals(command));
+            return;
+        }
+        if (command.startsWith("trail:")) {
+            trailOn = "trail:1:ppi".equals(command);
+            applyLayerGates();
+            return;
+        }
+        if (command.startsWith("dial:")) {
+            dialOn = "dial:0:ppi".equals(command);
+            applyLayerGates();
+            return;
+        }
+        if (command.startsWith("baffle:")) {
+            baffleOn = "baffle:0:ppi".equals(command);
+            applyLayerGates();
             return;
         }
         if (command.startsWith("range:")) {

@@ -65,6 +65,8 @@ public class CommonHeader extends JPanel {
     private Tool homeTool;
     private JPopupMenu homeMenu;
     private Timer homeHide;
+    private JLabel selectionModeChip;
+    private String selectionMode = "SINGLE";
 
     public CommonHeader(ActionListener listener) {
         super(new BorderLayout());
@@ -106,15 +108,22 @@ public class CommonHeader extends JPanel {
         tools.add(cycle("vector", false, new String[] {
             "vector-degree.png", "vector-15.png", "vector-30.png", "vector-60.png"
         }));
-        tools.add(cycle("trail", false, new String[] {"trail-off.png", "trail-off-degree.png"}));
+        // Trail on/off: 0 = Off (red mark), 1 = On. Starts On.
+        tools.add(cycle("trail", true, new String[] {
+            "trail-off-degree.png", "trail-off.png"
+        }, 1));
+        // Trail time preset: 15 / 30 / 60 / 4H.
         tools.add(cycle("trail-time", false, new String[] {
             "trail-15.png", "trail-30.png", "trail-60.png", "trail-4h.png"
         }));
+        // State 0 = Dial On (green), state 1 = Dial Off (red). Starts On.
         tools.add(cycle("dial", true, new String[] {"dial-green.png", "dial-red.png"}));
         tools.add(cycle("grid", true, new String[] {"grid-light.png", "grid-blue.png"}, 1));
+        // State 0 = Baffle On (blue), state 1 = Baffle Off (gray). Starts On.
         tools.add(cycle("baffle", true, new String[] {"baffle-blue.png", "baffle-gray.png"}));
         tools.add(mapButton());
         tools.add(cycle("rring", true, new String[] {"ring-blue.png", "ring-red.png"}));
+        tools.add(selectionModeButton());
 
         JPanel side = row();
         side.add(cycle("north", false, new String[] {"north-n.png", "north-c.png"}));
@@ -362,6 +371,49 @@ public class CommonHeader extends JPanel {
             }
         });
         return tool;
+    }
+
+    /**
+     * SINGLE / MULTIPLE selection-mode drop-down on the tool row.
+     * Sends {@code select:SINGLE} or {@code select:MULTIPLE} when the choice changes.
+     */
+    private JLabel selectionModeButton() {
+        selectionModeChip = chip(selectionMode + "  ▼", new Color(40, 110, 180), Color.WHITE);
+        selectionModeChip.setPreferredSize(new Dimension(108, 28));
+        selectionModeChip.setFont(new Font("Dialog", Font.BOLD, 12));
+        selectionModeChip.addMouseListener(new MouseAdapter() {
+            public void mousePressed(MouseEvent event) {
+                showSelectionModeMenu(selectionModeChip);
+            }
+        });
+        return selectionModeChip;
+    }
+
+    /** Popup with SINGLE and MULTIPLE. */
+    private void showSelectionModeMenu(Component source) {
+        JPopupMenu menu = new JPopupMenu();
+        addSelectionModeItem(menu, "SINGLE");
+        addSelectionModeItem(menu, "MULTIPLE");
+        menu.show(source, 0, source.getHeight());
+    }
+
+    private void addSelectionModeItem(JPopupMenu menu, final String mode) {
+        JMenuItem item = new JMenuItem(mode);
+        item.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent event) {
+                selectionMode = mode;
+                if (selectionModeChip != null) {
+                    selectionModeChip.setText(mode + "  ▼");
+                }
+                tell("select:" + mode);
+            }
+        });
+        menu.add(item);
+    }
+
+    /** Current SINGLE / MULTIPLE selection mode. */
+    public String getSelectionMode() {
+        return selectionMode;
     }
 
     /** Map on, map off, and the colour schemes. */

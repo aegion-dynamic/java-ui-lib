@@ -10,11 +10,11 @@ import com.ecs.display.plot.log.PlotFields;
 import com.ecs.display.plot.log.PlotLog;
 
 /**
- * Dark blue safety circle around ownship with radius {@link GraphicsSceneState#getSafetyNm()}.
+ * Green safety circle around ownship with radius {@link GraphicsSceneState#getSafetyNm()}.
  */
 public class SafetyCircleLayer implements Layer {
 
-    private static final Color SAFETY = new Color(20, 60, 140);
+    private static final Color SAFETY = new Color(46, 168, 74);
 
     public String getId() {
         return LayerVisibility.SAFETY_CIRCLE;

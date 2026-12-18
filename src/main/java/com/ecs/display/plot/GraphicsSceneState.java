@@ -244,19 +244,19 @@ public class GraphicsSceneState {
         if (speedKnots <= 0 || FIXED_DRAW_NM <= 0 || worldRangeNm <= 0) {
             return 0;
         }
-        return speedKnots * worldRangeNm / FIXED_DRAW_NM;
+        // Target course vector: 4/10 of the hour-vector length.
+        return speedKnots * 0.4 * worldRangeNm / FIXED_DRAW_NM;
     }
 
     /**
      * Arrowhead length in nautical miles for a course vector on this world span.
-     * The unscaled head is between 1 and 3 Nm, then the same world-range ratio as
-     * {@link #courseVectorNm(double, double)} is applied.
+     * The unscaled head is between 1 and 3 Nm, then scaled to 4/10 with the shaft.
      */
     public static double courseHeadNm(double speedKnots, double worldRangeNm) {
         if (speedKnots <= 0 || FIXED_DRAW_NM <= 0 || worldRangeNm <= 0) {
             return 0;
         }
-        double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0));
+        double headNm = Math.max(1.0, Math.min(speedKnots * 0.28, 3.0)) * 0.4;
         return headNm * worldRangeNm / FIXED_DRAW_NM;
     }
 

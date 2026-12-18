@@ -102,7 +102,7 @@ public class WgView extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
         readoutSlot.setOpaque(false);
         rightColumn.setOpaque(false);
-        rightColumn.setPreferredSize(new Dimension(300, 100));
+        rightColumn.setPreferredSize(new Dimension(400, 100));
         rightColumn.add(readoutSlot, BorderLayout.NORTH);
         sections = side();
         rightColumn.add(sections, BorderLayout.CENTER);
@@ -405,7 +405,7 @@ public class WgView extends JPanel {
     private JPanel depthWindow() {
         JPanel depth = new JPanel(new BorderLayout());
         depth.setBackground(new Color(18, 18, 20));
-        depth.setPreferredSize(new Dimension(100, 300));
+        depth.setPreferredSize(new Dimension(100, 200));
         depth.setBorder(BorderFactory.createMatteBorder(2, 0, 0, 0, new Color(70, 70, 74)));
 
         depthPlotChoice = new JComboBox(new String[] {
@@ -432,7 +432,7 @@ public class WgView extends JPanel {
 
         depthGraph = new DepthGraph();
         depthBand = new DepthBand();
-        depthBand.setPreferredSize(new Dimension(96, 100));
+        depthBand.setPreferredSize(new Dimension(246, 100));
         depthBand.setCeilingDepth(0);
         depthBand.setFloorDepth(600);
         JPanel depthPlots = new JPanel(new BorderLayout(4, 0));
@@ -746,13 +746,14 @@ public class WgView extends JPanel {
         return group;
     }
 
-    /** The coloured meter column. */
+    /** The coloured meter column. Height is capped ~100 px below the prior open size. */
     private JPanel gaugesBody() {
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setOpaque(false);
         body.setAlignmentX(0f);
-        body.add(gap());
+        body.setPreferredSize(new Dimension(Integer.MAX_VALUE, 80));
+        body.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
         osWireValue = new JLabel("--");
         weaponWireValue = new JLabel("--");
         batteryValue = new JLabel("--");
@@ -763,7 +764,6 @@ public class WgView extends JPanel {
         wpnTgtDValue = new JLabel("--");
         body.add(ends("OS/WpnDp", "Wpn/TgtD", osWpnDpValue, wpnTgtDValue));
         body.add(bar(RED));
-        body.add(gap());
         return body;
     }
 
@@ -1061,7 +1061,7 @@ public class WgView extends JPanel {
         JPanel block = new JPanel();
         block.setBackground(DARK);
         block.setOpaque(true);
-        block.setPreferredSize(new Dimension(280, 36));
+        block.setPreferredSize(new Dimension(380, 36));
         block.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         block.setAlignmentX(0f);
         return block;
@@ -1076,13 +1076,14 @@ public class WgView extends JPanel {
         JPanel title = new JPanel(new BorderLayout());
         title.setOpaque(false);
         title.setAlignmentX(0f);
+        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, 14));
         JLabel label = new JLabel(name);
         label.setForeground(Color.WHITE);
-        label.setFont(new Font("Dialog", Font.PLAIN, 13));
-        label.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
+        label.setFont(new Font("Dialog", Font.PLAIN, 11));
+        label.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         value.setForeground(Color.WHITE);
-        value.setFont(new Font("Dialog", Font.PLAIN, 13));
-        value.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
+        value.setFont(new Font("Dialog", Font.PLAIN, 11));
+        value.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         value.setHorizontalAlignment(SwingConstants.RIGHT);
         title.add(label, BorderLayout.WEST);
         title.add(value, BorderLayout.EAST);
@@ -1096,13 +1097,13 @@ public class WgView extends JPanel {
         JPanel line = new JPanel();
         line.setBackground(color);
         line.setOpaque(true);
-        line.setPreferredSize(new Dimension(260, 8));
-        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 8));
+        line.setPreferredSize(new Dimension(360, 4));
+        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 4));
         line.setAlignmentX(0f);
         JPanel pad = new JPanel(new BorderLayout());
         pad.setOpaque(false);
-        pad.setBorder(BorderFactory.createEmptyBorder(2, 8, 4, 8));
-        pad.setMaximumSize(new Dimension(Integer.MAX_VALUE, 16));
+        pad.setBorder(BorderFactory.createEmptyBorder(1, 8, 1, 8));
+        pad.setMaximumSize(new Dimension(Integer.MAX_VALUE, 8));
         pad.setAlignmentX(0f);
         pad.add(line, BorderLayout.CENTER);
         return pad;
@@ -1113,7 +1114,7 @@ public class WgView extends JPanel {
         JPanel line = new JPanel(new BorderLayout());
         line.setBackground(background);
         line.setOpaque(true);
-        line.setPreferredSize(new Dimension(280, ROW));
+        line.setPreferredSize(new Dimension(380, ROW));
         line.setMaximumSize(new Dimension(Integer.MAX_VALUE, ROW));
         line.setAlignmentX(0f);
         JLabel label = new JLabel(text, SwingConstants.CENTER);
@@ -1125,35 +1126,32 @@ public class WgView extends JPanel {
         return line;
     }
 
-    /** The two end labels of a gauge, each with a live value under the name. */
+    /** The two end labels of a gauge, each with a live value beside the name. */
     private static JPanel ends(String leftText, String rightText, JLabel leftValue, JLabel rightValue) {
         JPanel line = new JPanel(new BorderLayout());
         line.setOpaque(false);
-        line.setPreferredSize(new Dimension(280, 36));
-        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        line.setPreferredSize(new Dimension(380, 16));
+        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, 16));
         line.setAlignmentX(0f);
-        line.add(endColumn(leftText, leftValue), BorderLayout.WEST);
-        line.add(endColumn(rightText, rightValue), BorderLayout.EAST);
+        line.add(endPair(leftText, leftValue), BorderLayout.WEST);
+        line.add(endPair(rightText, rightValue), BorderLayout.EAST);
         return line;
     }
 
-    /** Name above value for one gauge end. */
-    private static JPanel endColumn(String name, JLabel value) {
-        JPanel column = new JPanel();
-        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
-        column.setOpaque(false);
+    /** Name and value on one row for a gauge end. */
+    private static JPanel endPair(String name, JLabel value) {
+        JPanel pair = new JPanel(new BorderLayout());
+        pair.setOpaque(false);
         JLabel title = new JLabel(name);
         title.setForeground(Color.WHITE);
-        title.setFont(new Font("Dialog", Font.PLAIN, 13));
-        title.setBorder(BorderFactory.createEmptyBorder(2, 8, 0, 8));
-        title.setAlignmentX(0f);
+        title.setFont(new Font("Dialog", Font.PLAIN, 11));
+        title.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 4));
         value.setForeground(Color.WHITE);
-        value.setFont(new Font("Dialog", Font.PLAIN, 13));
-        value.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
-        value.setAlignmentX(0f);
-        column.add(title);
-        column.add(value);
-        return column;
+        value.setFont(new Font("Dialog", Font.PLAIN, 11));
+        value.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+        pair.add(title, BorderLayout.WEST);
+        pair.add(value, BorderLayout.EAST);
+        return pair;
     }
 
     /** The small marks at the ends of a gauge. */

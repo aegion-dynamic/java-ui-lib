@@ -13,12 +13,13 @@ import com.ecs.display.plot.log.PlotFields;
 import com.ecs.display.plot.log.PlotLog;
 
 /**
- * Engagement trail layer. Draws a light-gray polyline from ownship through each
- * engagement's trail coordinates to the seated end point.
+ * Engagement trail layer. Draws a white dotted polyline from ownship through each
+ * engagement's trail coordinates to the seated end point (Trail On).
  */
 public class EngagementTrailLayer implements Layer {
 
-    private static final Color TRAIL = new Color(192, 192, 192, 128);
+    private static final Color TRAIL = Color.WHITE;
+    private static final float[] DOTTED = new float[] { 6f, 6f };
 
     public String getId() {
         return LayerVisibility.ENGAGEMENT_TRAIL;
@@ -95,7 +96,8 @@ public class EngagementTrailLayer implements Layer {
         }
 
         g.setColor(TRAIL);
-        g.setStroke(new BasicStroke(2f));
+        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                0f, DOTTED, 0f));
         for (int i = 1; i < vertices.length; i++) {
             ScreenPoint a = vertices[i - 1];
             ScreenPoint b = vertices[i];

@@ -42,7 +42,7 @@ public class DepthBand extends JPanel {
     public DepthBand() {
         setBackground(BG);
         setOpaque(true);
-        setPreferredSize(new Dimension(88, 170));
+        setPreferredSize(new Dimension(246, 170));
     }
 
     /** Visible depth axis. Max must be greater than min. */
