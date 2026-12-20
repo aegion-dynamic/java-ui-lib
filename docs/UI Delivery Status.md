@@ -113,6 +113,7 @@ Each row is one component or functional unit.
 | Range rings | Yes | Yes |
 | Checkerboard background | Yes | Yes |
 | Cartography layer | Yes | Partial |
+| Measuring cursor (double-click on / Esc off; circle + line from ownship) | Yes | Yes |
 | Torpedo trail / vision cone / weapon target box | Yes | Yes (hidden on Eng; shown on WC) |
 
 ---
@@ -126,7 +127,8 @@ Each row is one component or functional unit.
 | Torpedo Trajectory form (tubes 01–08) | Yes | Yes |
 | Torpedo Parameters table | Yes | Yes |
 | Demon Spectrum section | Partial | No |
-| LL Torpedo Distance section | Partial | No |
+| LL Torpedo Distance section (collapsible cyan bar + body) | Yes | No |
+| LL distance slot body swap (title + fields replaced in place; collapse still works) | Yes | No |
 | Trajectory lat/lon updates from weapon position | Yes | Yes |
 | Gauge readings | Yes | Yes |
 
@@ -150,10 +152,24 @@ Each row is one component or functional unit.
 
 | Component | Development finished | Integration finished |
 |---|---|---|
+| F2 (guidance bar) — LL Torpedo Distance variant 1 / 2 toggle | Yes | No |
+| F3 (guidance bar) — Wake Enable (Yes / No) in distance slot | Yes | No |
+| F4 (guidance bar) — Offset (enable + value) in distance slot | Yes | No |
 | F7 swap guidance labels ↔ tube labels | Yes | Yes |
 | Tube keys show tube 01–08 and load form | Yes | Yes |
 | Guidance-mode keys (Guid Mode, LL BR Out, …) | Partial | No |
 | Adapter-backed tube load | Yes | Yes |
+
+### WG distance-slot widgets (F2–F4)
+
+| Key | Section title shown | Body fields | Integration finished |
+|---|---|---|---|
+| F2 (1st) | LL TORPEDO DISTANCE | Torpedo In Between Val | No |
+| F2 (2nd) | LL TORPEDO DISTANCE | Cross Guidance Dis Val | No |
+| F3 | WAKE ENABLE | Yes / No | No |
+| F4 | OFFSET | Enable checkbox + offset value | No |
+
+The cyan section header stays; only the body under it is swapped. Opening/closing the section after a swap is supported.
 
 ---
 
@@ -165,6 +181,7 @@ Each row is one component or functional unit.
 | Vision cone | Yes | Yes |
 | Weapon target box | Yes | Yes |
 | Engagement trail hidden on WC | Yes | Yes |
+| Measuring cursor (same as Eng) | Yes | Yes |
 | Ownship / targets / dial / baffle / grid (same layers) | Yes | Yes |
 
 ---
@@ -173,6 +190,6 @@ Each row is one component or functional unit.
 
 | Status | Development | Integration |
 |---|---|---|
-| Yes | Majority of listed widgets and PPI layers | Majority of Eng / WC / PPI paths via the ECS live adapter |
-| Partial | Blank WG side sections; unused F-keys; map / selection hooks | Map colour / cartography toggle; SINGLE/MULTIPLE effect; depth alternate plots; MONIT |
-| No | — | Header icons with no PPI effect (Label, Vector, Trail time, North, REL/TRU); Eng F6–F12; WG guidance algorithms; panorama / perception live data |
+| Yes | Majority of listed widgets and PPI layers, including measuring cursor and WG F2–F4 distance-slot UI | Majority of Eng / WC / PPI paths via the ECS live adapter |
+| Partial | Demon Spectrum; unused Eng / remaining WG F-keys; map / selection hooks | Map colour / cartography toggle; SINGLE/MULTIPLE effect; depth alternate plots; MONIT |
+| No | — | Header icons with no PPI effect (Label, Vector, Trail time, North, REL/TRU); Eng F6–F12; WG F2–F4 field values from ECS; WG guidance algorithms; panorama / perception live data |

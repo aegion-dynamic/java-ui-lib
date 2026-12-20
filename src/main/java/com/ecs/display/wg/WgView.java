@@ -41,6 +41,9 @@ import com.ecs.display.plot.TorpedoPerceptionGraph;
 import com.ecs.display.plot.log.PlotLog;
 import com.ecs.display.plot.GraphicsView;
 import com.ecs.display.model.Trajectory;
+import com.ecs.display.tracktree.TrackTreeAdapter;
+import com.ecs.display.tracktree.TrackTreeEvent;
+import com.ecs.display.tracktree.TrackTreePanel;
 
 /**
  * Wire guidance view. One panel, so the window can show this view or replace it.
@@ -98,6 +101,7 @@ public class WgView extends JPanel {
     private final JPanel readoutSlot = new JPanel(new BorderLayout());
     private final JPanel rightColumn = new JPanel(new BorderLayout(0, 4));
     private final WireGuidanceFormPanel forms = new WireGuidanceFormPanel();
+    private final TrackTreePanel trackTree = new TrackTreePanel();
     private DepthGraph depthGraph;
     private DepthBand depthBand;
     private AcousticPanoramaGraph panoramaGraph;
@@ -166,6 +170,48 @@ public class WgView extends JPanel {
         }
         loadSelectedTorpedo();
         refreshDepth();
+        refreshTracks();
+    }
+
+    /**
+     * Pull every Track Tree list from the adapter. A null list leaves that
+     * list as it is, so tracks loaded by other code stay.
+     */
+    private void refreshTracks() {
+        String[] groups = trackTree.getGroupNames();
+        for (int g = 0; g < groups.length; g++) {
+            String[] types = trackTree.getTypeNames(groups[g]);
+            for (int t = 0; t < types.length; t++) {
+                List tracks = tracksFromAdapter(groups[g], types[t]);
+                if (tracks != null) {
+                    trackTree.setTracks(groups[g], types[t], tracks);
+                }
+            }
+        }
+    }
+
+    /**
+     * Tracks of one Track Tree list from the adapter, or null when not wired.
+     * Each entry is shown with its {@code toString()} and comes back in
+     * {@link TrackTreeEvent#getTrack()} when the operator selects it.
+     *
+     * <pre>
+     *   return TrackModel.getTracks(group, type);
+     * </pre>
+     */
+    private List tracksFromAdapter(String group, String type) {
+        return null;
+    }
+
+    /**
+     * The operator selected a track in the Track Tree. Hand it to the system here.
+     *
+     * <pre>
+     *   TrackModel.selectTrack(event.getGroup(), event.getType(), event.getTrack());
+     * </pre>
+     */
+    private void sendTrackSelection(TrackTreeEvent event) {
+        PlotLog.info("WgView.sendTrackSelection", event.toString());
     }
 
     /**
@@ -211,6 +257,12 @@ public class WgView extends JPanel {
                 sendParameters();
             }
         });
+        trackTree.addTrackTreeListener(new TrackTreeAdapter() {
+            /** Runs when the operator selects a track in the Track Tree. */
+            public void trackSelected(TrackTreeEvent event) {
+                sendTrackSelection(event);
+            }
+        });
     }
 
     /** The note and the Depth Window. */
@@ -226,6 +278,14 @@ public class WgView extends JPanel {
     /** Trajectory and torpedo parameters. Add this panel on its own to use the forms. */
     public WireGuidanceFormPanel getForms() {
         return forms;
+    }
+
+    /**
+     * The Track Tree at the bottom of the right column. Fill it with
+     * {@code setTracks} / {@code addTrack}; listen with {@code addTrackTreeListener}.
+     */
+    public TrackTreePanel getTrackTree() {
+        return trackTree;
     }
 
     /** Put the shared COG/SOG strip at the top of this view's right column. */
@@ -791,6 +851,8 @@ public class WgView extends JPanel {
         distanceGroup = section("LL TORPEDO DISTANCE", distanceBody, false);
         distanceTitle = findSectionTitle(distanceGroup);
         column.add(distanceGroup);
+        column.add(gap());
+        column.add(trackTree);
         column.add(Box.createVerticalGlue());
         return column;
     }

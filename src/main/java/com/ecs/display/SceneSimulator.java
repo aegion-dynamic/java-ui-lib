@@ -29,6 +29,7 @@ import com.ecs.display.plot.WeaponData;
 import com.ecs.display.plot.WeaponTargetBoxState;
 import com.ecs.display.plot.WeaponTrailPoint;
 import com.ecs.display.plot.geo.LatLon;
+import com.ecs.display.tracktree.TrackTreePanel;
 import com.ecs.display.wg.WgView;
 
 /**
@@ -369,7 +370,20 @@ public final class SceneSimulator {
             wire.setDepthFloor(FLOOR_DEPTH_M);
             wire.setDepthMarker(ORDERED_DEPTH_M);
             wire.setDepthYRange(0.0, 250.0);
+            loadDemoTracks();
         }
+    }
+
+    private void loadDemoTracks() {
+        TrackTreePanel tree = wire.getTrackTree();
+        tree.setTracks(TrackTreePanel.SYSTEM_TRACK, TrackTreePanel.UNKNOWN, new Object[] {"S-0101"});
+        tree.setTracks(TrackTreePanel.SYSTEM_TRACK, TrackTreePanel.SURFACE,
+            new Object[] {"S-0201", "S-0202", "S-0203"});
+        tree.setTracks(TrackTreePanel.SYSTEM_TRACK, TrackTreePanel.SUB_SURFACE, new Object[] {"S-0301"});
+        tree.setTracks(TrackTreePanel.SYSTEM_TRACK, TrackTreePanel.AIR, new Object[] {"S-0401", "S-0402"});
+        tree.setTracks(TrackTreePanel.TACTICAL_TRACK, TrackTreePanel.SURFACE, new Object[] {"T-0201"});
+        tree.setTracks(TrackTreePanel.TACTICAL_TRACK, TrackTreePanel.SUB_SURFACE,
+            new Object[] {"T-0301", "T-0302"});
     }
 
     private Engagement demoEngagementRecord() {
