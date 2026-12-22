@@ -67,6 +67,8 @@ public class CommonHeader extends JPanel {
     private Timer homeHide;
     private JLabel selectionModeChip;
     private String selectionMode = "SINGLE";
+    private JLabel povModeChip;
+    private String povMode = "Own Ship";
 
     public CommonHeader(ActionListener listener) {
         super(new BorderLayout());
@@ -124,6 +126,7 @@ public class CommonHeader extends JPanel {
         tools.add(mapButton());
         tools.add(cycle("rring", true, new String[] {"ring-blue.png", "ring-red.png"}));
         tools.add(selectionModeButton());
+        tools.add(povModeButton());
 
         JPanel side = row();
         side.add(cycle("north", false, new String[] {"north-n.png", "north-c.png"}));
@@ -414,6 +417,51 @@ public class CommonHeader extends JPanel {
     /** Current SINGLE / MULTIPLE selection mode. */
     public String getSelectionMode() {
         return selectionMode;
+    }
+
+    /**
+     * Own Ship / Torpedo / Launch POV drop-down on the tool row.
+     * Starts showing "Own Ship POV"; choosing an item shows that name without the POV suffix
+     * and sends {@code pov:Own Ship}, {@code pov:Torpedo}, or {@code pov:Launch}.
+     */
+    private JLabel povModeButton() {
+        povModeChip = chip("Own Ship POV  ▼", new Color(40, 110, 180), Color.WHITE);
+        povModeChip.setPreferredSize(new Dimension(132, 28));
+        povModeChip.setFont(new Font("Dialog", Font.BOLD, 12));
+        povModeChip.addMouseListener(new MouseAdapter() {
+            public void mousePressed(MouseEvent event) {
+                showPovModeMenu(povModeChip);
+            }
+        });
+        return povModeChip;
+    }
+
+    /** Popup with Own Ship, Torpedo, and Launch. */
+    private void showPovModeMenu(Component source) {
+        JPopupMenu menu = new JPopupMenu();
+        addPovModeItem(menu, "Own Ship");
+        addPovModeItem(menu, "Torpedo");
+        addPovModeItem(menu, "Launch");
+        menu.show(source, 0, source.getHeight());
+    }
+
+    private void addPovModeItem(JPopupMenu menu, final String mode) {
+        JMenuItem item = new JMenuItem(mode);
+        item.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent event) {
+                povMode = mode;
+                if (povModeChip != null) {
+                    povModeChip.setText(mode + "  ▼");
+                }
+                tell("pov:" + mode);
+            }
+        });
+        menu.add(item);
+    }
+
+    /** Current POV mode: "Own Ship", "Torpedo", or "Launch". */
+    public String getPovMode() {
+        return povMode;
     }
 
     /** Map on, map off, and the colour schemes. */

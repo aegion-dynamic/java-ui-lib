@@ -56,22 +56,7 @@ public final class CursorHud {
             return;
         }
 
-        int cx = width / 2;
-        int cy = height / 2;
-        double dx = px - cx;
-        double dy = py - cy;
-        int radius = (int) Math.round(Math.sqrt(dx * dx + dy * dy));
-        if (radius < 1) {
-            radius = 1;
-        }
-
-        g.setColor(CURSOR);
-        g.setStroke(new BasicStroke(1.5f));
-        g.drawOval(cx - radius, cy - radius, radius * 2, radius * 2);
-        g.drawLine(cx, cy, px, py);
-        // Tip mark at the pointer (arrow position).
-        g.drawLine(px - TIP, py, px + TIP, py);
-        g.drawLine(px, py - TIP, px, py + TIP);
+        paintMeasure(g, width / 2, height / 2, px, py);
 
         ViewTransform tx = new ViewTransform(scene.getCentre(), scene.worldRangeNm(), width, height);
         Cartesian local = tx.fromScreen(px, py);
@@ -84,13 +69,44 @@ public final class CursorHud {
         String rangeBearing = "range " + unit.format(rb.getRangeNm())
                 + ", bearing " + formatBearing(rb.getBearingDeg());
 
+        paintReadout(g, width, height, latLong, rangeBearing);
+    }
+
+    /**
+     * Pixels only: circle centred on {@code (cx, cy)} through {@code (px, py)}, the radius
+     * line from centre to that point, and a + mark at the point. No scene or lat/lon needed.
+     */
+    public static void paintMeasure(Graphics2D g, int cx, int cy, int px, int py) {
+        double dx = px - cx;
+        double dy = py - cy;
+        int radius = (int) Math.round(Math.sqrt(dx * dx + dy * dy));
+        if (radius < 1) {
+            radius = 1;
+        }
+        g.setColor(CURSOR);
+        g.setStroke(new BasicStroke(1.5f));
+        g.drawOval(cx - radius, cy - radius, radius * 2, radius * 2);
+        g.drawLine(cx, cy, px, py);
+        g.drawLine(px - TIP, py, px + TIP, py);
+        g.drawLine(px, py - TIP, px, py + TIP);
+    }
+
+    /**
+     * Pixels only: two right-aligned grey lines in the bottom-right of a
+     * {@code width} × {@code height} area, {@code top} above {@code bottom}.
+     */
+    public static void paintReadout(Graphics2D g, int width, int height, String top, String bottom) {
         g.setFont(FONT);
         g.setColor(LABEL);
         FontMetrics fm = g.getFontMetrics();
-        int yRange = height - MARGIN - BOTTOM_PAD;
-        int yLat = yRange - LINE_GAP;
-        g.drawString(latLong, width - MARGIN - fm.stringWidth(latLong), yLat);
-        g.drawString(rangeBearing, width - MARGIN - fm.stringWidth(rangeBearing), yRange);
+        int yBottom = height - MARGIN - BOTTOM_PAD;
+        int yTop = yBottom - LINE_GAP;
+        if (top != null) {
+            g.drawString(top, width - MARGIN - fm.stringWidth(top), yTop);
+        }
+        if (bottom != null) {
+            g.drawString(bottom, width - MARGIN - fm.stringWidth(bottom), yBottom);
+        }
     }
 
     private static String formatDeg(double deg) {

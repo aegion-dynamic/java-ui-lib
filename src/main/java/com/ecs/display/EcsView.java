@@ -238,6 +238,10 @@ public class EcsView extends JFrame {
             engagement.setStatus(command);
             return;
         }
+        if (command.startsWith("pov:")) {
+            engagement.setStatus(command);
+            return;
+        }
         engagement.setStatus(command);
     }
 
